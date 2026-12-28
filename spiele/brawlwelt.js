@@ -2,6 +2,7 @@
 import { BUEHNEN } from '../regeln/brawl.js';
 import { KONTUR } from './brawlfigur.js';
 import { aufbau, balkon, garten, insel, schloss, vordergrund, zuschauer } from './schlossgarten.js';
+import { AUFBAU, BRETT, MITTE, NACH, ZIER, vorn as funken } from './buehnendeko.js';
 
 const S = Math.sin, C = Math.cos;
 function zufall(a) { return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
@@ -75,10 +76,10 @@ function block(id) {
   const [x0, x1, , y1] = BUEHNEN[id].fest, b = x1 - x0;
   return bild((b + 80) * 2, 760, (x, w) => {
     x.scale(2, 2); x.translate(w / 4, 40); const h = b / 2, z = zufall(9);
-    if (BLOCK[id]) BLOCK[id](x, h, b, y1, z);
+    if (BLOCK[id]) { BLOCK[id](x, h, b, y1, z); ZIER[id]?.(x, h); }
     else if (id === 'funkturm') { // Aussichtsplattform des Funkturms
       vieleck(x, '#3d3470', [-h * 0.55, y1, -h * 0.3, y1 + 170, h * 0.3, y1 + 170, h * 0.55, y1], 5); x.strokeStyle = '#6d5fb0'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { const a = h * (0.52 - i * 0.06), c = y1 + i * 45; x.beginPath(); x.moveTo(-a, c); x.lineTo(a - 14, c + 45); x.moveTo(a, c); x.lineTo(-a + 14, c + 45); x.stroke(); }
-      vieleck(x, '#4a4088', [-h, 0, h, 0, h - 8, y1 - 26, h - 40, y1, -h + 40, y1, -h + 8, y1 - 26], 6); R(x, '#332b63', -h + 9, 62, b - 18, 50); for (let i = 0; i < b / 44 - 1; i++) { R(x, i % 3 ? '#ffd98a' : '#7fe8ff', -h + 24 + i * 44, 68, 32, 38); R(x, '#ffffff66', -h + 24 + i * 44, 68, 8, 38); } R(x, '#7466c4', -h + 3, 3, b - 6, 20); R(x, '#a99bf0', -h + 3, 3, b - 6, 6); for (let i = 0; i < b / 30; i++) vieleck(x, i % 2 ? '#ffd33d' : '#2a2352', [-h + 6 + i * 30, 26, -h + 24 + i * 30, 26, -h + 14 + i * 30, 42, -h - 4 + i * 30 + 6, 42]);
+      vieleck(x, '#4a4088', [-h, 0, h, 0, h - 8, y1 - 26, h - 40, y1, -h + 40, y1, -h + 8, y1 - 26], 6); R(x, '#332b63', -h + 9, 62, b - 18, 50); for (let i = 0; i < b / 44 - 1; i++) { R(x, i % 3 ? '#ffd98a' : '#7fe8ff', -h + 24 + i * 44, 68, 32, 38); R(x, '#ffffff66', -h + 24 + i * 44, 68, 8, 38); } R(x, '#7466c4', -h + 3, 3, b - 6, 20); R(x, '#a99bf0', -h + 3, 3, b - 6, 6); for (let i = 0; i < b / 30; i++) vieleck(x, i % 2 ? '#ffd33d' : '#2a2352', [-h + 6 + i * 30, 26, -h + 24 + i * 30, 26, -h + 14 + i * 30, 42, -h - 4 + i * 30 + 6, 42]); ZIER.funkturm(x, h);
     }
   });
 }
@@ -102,7 +103,6 @@ const BLOCK = {
     x.strokeStyle = '#ffffff'; x.lineWidth = 4; for (let i = 0; i < 9; i++) { const a = -h + 22 + i * (b - 44) / 8; x.beginPath(); x.moveTo(a, 13); x.lineTo(a, i % 4 ? 22 : 31); x.stroke(); } vieleck(x, '#fff6e0', [-92, 60, 92, 60, 92, 112, -92, 112], 5); x.font = '700 38px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#e5484d'; x.fillText('ÜBUNG', 0, 100);
   }
 };
-function brett(b, [holz, kante, fuge, zier]) { return bild((b + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); vieleck(x, holz, [0, 0, b, 0, b - 8, 17, 8, 17], 5); R(x, kante, 2, 1, b - 4, 6); for (let i = 1; i < b / 34; i++) R(x, fuge, i * 34, 7, 2.5, 9); vieleck(x, zier, [b / 2 - 9, 6, b / 2, 26, b / 2 + 9, 6], 3.5); }); }
 
 /* Bewegtes im Hintergrund, in Bildschirmkoordinaten */
 const LEBEN = {
@@ -122,7 +122,7 @@ function wasser(x) {
 }
 
 export function buehne(id) {
-  const Th = THEMA[id], H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => (id === 'schloss' ? bild((b - a + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); balkon(x, b - a); }) : brett(b - a, Th.brett))), G = id === 'schloss' && bild(2400, 520, garten);
+  const Th = THEMA[id], H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => bild((b - a + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); (BRETT[id] || balkon)(x, b - a); })), M = MITTE[id] && bild(2400, 520, MITTE[id]), N = NACH[id], G = id === 'schloss' && bild(2400, 520, garten);
   return {
     hinten(x, W, h, cam, zeit, jubel) { // Ebenen bewegen sich unterschiedlich schnell
       x.drawImage(H, -40 - cam.x * 0.02, -20 - cam.y * 0.02, W + 80, h + 60);
@@ -131,10 +131,11 @@ export function buehne(id) {
       for (let i = 0; i < 5; i++) { const a = ((zeit * (9 + i * 4) + i * 397) % (W + 400)) - 200; x.globalAlpha = 0.75; wolke(x, a, h * (0.18 + i * 0.13), 0.6 + (i % 3) * 0.35, ...Th.wolke); x.globalAlpha = 1; }
       const s = Math.max(W / 1500, h / 900) * (0.7 + cam.s * 0.25), cx = W / 2 - cam.x * 0.16 * s, y0 = h + 60 * s - cam.y * 0.2 * s + 60 - (Th.hoch || 0) * s; if (id === 'spree') LEBEN.spree(x, W, h, zeit, s, y0, cx); x.drawImage(F, cx - 1000 * s, y0 - 760 * s, 2000 * s, 760 * s); if (Th.grund && y0 < h) { x.fillStyle = verlauf(x, y0 - 1, h, ...Th.grund); x.fillRect(0, y0 - 1, W, h - y0 + 1); }
       if (G) { const t = s * 0.92, gx = W / 2 - cam.x * 0.3 * t, gy = h - 115 * t - (cam.s - 1) * 60 * t - cam.y * 0.34 * t; x.save(); x.translate(gx, gy); x.scale(t, t); zuschauer(x, zeit, jubel); x.drawImage(G, -1200, -520); x.restore(); if (gy < h) { x.fillStyle = verlauf(x, gy, h, '#3f9447', '#2c6f3c'); x.fillRect(0, gy - 1, W, h - gy + 1); const u = h - gy; vieleck(x, '#f0dcae', [gx - 420 * t, gy - 1, gx + 420 * t, gy - 1, gx + 420 * t + u * 1.76, h, gx - 420 * t - u * 1.76, h]); } return; }
+      if (M) { const t = s * 0.92, gx = W / 2 - cam.x * 0.3 * t, gy = h + N.y * t - (cam.s - 1) * 60 * t - cam.y * 0.34 * t; x.save(); x.translate(gx, gy); x.scale(t, t); if (N.leute != null) { x.translate(0, N.leute); zuschauer(x, zeit, jubel); x.translate(0, -N.leute); } x.drawImage(M, -1200, -520); x.restore(); if (gy < h && N.farbe) { x.fillStyle = verlauf(x, gy, h, ...N.farbe); x.fillRect(0, gy - 1, W, h - gy + 1); } }
       x.fillStyle = verlauf(x, h * 0.6, h, '#ffffff00', Th.dunst); x.fillRect(0, h * 0.6, W, h * 0.4);
     },
-    vorn(x) { if (id === 'spree') wasser(x); if (id === 'schloss') aufbau(x, performance.now() / 1000, K.fest[1]); x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); },
-    davor(x, W, h, cam, zeit) { if (id === 'schloss') vordergrund(x, W, h, cam, zeit); }
+    vorn(x) { if (id === 'spree') wasser(x); (AUFBAU[id] || aufbau)(x, performance.now() / 1000, K.fest[1]); x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); },
+    davor(x, W, h, cam, zeit) { if (id === 'schloss') vordergrund(x, W, h, cam, zeit); else funken(id, x, W, h, zeit); }
   };
 }
 
