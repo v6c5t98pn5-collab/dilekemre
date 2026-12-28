@@ -1,10 +1,10 @@
 /* Arena und Endboss: Darstellung, Steuerung, eigene Bewegung. Die Regeln stehen in regeln/arena.js und regeln/boss.js. */
 import * as T from '../vendor/three.js';
 import { FIG, kopf } from '../figuren.js';
-import { ARSENAL, LEBEN, ZIEL } from '../regeln/arena.js';
+import { ARSENAL, GRANATE, LEBEN, ZIEL } from '../regeln/arena.js';
 import { KARTEN, AUGE, bewege, strahl, treffer, richtung } from '../regeln/karten.js';
 import { MASS, FALL } from '../regeln/boss.js';
-import { mensch, haende, vogel, waffe, flattern, laida, schokolade, MUENDUNG, STOFF } from './modelle.js';
+import { mensch, haende, vogel, waffe, flattern, Bau, laida, schokolade, MUENDUNG, STOFF } from './modelle.js';
 import { welt, licht } from './welt.js';
 import { Effekte, stern } from './arenaeffekte.js';
 import { konfetti } from './konfetti.js';
@@ -35,7 +35,7 @@ export default function (feld, api) {
   <div class="hud verlauf"></div><div class="hud ansage"></div><div class="hud meldung"></div>
   <div class="hud leben"><span class="lp"></span><b>100</b><div><u></u><i></i></div></div><div class="hud muni"><small></small><b></b><span></span></div>
   <div class="waffen">${WAFFEN.map((w, i) => `<button data-w="${i}" aria-pressed="${!i}" aria-label="${w.name}"><span>${w.name}<i></i></span><img src="bilder/waffe-${pl[ich].fig}-${i}.webp" alt=""></button>`).join('')}</div>
-  <div class="stick"><i></i></div><button class="tast feuer" aria-label="Schießen"></button><button class="tast sprung">Sprung</button><button class="tast zoom">Zoom</button><button class="tast lad">Laden</button><div class="hud mitte" hidden></div></div>`;
+  <div class="stick"><i></i></div><button class="tast feuer" aria-label="Schießen"></button><button class="tast sprung">Sprung</button><button class="tast zoom">Zoom</button><button class="tast lad">Laden</button>${mitBoss ? '' : '<button class="tast granate"><span>Granate</span></button><div class="hud kraefte"></div>'}<div class="hud mitte" hidden></div></div>`;
   const box = feld.firstElementChild, $ = q => box.querySelector(q);
   let r;
   try { r = new T.WebGLRenderer({ canvas: $('canvas'), antialias: !handy, powerPreference: 'high-performance' }); }
@@ -69,7 +69,7 @@ export default function (feld, api) {
   /* Große Ansage in der Mitte */
   function ansage(t, unter = '', farbe = '#ffffff') { const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t; d.lastChild.textContent = unter; d.style.setProperty('--f', farbe); $('.ansage').replaceChildren(d); setTimeout(() => d.remove(), 1900); }
   /* Abschussmeldung: wer, womit, wen */
-  function eintrag(von, an, waffe, kopfT) { const d = document.createElement('div'), bild = i => kopf(i < 0 ? 'laida' : pl[i].fig); d.className = von === ich ? 'gut' : an === ich ? 'schlecht' : ''; d.innerHTML = `${bild(von)}${waffe == null ? '<em>Schokolade</em>' : `<img src="bilder/waffe-${pl[von].fig}-${waffe}.webp" alt="">`}${kopfT ? '<em>Kopf</em>' : ''}${bild(an)}`; const l = $('.verlauf'); l.append(d); while (l.children.length > 3) l.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
+  function eintrag(von, an, waffe, kopfT, gran) { const d = document.createElement('div'), bild = i => kopf(i < 0 ? 'laida' : pl[i].fig); d.className = von === ich ? 'gut' : an === ich ? 'schlecht' : ''; d.innerHTML = `${bild(von)}${gran ? '<em>Granate</em>' : waffe == null ? '<em>Schokolade</em>' : `<img src="bilder/waffe-${pl[von].fig}-${waffe}.webp" alt="">`}${kopfT ? '<em>Kopf</em>' : ''}${bild(an)}`; const l = $('.verlauf'); l.append(d); while (l.children.length > 3) l.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
   const nimm = i => { if (i === w) return; w = i; if (ladenBis) Ton.waffe('halt'); ladenBis = 0; Ton.waffe('wechsel'); zoom = false; zieh = 1; bereitAb = Math.max(bereitAb, performance.now() + 250); hud(); };
   const lade = () => { if (!ladenBis && muni[w] < WAFFEN[w].magazin) { ladenBis = performance.now() + WAFFEN[w].laden * 1000; Ton.waffe('nachladen', pl[ich].fig, w, WAFFEN[w].laden); hud(); const l = $('.laedt'); l.hidden = false; l.innerHTML = `<i style="animation-duration:${WAFFEN[w].laden}s"></i>`; } };
   const knoepfe = [...box.querySelectorAll('[data-w]')];
@@ -117,7 +117,7 @@ export default function (feld, api) {
   const st = $('.stick'), knopf = st.firstElementChild;
   const RAD = 54; // so weit reicht der Stick, danach wandert er mit dem Finger mit
   function runter(e) {
-    if (e.target.closest('.waffen,.sprung,.zoom,.lad')) return;
+    if (e.target.closest('.waffen,.sprung,.zoom,.lad,.granate')) return;
     if (!handy && e.pointerType === 'mouse') { if (document.pointerLockElement !== box) { try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* ohne Mausfang */ } } if (e.button === 2) zoom = !zoom; else feuer = true; return; }
     e.preventDefault(); const q = box.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top, f = !!e.target.closest('.feuer');
     if (f) { feuer = true; $('.feuer').classList.add('an'); }
@@ -140,16 +140,17 @@ export default function (feld, api) {
     if (blicke.get(e.pointerId)?.feuer) { feuer = false; $('.feuer').classList.remove('an'); } blicke.delete(e.pointerId);
     if (e.pointerType === 'mouse') feuer = false;
   }
+  const werfen = () => { if (mitBoss || tot || v?.sp[ich].gran > 0) return; zieh = 0.7; Ton.ton('schwung'); api.zug({ tu: 'gran', r: richtung(yaw, pitch).map(q => +q.toFixed(3)) }); };
   const spring = () => { if (p.boden && !tot) { p.vy = 7.2; p.boden = false; } };
   const taste = e => {
     if (document.getElementById('blatt').open) return;
     if (e.type === 'keyup') return tasten.delete(e.code);
-    tasten.add(e.code); if (e.code === 'Space') { e.preventDefault(); spring(); } if (e.code === 'KeyR') lade(); if (/^Digit[123]$/.test(e.code)) nimm(+e.code[5] - 1);
+    tasten.add(e.code); if (e.code === 'Space') { e.preventDefault(); spring(); } if (e.code === 'KeyR') lade(); if (e.code === 'KeyG' && !e.repeat) werfen(); if (/^Digit[123]$/.test(e.code)) nimm(+e.code[5] - 1);
   };
   const los = () => { tasten.clear(); feuer = false; blicke.clear(); $('.feuer').classList.remove('an'); if (stick) hoch({ pointerId: stick.id }); };
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', los);
   box.addEventListener('contextmenu', e => e.preventDefault());
-  $('.sprung').onpointerdown = e => { e.preventDefault(); spring(); }; $('.zoom').onpointerdown = e => { e.preventDefault(); zoom = !zoom; }; $('.lad').onpointerdown = e => { e.preventDefault(); lade(); };
+  $('.sprung').onpointerdown = e => { e.preventDefault(); spring(); }; $('.zoom').onpointerdown = e => { e.preventDefault(); zoom = !zoom; }; $('.lad').onpointerdown = e => { e.preventDefault(); lade(); }; if (!mitBoss) $('.granate').onpointerdown = e => { e.preventDefault(); werfen(); };
   box.querySelectorAll('[data-w]').forEach(b => { b.onpointerdown = e => { e.preventDefault(); nimm(+b.dataset.w); }; });
 
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.updateProjectionMatrix(); hand.scale.setScalar(cam.aspect < 1 ? 0.55 : 0.64); }
@@ -181,6 +182,9 @@ export default function (feld, api) {
     B.k.rotation.set(tut ? 0.25 : 0, 0, Math.sin(s * 2) * 0.05); B.rot = Math.max(0, B.rot - dt * 6); B.g.traverse(o => { if (o.material?.emissive && o.material !== B.tafel.children[0].material) o.material.emissive.setRGB(B.rot * 0.45 + (v.boss.phase === 2 ? 0.08 + Math.sin(s * 9) * 0.06 : 0), 0, 0); });
     if (v.boss.tot) { B.fallen = Math.min(1, B.fallen + dt * 0.9); B.g.rotation.x = -B.fallen * B.fallen * 1.5; if (Math.random() < 0.4) fx.splitter([B.alt[0] + (Math.random() - 0.5) * 3, 1 + Math.random() * 3, B.alt[1] + (Math.random() - 0.5) * 3], ['#ffd33d', '#ffffff', '#ff3b30'][Math.floor(Math.random() * 3)], 2, 6); }
     for (const w of fliegt.values()) { w.v[1] -= FALL * dt; ['x', 'y', 'z'].forEach((a, i) => { w.p[i] += w.v[i] * dt; w.m.position[a] += (w.p[i] - w.m.position[a]) * Math.min(1, dt * 18); }); w.m.position.y = Math.max(0.1, w.m.position.y); w.m.rotation.x += dt * 9; w.m.rotation.y += dt * 5; if (w.kreis) w.kreis.scale.setScalar(Math.max(0.3, 1.25 - w.p[1] / 22)); }
+    ringeZeichnen(dt);
+  }
+  function ringeZeichnen(dt) {
     for (let i = ringe.length; i--;) { const q = ringe[i]; q.t += dt; q.m.scale.set(1 + q.t * 13, 1, 1 + q.t * 13); q.m.material.opacity = Math.max(0, 0.8 - q.t * 1.7); if (q.t > 0.5) { sz.remove(q.m); q.m.material.dispose(); ringe.splice(i, 1); } }
   }
   const kreisForm = new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), kreisStoff = new T.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.45, depthWrite: false }), ringForm = T.mergeGeometries([[0, 1, 1], [0, -1, 1], [1, 0, 0], [-1, 0, 0]].map(([x, z, q]) => new T.BoxGeometry(q ? 0.86 : 0.14, 0.25, q ? 0.14 : 0.86).translate(x * 0.43, 0.1, z * 0.43)));
@@ -192,6 +196,29 @@ export default function (feld, api) {
       w.p = [x, y, z]; w.v = [a, b, c];
     }
     for (const [id, w] of fliegt) if (!da.has(id)) { fliegt.delete(id); sz.remove(w.m); if (w.kreis) sz.remove(w.kreis); const o = w.m.position.toArray(); fx.splitter(o, '#6d3a1e', 8, 5, { gross: 1.4 }); fx.splitter(o, '#4a2413', 5, 4, { gross: 1.2 }); fx.splitter(o, '#ffd76a', 2, 5); fx.leuchte(o, '#ffb35c', 0.6, 0.15, 2); const n = Math.hypot(o[0] - p.x, o[2] - p.z); if (n < 14) api.ton('tasten'); }
+  }
+  // Granaten und Kräfte
+  const KRAFT = { schaden: ['Mehr Schaden', '#ff5a3d'], tempo: ['Mehr Tempo', '#3dd2ff'], schild: ['Schild', '#7dff9b'] }, kugeln = new Map(); let kameraTod = 0, kraftM = null, kraftArt = null;
+  const granate = () => new Bau(0.01).b(0.17, 0.2, 0.17, '#3f5a34', 0, 0, 0).b(0.19, 0.04, 0.19, '#2b3f25', 0, 0.02, 0).b(0.07, 0.08, 0.07, '#c9ccd4', 0, 0.14, 0).b(0.04, 0.14, 0.03, '#ffd33d', 0.06, 0.1, 0).netz();
+  function kraftBild(art) { // schwebender Würfel mit Zeichen
+    const f = KRAFT[art][1], b = new Bau(0.02), Z = { schaden: ['...#', '..#.', '.###', '..#.', '.#..', '#...'], tempo: ['#..#..', '.#..#.', '..#..#', '.#..#.', '#..#..'], schild: ['#####', '#####', '#####', '.###.', '..#..'] }[art];
+    Z.forEach((z, j) => [...z].forEach((c, i) => { if (c === '#') b.b(0.11, 0.11, 0.14, f, (i - z.length / 2 + 0.5) * 0.11, (Z.length / 2 - j) * 0.11, 0); })); const g = new T.Group(), n = b.netz(new T.MeshLambertMaterial({ vertexColors: true, emissive: f, emissiveIntensity: 0.55 })), s = glanz(f, 1.9); s.material.map = feuerBild; s.material.opacity = 0.35; n.position.y = 1.1; s.position.y = 1.1; g.add(n, s, new Bau(0.02).b(1.3, 0.06, 1.3, f, 0, 0.03, 0).b(1, 0.08, 1, '#1a1d26', 0, 0.04, 0).netz()); g.dreh = n; return g;
+  }
+  function beiwerk(dt, s) {
+    for (const g of kugeln.values()) { g.v[1] -= 16 * dt; g.p = g.p.map((q, k) => q + g.v[k] * dt); g.p[1] = Math.max(0.1, g.p[1]); ['x', 'y', 'z'].forEach((a, k) => { g.m.position[a] += (g.p[k] - g.m.position[a]) * Math.min(1, dt * 20); }); g.m.rotation.x += dt * 9; g.m.rotation.z += dt * 6; if (Math.random() < 0.5) fx.splitter(g.m.position.toArray(), '#d9d2c0', 1, 0.4, { auf: 1.2, t: 0.35, gross: 0.5 }); }
+    if (kraftM) { kraftM.dreh.rotation.y = s * 1.8; kraftM.dreh.position.y = 1.1 + Math.sin(s * 2.4) * 0.12; }
+    andere.forEach((g, i) => { const a = v.sp[i].kraft || v.sp[i].schild > 0 && 'schild'; if (g?.g.visible && a && Math.random() < 0.3) fx.splitter([g.g.position.x, g.g.position.y + 0.4 + Math.random(), g.g.position.z], KRAFT[a][1], 1, 1.2, { auf: 2.4, t: 0.5, gross: 0.7 }); });
+  }
+  function beiwerkStand(m) {
+    const da = new Set(); for (const [id, x, y, z, a, b, c] of v.gran) { da.add(id); let g = kugeln.get(id); if (!g) { g = { m: granate() }; g.m.position.set(x, y, z); sz.add(g.m); kugeln.set(id, g); } g.p = [x, y, z]; g.v = [a, b, c]; } for (const [id, g] of kugeln) if (!da.has(id)) { sz.remove(g.m); g.m.geometry.dispose(); kugeln.delete(id); }
+    const art = v.kraft?.art || null; if (art !== kraftArt) { kraftArt = art; if (kraftM) { sz.remove(kraftM); kraftM = null; } if (art) { kraftM = kraftBild(art); kraftM.position.set(...v.kraft.p); sz.add(kraftM); } }
+    const kn = $('.granate'), z = m.gran / GRANATE.pause; kn.style.setProperty('--z', z * 360 + 'deg'); kn.classList.toggle('leer', z > 0);
+    const h = (m.schild > 0 ? `<i style="--f:${KRAFT.schild[1]}">Schild ${m.schild}</i>` : '') + (m.kraft ? `<i style="--f:${KRAFT[m.kraft][1]}">${KRAFT[m.kraft][0]} ${m.kt}</i>` : ''), k = $('.kraefte'); if (k.dataset.h !== h) { k.dataset.h = h; k.innerHTML = h; }
+  }
+  function beiwerkEreignis(e, jetzt) {
+    if (e.e === 'bumm') { const w = Math.hypot(e.p[0] - p.x, e.p[2] - p.z), o = [e.p[0], e.p[1] + 0.2, e.p[2]]; fx.leuchte(o, '#ffd9a0', 2.2, 0.22, 16); fx.leuchte(o, '#ff7a2a', 1.6, 0.4, 9); fx.splitter(o, '#ff9d2e', 22, 10, { t: 0.7, gross: 1.5 }); fx.splitter(o, '#3a3a40', 16, 7, { t: 1, gross: 1.8 }); fx.splitter(o, '#77777c', 10, 2, { auf: 3, t: 1.2, gross: 2.2 }); const r1 = new T.Mesh(ringForm, new T.MeshBasicMaterial({ color: '#ffb35c', transparent: true })); r1.position.set(o[0], Math.max(0.05, e.p[1] - 0.05), o[2]); sz.add(r1); ringe.push({ m: r1, t: 0.15 }); bebt = Math.max(bebt, Math.max(0, 1.5 - w * 0.09)); if (w < 40) Ton.ton('boom'); }
+    if (e.e === 'kraftda') { ansage(KRAFT[e.art][0], 'liegt auf der Map', KRAFT[e.art][1]); api.ton('glitzer'); }
+    if (e.e === 'kraft') { if (e.i === ich) { ansage(KRAFT[e.art][0] + '!', '', KRAFT[e.art][1]); api.ton('herz'); } else meld(`${pl[e.i].name} hat: ${KRAFT[e.art][0]}`); }
   }
   const mxAlt = () => mx + (tasten.has('KeyD') ? 1 : 0) - (tasten.has('KeyA') ? 1 : 0);
   /* Fadenkreuz weitet sich beim Laufen und Schießen; Zielfernrohr; Pfeile zeigen, woher der Schaden kam */
@@ -214,7 +241,7 @@ export default function (feld, api) {
       let a = mx, b = mz;
       if (tasten.has('KeyW') || tasten.has('ArrowUp')) b--; if (tasten.has('KeyS') || tasten.has('ArrowDown')) b++; if (tasten.has('KeyA') || tasten.has('ArrowLeft')) a--; if (tasten.has('KeyD') || tasten.has('ArrowRight')) a++;
       const l = Math.hypot(a, b); if (l > 1) { a /= l; b /= l; }
-      const tempo = zoom ? 3 : 5.6, sn = Math.sin(yaw), cs = Math.cos(yaw);
+      const tempo = (zoom ? 3 : 5.6) * (v.sp[ich].kraft === 'tempo' ? 1.35 : 1), sn = Math.sin(yaw), cs = Math.cos(yaw);
       const luft = !p.boden, vy = p.vy; bewege(p, (a * cs + b * sn) * tempo * dt, (b * cs - a * sn) * tempo * dt, dt, K);
       if (luft && p.boden && vy < -4) { fiel = Math.min(1, -vy / 12); fx.splitter([p.x, p.y + 0.05, p.z], '#d9d2c0', 4, 2, { t: 0.35, gross: 0.7 }); }
       if (p.boden) schritt += Math.min(1, l) * dt * 10;
@@ -223,15 +250,16 @@ export default function (feld, api) {
       if (t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, w, p: [p.x, p.y, p.z, yaw, pitch].map(q => +q.toFixed(3)) }); }
     }
     bebt = Math.max(0, bebt - dt * 1.6); fiel = Math.max(0, fiel - dt * 5); cam.position.set(p.x + (Math.random() - 0.5) * bebt * 0.2, p.y + (tot ? 0.4 : AUGE) + Math.sin(schritt * 1.6) * 0.03 - Math.sin(fiel * Math.PI) * 0.09 + (Math.random() - 0.5) * bebt * 0.25, p.z); taucht += ((tot ? 0 : -mxAlt() * 0.012) - taucht) * Math.min(1, dt * 8); cam.rotation.set(pitch + rueck * [0.003, 0.012, 0.014][w], yaw, tot ? 0.5 : taucht);
+    if (tot && gegner?.g.visible) { const k = kameraTod = Math.min(1, kameraTod + dt * 0.9), g = gegner.g.position; cam.position.set(p.x, p.y + 0.6 + k * 1.5, p.z); cam.lookAt(g.x, g.y + 1.2, g.z); cam.fov = (cam.aspect < 1 ? 88 : 72) - k * Math.min(48, Math.hypot(g.x - p.x, g.z - p.z) * 2.6); cam.updateProjectionMatrix(); } else kameraTod = 0; if (!mitBoss) beiwerk(dt, s);
     zielen(t);
-    const fov = (cam.aspect < 1 ? 88 : 72) / (zoom ? WAFFEN[w].zoom : 1); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 14); cam.updateProjectionMatrix(); }
+    const fov = (cam.aspect < 1 ? 88 : 72) / (zoom ? WAFFEN[w].zoom : 1); if (!tot && Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 14); cam.updateProjectionMatrix(); }
     rueck = Math.max(0, rueck - dt * 7);
     const schmal = Math.min(1, cam.aspect * 0.75); hand.visible = !tot && !(zoom && w === 2);
     zieh = Math.max(0, zieh - dt * 5); wippe[0] += ((yaw - wAlt[0]) * 0.9 - wippe[0]) * Math.min(1, dt * 9); wippe[1] += ((pitch - wAlt[1]) * 0.9 - wippe[1]) * Math.min(1, dt * 9); wAlt = [yaw, pitch]; const q0 = Math.max(-0.12, Math.min(0.12, wippe[0])), q1 = Math.max(-0.1, Math.min(0.1, wippe[1])), lad = ladenBis ? Math.sin(Math.min(1, Math.max(0, 1 - (ladenBis - t) / (WAFFEN[w].laden * 1000))) * Math.PI) : 0;
     const zx = zoom ? 0.05 : 0.235 * schmal; hx += (zx - hx) * Math.min(1, dt * 14);
     hand.position.set(hx + q0 + Math.cos(schritt * 0.8) * 0.006, -0.19 + Math.sin(schritt * 1.6) * 0.009 - lad * 0.1 - zieh * 0.3 - q1, -0.42 + rueck * [0.035, 0.1, 0.12][w]); hand.rotation.set(rueck * [0.05, 0.2, 0.16][w] - lad * 0.5 - zieh * 0.9, q0 * 0.8 + 0.04, lad * 0.6 - q0); blitz.visible = t < blitzBis;
     flattern(meineV, s, [[-0.68 * schmal, 0.32, -1.3], [0.7 * schmal, 0.43, -1.4], [-0.74 * schmal, -0.1, -1.25]]); meineV.forEach(q => { q.visible = !zoom && !tot; });
-    andere.forEach((g, i) => { if (g) zeichne(g, i, t, s, dt); }); if (B) boss(t, s, dt);
+    andere.forEach((g, i) => { if (g) zeichne(g, i, t, s, dt); }); if (B) boss(t, s, dt); else ringeZeichnen(dt);
     herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); park.beweg(s, cam); fx.schritt(dt, cam);
     if (meldBis && t > meldBis) { meldBis = 0; $('.meldung').textContent = ''; }
     // Läuft es nicht flüssig, wird die Auflösung von selbst kleiner
@@ -256,7 +284,9 @@ export default function (feld, api) {
       if (letzteZeit > 60 && v.zeit <= 60) ansage('Noch eine Minute', '', '#8fe3ff'); letzteZeit = v.zeit;
       if (B) { if ($('#p0').dataset.n !== '' + m.rest) { $('#p0').dataset.n = m.rest; $('#p0').innerHTML = [0, 1, 2].map(i => `<span class="lp ${i < m.rest ? '' : 'leer'}"></span>`).join(''); } }
       else { const k = [m.k, v.sp[er].k]; k.forEach((q, i) => { const el = $('#p' + i); if (el.textContent !== '' + q) { el.textContent = q; $('#z' + i).style.width = q / ZIEL * 100 + '%'; el.classList.remove('neu'); void el.offsetWidth; if (q) el.classList.add('neu'); } }); if (!matchball && Math.max(...k) === ZIEL - 1) { matchball = true; setTimeout(() => { if (musik) ansage('Matchball', k[0] === k[1] ? 'Der nächste Punkt gewinnt' : k[0] > k[1] ? 'Dir fehlt noch ein Punkt' : `${pl[er].name} fehlt noch ein Punkt`, '#ffd33d'); }, 1500); } }
+      if (!B) beiwerkStand(m);
       for (const e of v.ev) {
+        if (!B) beiwerkEreignis(e, jetzt);
         if (e.e === 'schuss' && e.i !== ich) { const q = v.sp[e.i].p, x = [q[0], q[1] + 1.1, q[2]], G = WA[e.i][e.w]; for (let k = 0; k < Math.min(4, G.kugeln); k++) { const r = k ? e.r.map(q => q + (Math.random() - 0.5) * G.streu * 2) : e.r, z = x.map((q, j) => q + r[j] * e.d); fx.strahl(x, z, G.farbe, e.w === 2 ? 0.08 : 0.034, e.w === 2 ? 0.22 : 0.1); fx.einschlag(z, G.farbe, 0.6); } andere[e.i].blitzBis = jetzt + 50; hoere(e, x, e.r); }
         if (e.e === 'treffer' && e.von === ich) { trefferkreuz(e.kopf ? 'kopf' : 'hit'); Ton.waffe(e.kopf ? 'kopf' : 'treffer'); zahlZeigen(e); }
         if (e.e === 'treffer' && e.an >= 0 && andere[e.an]) andere[e.an].rot = 1;
@@ -266,7 +296,7 @@ export default function (feld, api) {
         if (e.e === 'stampf') { const r1 = new T.Mesh(ringForm, new T.MeshBasicMaterial({ color: '#ffd33d', transparent: true })); r1.position.set(...e.p); sz.add(r1); ringe.push({ m: r1, t: 0 }); bebt = 1.6; api.ton('boom'); fx.splitter([e.p[0], 0.3, e.p[2]], '#a7a9ae', 24, 9, { gross: 1.6, t: 0.8 }); fx.leuchte([e.p[0], 0.5, e.p[2]], '#ffd33d', 2, 0.3, 12); }
         if (e.e === 'tot') {
           const wo = e.an === -1 ? v.boss.p : v.sp[e.an].p;
-          eintrag(e.von, e.an, e.von < 0 ? null : v.sp[e.von].w, e.kopf);
+          eintrag(e.von, e.an, e.von < 0 ? null : v.sp[e.von].w, e.kopf, e.gran);
           if (e.an === -1) { ansage('Laida ist besiegt!', 'Charlottenburg ist gerettet', '#ffd33d'); konfetti($('.mitte').parentElement, 9); api.ton('boom'); bebt = 1.4; }
           else if (e.an === ich) serie = 0;
           else if (e.von === ich) { serie++; trefferkreuz('aus'); Ton.waffe('aus1'); const q = SERIE[Math.min(serie, SERIE.length - 1)]; if (q) ansage(q[0], `${serie} Punkte am Stück`, q[1]); else ansage(e.kopf ? 'Kopftreffer' : 'Treffer', '+1 Punkt', '#7dff9b'); }

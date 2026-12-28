@@ -3,6 +3,8 @@ import { nein } from './hilfe.js';
 import { AUGE, KARTEN, bewege, strahl, richtung, frei, weg } from './karten.js';
 
 export const LEBEN = 100, ZIEL = 10, DAUER = 300;
+/* Kräfte liegen abwechselnd auf der Map; Granaten hat jeder, danach kurz warten */
+export const KRAEFTE = ['schaden', 'tempo', 'schild'], KRAFT_DAUER = 9, GRANATE = { pause: 9, zuend: 1.5, weit: 4.6, schaden: 78, v: 13 };
 /* Jede Figur hat drei eigene Waffen: 0 schnell, 1 nah, 2 weit. Der Schaden pro Sekunde ist ähnlich, das Gefühl verschieden. */
 const w = (name, schaden, takt, magazin, laden, kugeln, streu, zoom, farbe, auto = false) => ({ name, schaden, takt, magazin, laden, kugeln, streu, zoom, farbe, auto });
 export const ARSENAL = {
@@ -71,7 +73,7 @@ export function lenke(s, i, dt, g, mass, getroffen) {
       k.neu = 0.25;
       if (!k.ziel || Math.hypot(k.ziel[0] - k.x, k.ziel[2] - k.z) < 1.5) {
         const h = m.hp < 50 ? [1, 2].find(q => s.herz[q] <= 0) : undefined;
-        k.ziel = h ? K.herzen[h] : Math.random() < 0.6 ? [g.p[0], 0, g.p[2]] : K.start[Math.floor(Math.random() * K.start.length)];
+        k.ziel = s.kraft && Math.random() < 0.7 ? s.kraft.p : h ? K.herzen[h] : Math.random() < 0.6 ? [g.p[0], 0, g.p[2]] : K.start[Math.floor(Math.random() * K.start.length)];
       }
       k.punkt = weg([k.x, 0, k.z], k.ziel, K);
       if (!k.punkt) k.ziel = null;
@@ -84,7 +86,7 @@ export function lenke(s, i, dt, g, mass, getroffen) {
   // Hängt er an einer Ecke, geht er kurz zur Seite und springt
   if (k.los > 0) { k.los -= dt; vx = Math.cos(k.weg); vz = Math.sin(k.weg); }
   const x0 = k.x, z0 = k.z;
-  bewege(k, vx * 4.2 * dt, vz * 4.2 * dt, dt, K);
+  const lauf = m.kraft?.art === 'tempo' ? 5.7 : 4.2; bewege(k, vx * lauf * dt, vz * lauf * dt, dt, K);
   k.fest = (!da || Math.hypot(vx, vz) > 0.3) && Math.hypot(k.x - x0, k.z - z0) < 1.2 * dt ? (k.fest || 0) + dt : 0;
   if (k.fest > 0.5) { k.fest = 0; k.los = 0.45; k.weg = Math.random() * 6.3; k.neu = 0; if (k.boden) { k.vy = 7; k.boden = false; } }
   m.p = [k.x, k.y, k.z, k.yaw, pitch];
@@ -100,19 +102,45 @@ export function lenke(s, i, dt, g, mass, getroffen) {
 export const rund = p => p.map(v => Math.round(v * 1000) / 1000);
 export const figurSicht = m => ({ p: rund(m.p), hp: m.hp, w: m.w, k: m.k, t: m.t, tot: Math.max(0, m.tot), sch: m.schutz > 0, l: m.leben });
 
+/* Granate werfen: r = Blickrichtung */
+function wirf(s, i, r) {
+  const m = s.sp[i]; if (m.tot > 0 || m.gran > 0) return;
+  const l = Math.hypot(...r) || 1; m.gran = GRANATE.pause; m.schutz = 0;
+  s.gran.push({ id: ++s.nr, i, p: [m.p[0], m.p[1] + AUGE, m.p[2]], v: r.map((q, k) => q / l * GRANATE.v + (k === 1 ? 3.4 : 0)), t: GRANATE.zuend }); s.ev.push({ e: 'gran', i });
+}
+function granaten(s, dt) {
+  const K = KARTEN[s.karte];
+  s.gran = s.gran.filter(g => {
+    g.v[1] -= 16 * dt; const l = Math.hypot(...g.v) * dt;
+    if (l > 0.001) { const r = g.v.map(q => q * dt / l), d = strahl(g.p, r, K, l + 0.12); if (d < l + 0.1) { // abprallen: die Achse suchen, die blockiert
+      let frei1 = false; for (const k of [1, 0, 2]) { const e = [0, 0, 0]; e[k] = Math.sign(g.v[k]) || 1; if (strahl(g.p, e, K, 0.35) < 0.3) { g.v[k] *= -0.42; frei1 = true; } } if (!frei1) g.v = g.v.map(q => -q * 0.35); g.v[0] *= 0.7; g.v[2] *= 0.7; } else g.p = g.p.map((q, k) => q + g.v[k] * dt); }
+    g.p[1] = Math.max(0.1, g.p[1]); const er = s.sp[1 - g.i], nah = er.tot <= 0 && Math.hypot(er.p[0] - g.p[0], er.p[1] + 0.9 - g.p[1], er.p[2] - g.p[2]) < 0.9;
+    if ((g.t -= dt) > 0 && !nah) return true;
+    s.ev.push({ e: 'bumm', p: rund(g.p) });
+    s.sp.forEach((m, j) => { const o = [m.p[0], m.p[1] + 0.9, m.p[2]], d = Math.hypot(o[0] - g.p[0], o[1] - g.p[1], o[2] - g.p[2]); if (d < GRANATE.weit && frei([g.p[0], g.p[1] + 0.25, g.p[2]], o, K)) { const n = Math.round(GRANATE.schaden * (1 - d / GRANATE.weit * 0.75) * (j === g.i ? 0.45 : 1)); schaden(s, j === g.i ? 1 - j : g.i, j, j === g.i ? Math.min(n, Math.max(0, m.hp - 1)) : n, false, true); } });
+    return false;
+  });
+}
+function kraefte(s, dt) {
+  if (!s.kraft) { if ((s.kraftT -= dt) > 0) return; const orte = KARTEN[s.karte].start.filter(o => s.sp.every(m => Math.hypot(m.p[0] - o[0], m.p[2] - o[2]) > 7)); if (!orte.length) return; const o = orte[Math.floor(Math.random() * orte.length)]; s.kraft = { art: KRAEFTE[s.kn++ % 3], p: [o[0], 0, o[2]] }; s.ev.push({ e: 'kraftda', art: s.kraft.art }); return; }
+  s.sp.forEach((m, i) => { if (!s.kraft || m.tot > 0 || Math.hypot(m.p[0] - s.kraft.p[0], m.p[2] - s.kraft.p[2]) > 1.4 || m.p[1] > 1.2) return; const art = s.kraft.art; if (art === 'schild') m.schild = 60; else m.kraft = { art, t: KRAFT_DAUER }; s.ev.push({ e: 'kraft', i, art }); s.kraft = null; s.kraftT = 16; });
+}
+
 function geboren(s, i) {
   const m = s.sp[i], g = s.sp[1 - i], ab = v => Math.hypot(v[0] - g.p[0], v[2] - g.p[2]);
   const orte = KARTEN[s.karte].start.slice().sort((a, b) => ab(b) - ab(a)).slice(0, 3);
-  neuesLeben(m, orte[Math.floor(Math.random() * orte.length)]);
+  neuesLeben(m, orte[Math.floor(Math.random() * orte.length)]); m.kraft = null; m.schild = 0; m.gran = Math.min(m.gran, 1);
 }
-function schaden(s, von, an, menge, kopf) {
+function schaden(s, von, an, menge, kopf, gran = false) {
   const g = s.sp[an];
   if (!menge || g.tot > 0 || g.schutz > 0 || s.aus) return;
-  g.hp = Math.max(0, g.hp - menge);
+  if (s.sp[von].kraft?.art === 'schaden') menge = Math.round(menge * 1.6);
+  const ab = Math.min(g.schild, menge); g.schild -= ab;
+  g.hp = Math.max(0, g.hp - menge + ab);
   s.ev.push({ e: 'treffer', von, an, menge, kopf });
   if (g.hp > 0) return;
   g.tot = 3; g.t++; s.sp[von].k++;
-  s.ev.push({ e: 'tot', von, an, kopf });
+  s.ev.push({ e: 'tot', von, an, kopf, gran });
   if (s.sp[von].k >= ZIEL) s.aus = { sieger: [von] };
 }
 
@@ -120,13 +148,14 @@ export default {
   id: 'arena', min: 2, max: 2, takt: 50, karten: ['charlottenburg', 'muenchen', 'berlin', 'park'],
   neu(n, rnd, namen, figs = ['dilek', 'emre'], karte = 'charlottenburg') {
     const K = KARTEN[karte];
-    return { karte, waffen: figs.map(f => ARSENAL[f] || ARSENAL.emre), zeit: DAUER, sp: [0, 1].map(i => spielfigur(K.start[i])), ev: [], herz: K.herzen.map(() => 0), aus: null };
+    return { karte, waffen: figs.map(f => ARSENAL[f] || ARSENAL.emre), zeit: DAUER, sp: [0, 1].map(i => ({ ...spielfigur(K.start[i]), gran: 3, schild: 0, kraft: null })), gran: [], kraft: null, kraftT: 12, kn: Math.floor(rnd() * 3), nr: 0, ev: [], herz: K.herzen.map(() => 0), aus: null };
   },
   dran: () => [],
   pause: () => 0,
   zug(s, i, z) {
     if (s.aus) return;
     if (z.tu === 'pos') position(s, i, z);
+    if (z.tu === 'gran' && Array.isArray(z.r)) wirf(s, i, [0, 1, 2].map(k => zahl(z.r[k], 1.01)));
     if (z.tu === 'schuss') schaden(s, i, 1 - i, schuss(s, i, z, s.sp[1 - i]), !!z.kopf);
   },
   /* 20-mal pro Sekunde; bots = Plätze, die der Computer steuert */
@@ -139,13 +168,16 @@ export default {
       return;
     }
     s.sp.forEach((m, i) => {
-      m.schuss -= dt; m.schutz = Math.max(0, m.schutz - dt);
+      m.schuss -= dt; m.schutz = Math.max(0, m.schutz - dt); m.gran = Math.max(0, m.gran - dt); if (m.kraft && (m.kraft.t -= dt) <= 0) m.kraft = null;
       if (m.tot > 0) { m.tot -= dt; if (m.tot <= 0) geboren(s, i); return; }
       herzen(s, m, i);
-      if (bots.includes(i)) lenke(s, i, dt, s.sp[1 - i], 1, n => schaden(s, i, 1 - i, n, false));
+      if (bots.includes(i)) {
+        const g = s.sp[1 - i]; lenke(s, i, dt, g, 1, n => schaden(s, i, 1 - i, n, false));
+        const x = g.p[0] - m.p[0], z = g.p[2] - m.p[2], d = Math.hypot(x, z); if (!m.gran && g.tot <= 0 && d > 6 && d < 15 && Math.random() < dt * 0.35) wirf(s, i, [x / d * 0.9 + (Math.random() - 0.5) * 0.2, 0.05 + d * 0.012, z / d * 0.9 + (Math.random() - 0.5) * 0.2]);
+      }
     });
-    s.herz.forEach((h, k) => { if (h > 0) s.herz[k] = h - dt; });
+    s.herz.forEach((h, k) => { if (h > 0) s.herz[k] = h - dt; }); granaten(s, dt); kraefte(s, dt);
   },
   ende: s => s.aus,
-  sicht: s => ({ zeit: Math.ceil(s.zeit), herz: s.herz.map(h => h <= 0), ev: s.ev, sp: s.sp.map(figurSicht) })
+  sicht: s => ({ zeit: Math.ceil(s.zeit), herz: s.herz.map(h => h <= 0), ev: s.ev, gran: s.gran.map(g => [g.id, ...rund(g.p), ...rund(g.v)]), kraft: s.kraft, sp: s.sp.map(m => ({ ...figurSicht(m), schild: m.schild, kraft: m.kraft?.art || null, kt: m.kraft ? Math.ceil(m.kraft.t) : 0, gran: Math.round(m.gran * 10) / 10 })) })
 };

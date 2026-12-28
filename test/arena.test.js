@@ -41,3 +41,10 @@ for (const karte of arena.karten) test(`${KARTEN[karte].name}: Computer spielen 
   console.log(karte, 'Siege', siege, 'Punkte', punkte, 'längster Stillstand', still * 0.05, 's');
   expect(Math.min(...punkte)).toBeGreaterThan(15); expect(still * 0.05).toBeLessThan(8);
 }, 120000);
+test('Arena: Granaten, Kräfte und Schild wirken', () => {
+  const s = arena.neu(2, Math.random, [], ['emre', 'dilek'], 'park'), o = KARTEN.park.start[4]; s.sp[0].schutz = s.sp[1].schutz = 0; s.sp[0].gran = 0; s.sp[0].p = [o[0] - 3, 0, o[2], 0, 0]; s.sp[1].p = [o[0], 0, o[2], 0, 0];
+  arena.zug(s, 0, { tu: 'gran', r: [0.9, 0, 0] }); expect(s.gran.length).toBe(1); arena.zug(s, 0, { tu: 'gran', r: [1, 0, 0] }); expect(s.gran.length).toBe(1);
+  for (let i = 0; i < 60; i++) arena.tick(s, 0.05, []); expect(s.gran.length).toBe(0); expect(s.sp[1].hp).toBeLessThan(100); expect(s.ev.some(e => e.e === 'bumm')).toBe(true);
+  for (let i = 0; i < 400 && !s.kraft; i++) arena.tick(s, 0.05, []); expect(s.kraft).toBeTruthy(); s.kraft.art = 'schild'; s.sp[0].p = [s.kraft.p[0], 0, s.kraft.p[2], 0, 0]; arena.tick(s, 0.05, []); expect(s.sp[0].schild).toBe(60); expect(arena.sicht(s).sp[0].schild).toBe(60);
+  for (const z of [{ tu: 'gran' }, { tu: 'gran', r: 'x' }]) arena.zug(s, 1, z);
+});

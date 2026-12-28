@@ -14,7 +14,7 @@ Alles 3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle
 gezeichnete Figuren, Bühnen, Finisher). Tastatur: WASD oder Pfeile, Leertaste springen, J leicht,
 K spezial, L ausweichen, H werfen. Ein Gamepad geht auch.
 
-Jede Figur hat eigene Spezialattacken, zwei Waffen und einen eigenen Finisher (`spiele/brawlkino.js`). Vögel
+Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`spiele/brawlkino*.js`, Töne in `spiele/kinotoene.js`). Vögel
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
