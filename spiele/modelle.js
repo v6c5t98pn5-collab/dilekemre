@@ -81,6 +81,16 @@ class Haut {
 // ---- Kopf: 16 × 16 Pixel Gesicht, Haare und Bart als Schale darüber ----
 function gesicht(f, id) {
   const H = f.haut, S = dunkel(H, 0.82), W = '#ffffff', P = '#10131c', R = '#ee9a86';
+  if (id === 'fratze') return (s, u, v) => { // Schreckgesicht: schwarze Augenhöhlen, aufgerissener Mund
+    if (s !== 'v') return v === 15 || s === 'u' ? S : H;
+    const m = u < 8 ? u : 15 - u, B = '#0a0306';
+    if (v === 3 && m > 0 && m < 4 || v === 4 && m > 2 && m < 7) return '#4a3f4c';
+    if (v > 4 && v < 9 && m > 1 && m < 7 && !(v === 8 && (m === 2 || m === 6))) return v > 5 && v < 8 && (m === 4 || m === 5) ? (v === 6 && m === 4 ? '#fff0b0' : '#ff1a10') : B;
+    if (v === 9 && (m === 3 || m === 5) || v === 10 && m === 3) return '#6d0f1c';
+    if (v > 9 && m > (v < 11 || v > 14 ? 4 : 3)) return v === 10 && m < 7 ? '#8c1022' : v === 11 && m % 2 || v === 15 && m % 2 === 0 ? '#efe2c0' : v === 14 && m > 5 ? '#5a0d18' : B;
+    if (v < 3 && (u * 5 + v) % 6 === 0 || (u * 3 + v * 7) % 13 === 0) return '#d3c4c8';
+    return H;
+  };
   return (s, u, v) => {
     if (s !== 'v') return (s === 'r' || s === 'l') && v > 6 && v < 11 && u > 6 && u < 10 ? S : v === 15 || s === 'u' ? S : H;
     const m = u < 8 ? u : 15 - u; // beide Hälften gespiegelt
@@ -140,7 +150,7 @@ function kopf(h, id, krone = true) {
     }, 0, (voll ? -4.6 : -6.2) * PX, -3.3 * PX);
     if (voll) { H(14, 4, 6, 0, -9.6, -6.4); H(9, 3, 4, 0, -12, -6.8); H(5, 2, 2, 3, -3.2, -9.4); H(5, 2, 2, -3, -3.2, -9.4); }
   }
-  if (f.brille) { const R = id === 'laida' ? '#4a1022' : '#2b2b38'; h.q(18, 5, 1, (s, u, v) => { if (s !== 'v' && s !== 'h') return R; const m = Math.min(u, 17 - u); return v === 0 && m > 0 || v === 4 && m > 1 && m < 7 || m === 1 && v < 4 || m === 7 && v < 4 ? R : v === 1 && m === 8 ? R : null; }, 0, -0.2 * PX, -9.3 * PX); for (const s of [-1, 1]) h.q(1, 1, 9, R, s * 9.4 * PX, 1.2 * PX, -5 * PX); }
+  if (f.brille && id !== 'fratze') { const R = id === 'laida' ? '#4a1022' : '#2b2b38'; h.q(18, 5, 1, (s, u, v) => { if (s !== 'v' && s !== 'h') return R; const m = Math.min(u, 17 - u); return v === 0 && m > 0 || v === 4 && m > 1 && m < 7 || m === 1 && v < 4 || m === 7 && v < 4 ? R : v === 1 && m === 8 ? R : null; }, 0, -0.2 * PX, -9.3 * PX); for (const s of [-1, 1]) h.q(1, 1, 9, R, s * 9.4 * PX, 1.2 * PX, -5 * PX); }
   if (id === 'dilek') for (const s of [-1, 1]) h.q(1, 2, 1, '#ffd33d', s * 8.9 * PX, -3.5 * PX, -4 * PX);
   g.add(h.netz()); g.position.y = 1.53; return g;
 }
@@ -214,6 +224,8 @@ export function laida(krone = true) {
   const tafel = schokolade(); tafel.position.set(0, -0.6, -0.12); tafel.rotation.set(1.2, 0, 0); arme[1].add(tafel);
   g.add(rumpf, k, ...arme, ...b); return { g, k, arme, b, tafel };
 }
+/* Ihr Kopf mit Schreckgesicht, für den Wald */
+export function fratze() { return kopf(new Haut(778), 'fratze', false); }
 let schoko = null;
 /* Tafel Schokolade: oben ausgepackt mit Stücken, unten Goldfolie und rotes Papier */
 export function schokolade() {

@@ -10,5 +10,6 @@ import memory from './memory.js';
 import schiffe from './schiffe.js';
 import schere from './schere.js';
 import flug from './flug.js';
-export const SPIELE = { uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
+import wald from './wald.js';
+export const SPIELE = { wald, uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
 export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Ayla', leon: 'Leon', aylin: 'Gül', kaan: 'Josef' };
