@@ -13,6 +13,7 @@ export class Raum {
     const k = this.regeln.karten; this.karte = k?.includes(karte) ? karte : k?.[0];
     this.status = 'warten'; // warten | spiel | ende
     this.plaetze = [];      // { key, name, fig, bot, da, senden, siege, bereit }
+    this.tv = null;         // Fernseher: { key, da, senden }, zeigt das Spiel und belegt keinen Platz
     this.s = null; this.runde = 0; this.uhren = new Map();
   }
   platz(key) { return this.plaetze.findIndex(p => p.key === key && !p.bot); }
@@ -20,7 +21,13 @@ export class Raum {
   chef() { return this.plaetze.findIndex(p => !p.bot && p.da); }
   platzFrei() { return this.status === 'warten' && this.plaetze.length < this.regeln.max; }
 
+  /* Der Fernseher öffnet den Raum oder kommt nach einer Unterbrechung zurück. */
+  fernseher(key, senden) {
+    this.tv = { key, da: true, senden };
+    clearTimeout(this.tvUhr); this.allen();
+  }
   rein(key, { name, fig }, senden) {
+    if (this.tv?.key === key) return this.fernseher(key, senden);
     let i = this.platz(key);
     if (i >= 0) { Object.assign(this.plaetze[i], { da: true, senden }); this.uhrWeg(i); }
     else {
@@ -42,6 +49,11 @@ export class Raum {
   }
   /* Verbindung verloren: Platz bleibt eine Weile frei gehalten. */
   getrennt(key) {
+    if (this.zu) return;
+    if (this.tv?.key === key) {
+      this.tv.da = false; this.tvUhr = setTimeout(() => this.tvWeg(), 60000);
+      return this.allen();
+    }
     const i = this.platz(key);
     if (i < 0) return;
     if (this.status === 'warten') return this.raus(key);
@@ -49,7 +61,21 @@ export class Raum {
     this.pruefeLeer(60000);
     this.allen();
   }
+  tvWeg() {
+    this.tv.da = false;
+    this.an({ t: 'zu', text: 'Der Fernseher ist aus. Der Raum ist geschlossen.' });
+    this.schliessen();
+  }
+  /* Alle Handys sind weg: Der Fernseher wartet in der Lobby auf neue. */
+  zurLobby() {
+    for (const i of [...this.uhren.keys()]) this.uhrWeg(i);
+    clearInterval(this.takt); clearTimeout(this.autoUhr); this.autoUhr = null;
+    this.plaetze = this.plaetze.filter(p => !p.bot && p.da);
+    this.status = 'warten'; this.allen();
+  }
   raus(key) {
+    if (this.zu) return;
+    if (this.tv?.key === key) return this.tvWeg();
     const i = this.platz(key);
     if (i < 0) return;
     const p = this.plaetze[i];
@@ -64,13 +90,19 @@ export class Raum {
   pruefeLeer(ms) {
     clearTimeout(this.ende);
     if (this.menschen().some(p => p.da)) return;
+    if (this.tv) {
+      if (this.status === 'warten') return;
+      if (!ms) return this.zurLobby();
+      this.ende = setTimeout(() => { if (!this.zu && !this.menschen().some(p => p.da)) this.zurLobby(); }, ms);
+      return;
+    }
     if (!ms) return this.schliessen();
     this.ende = setTimeout(() => { if (!this.menschen().some(p => p.da)) this.schliessen(); }, ms);
   }
   schliessen() {
     this.zu = true;
     for (const u of this.uhren.values()) clearTimeout(u.t);
-    this.uhren.clear(); clearInterval(this.takt); clearTimeout(this.ende); clearTimeout(this.los); clearTimeout(this.autoUhr);
+    this.uhren.clear(); clearInterval(this.takt); clearTimeout(this.ende); clearTimeout(this.los); clearTimeout(this.autoUhr); clearTimeout(this.tvUhr);
     this.leer(this);
   }
   /* Offene Räume starten von selbst, sobald genug Leute da sind. */
@@ -98,12 +130,12 @@ export class Raum {
     this.status = 'spiel'; this.runde++;
     this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte);
     if (this.regeln.takt) {
-      let vor = Date.now();
+      let vor = Date.now(), k = 0;
       clearInterval(this.takt);
       this.takt = setInterval(() => {
         const jetzt = Date.now(), dt = Math.min(0.2, (jetzt - vor) / 1000); vor = jetzt;
         this.regeln.tick(this.s, dt, this.plaetze.flatMap((p, i) => (p.bot || !p.da ? [i] : [])));
-        this.stand(); this.s.ev = [];
+        if (++k % (this.regeln.jede || 1) === 0 || this.regeln.ende(this.s)) this.stand();
         this.schluss();
       }, this.regeln.takt);
     }
@@ -111,8 +143,8 @@ export class Raum {
   }
 
   nachricht(key, m) {
-    const i = this.platz(key), p = this.plaetze[i];
-    if (!p) return;
+    const i = this.platz(key), p = this.plaetze[i], tv = this.tv?.key === key, chef = tv || i === this.chef();
+    if (tv ? !['start', 'bot', 'karte', 'nochmal', 'lobby'].includes(m.t) : !p) return;
     switch (m.t) {
       case 'zug':
         if (this.status !== 'spiel' || !m.z || typeof m.z !== 'object') return;
@@ -121,17 +153,21 @@ export class Raum {
         this.uhrWeg(i);
         return this.danach();
       case 'start':
-        if (i !== this.chef()) nein('Nur wer den Raum geöffnet hat, kann starten.');
+        if (!chef) nein('Nur wer den Raum geöffnet hat, kann starten.');
+        if (tv && !this.menschen().length) nein('Erst muss ein Handy beitreten.');
         if (this.status === 'warten') this.starten();
         return;
+      case 'lobby':
+        if (tv && this.status === 'ende') this.zurLobby();
+        return;
       case 'bot':
-        if (this.status !== 'warten' || i !== this.chef()) return;
+        if (this.status !== 'warten' || !chef) return;
         if (m.n > 0) this.botDazu();
         else { const b = this.plaetze.findLastIndex(x => x.bot); if (b >= 0) this.plaetze.splice(b, 1); }
         this.sammeln();
         return this.allen();
       case 'karte':
-        if (this.status !== 'warten' || i !== this.chef() || !this.regeln.karten?.includes(m.karte)) return;
+        if (this.status !== 'warten' || !chef || !this.regeln.karten?.includes(m.karte)) return;
         this.karte = m.karte;
         return this.allen();
       case 'fig':
@@ -140,8 +176,8 @@ export class Raum {
         return this.allen();
       case 'nochmal':
         if (this.status !== 'ende') return;
-        p.bereit = true;
-        if (this.menschen().filter(x => x.da).every(x => x.bereit)) {
+        if (tv) { if (!this.menschen().some(x => x.da)) return; } else p.bereit = true;
+        if (tv || this.menschen().filter(x => x.da).every(x => x.bereit)) {
           this.plaetze = this.plaetze.filter(x => x.bot || x.da);
           this.starten();
         } else this.allen();
@@ -191,20 +227,24 @@ export class Raum {
   }
 
   // ---- Senden ----
-  an(m) { for (const p of this.plaetze) if (p.da && p.senden) p.senden(m); }
+  an(m) { if (this.tv?.da) this.tv.senden(m); for (const p of this.plaetze) if (p.da && p.senden) p.senden(m); }
   sage(text) { this.an({ t: 'chat', text }); }
   stand() {
     this.plaetze.forEach((p, i) => { if (p.da && p.senden) p.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, i) }); });
+    if (this.tv?.da) this.tv.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, -1) });
+    if (this.regeln.takt) this.s.ev = []; // jedes Ereignis geht genau einmal hinaus
   }
   allen() {
     if (this.zu) return;
     const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit }));
-    this.plaetze.forEach((p, i) => {
+    const an = (p, i) => {
       if (p.da && p.senden) p.senden({
-        t: 'raum', code: this.code, spiel: this.spiel, karte: this.karte, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),
+        t: 'raum', tv: !!this.tv, tvDa: !!this.tv?.da, code: this.code, spiel: this.spiel, karte: this.karte, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),
         min: this.regeln.min, max: this.regeln.max, sieger: this.status === 'ende' ? this.sieger : null, los: this.losUm ? this.losUm - Date.now() : 0
       });
-    });
+    };
+    this.plaetze.forEach(an);
+    if (this.tv) an(this.tv, -1);
     if (this.status === 'spiel') { this.stand(); if (!this.regeln.takt) this.planen(); }
     this.geaendert(this);
   }

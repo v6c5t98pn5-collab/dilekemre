@@ -25,6 +25,14 @@ const T = {
   flatter: () => pieps(420, 0, 0.09, 'sine', 0.1, 700), tor: () => pieps(900, 0, 0.1, 'sine', 0.1, 1300),
   w0: () => { pieps(900, 0, 0.08, 'square', 0.05, 200); rausch(0.06, 3000, 0.12); }, w1: () => rausch(0.28, 1500, 0.4), w2: () => { rausch(0.35, 2600, 0.35); pieps(300, 0, 0.25, 'sawtooth', 0.1, 50); },
   tasten: () => { for (let i = 0; i < 5; i++) pieps(900 + Math.random() * 1400, i * 0.025, 0.03, 'square', 0.04); rausch(0.12, 2500, 0.16); }, schwung: () => rausch(0.22, 900, 0.25), warnung: () => { pieps(440, 0, 0.14, 'square', 0.07); pieps(330, 0.16, 0.18, 'square', 0.07); },
+  klatsch: () => { rausch(0.09, 2400, 0.32); pieps(210, 0, 0.09, 'square', 0.09, 90); }, wumms: () => { rausch(0.26, 1100, 0.5); pieps(130, 0, 0.26, 'sawtooth', 0.2, 36); }, zisch: () => rausch(0.13, 5200, 0.12), hopp: () => pieps(260, 0, 0.1, 'sine', 0.09, 520),
+  schrei: () => { pieps(1500, 0, 0.16, 'sawtooth', 0.05, 2300); pieps(2100, 0.1, 0.2, 'sawtooth', 0.045, 1100); }, explosion: () => { rausch(0.5, 1500, 0.6); pieps(110, 0, 0.6, 'sawtooth', 0.26, 24); pieps(900, 0, 0.4, 'square', 0.05, 80); },
+  kino: () => { // passend zu den fünf Bildern des Finishers
+    pieps(70, 0, 1, 'sawtooth', 0.16, 140); pieps(1800, 0.5, 0.45, 'sine', 0.09, 2600);
+    for (let i = 0; i < 19; i++) setTimeout(() => { if (an) { rausch(0.08, 1500 + Math.random() * 2500, 0.32); pieps(180 + Math.random() * 160, 0, 0.08, 'square', 0.08, 80); } }, 1100 + i * 92);
+    [196, 247, 294, 392, 494, 587].forEach((f, i) => pieps(f, 2.9 + i * 0.18, 0.55, 'sawtooth', 0.055)); pieps(1300, 3.3, 0.7, 'sawtooth', 0.05, 2400); pieps(1700, 4.15, 0.7, 'sawtooth', 0.1, 110);
+    setTimeout(() => { if (an) { rausch(0.5, 2200, 0.75); pieps(95, 0, 0.9, 'sawtooth', 0.3, 22); } }, 4850);
+  },
   fern: () => rausch(0.1, 900, 0.12), hit: () => pieps(1300, 0, 0.05, 'square', 0.06), aua: () => pieps(180, 0, 0.14, 'sawtooth', 0.12, 90), laden: () => { pieps(300, 0, 0.04, 'square', 0.05); pieps(420, 0.12, 0.04, 'square', 0.05); }, herz: () => { pieps(600, 0, 0.1); pieps(900, 0.08, 0.15); }
 };
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }

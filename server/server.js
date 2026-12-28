@@ -47,7 +47,7 @@ function bearbeiten(ws, m) {
     if (alt) { d.raum = alt.data.raum; alt.data.raum = null; alt.data.ersetzt = true; alt.close(4001, 'ersetzt'); }
     leute.set(d.key, ws); ws.subscribe('alle'); melden();
     // Nach einer Unterbrechung zurück in den laufenden Raum
-    const r = d.raum || [...raeume.values()].find(x => x.platz(d.key) >= 0);
+    const r = d.raum || [...raeume.values()].find(x => x.platz(d.key) >= 0 || x.tv?.key === d.key);
     if (r && !r.zu) betreten(ws, r); else { d.raum = null; ws.send('{"t":"frei"}'); }
     return;
   }
@@ -55,6 +55,12 @@ function bearbeiten(ws, m) {
   if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig }); return; }
   if (m.t === 'neu' || m.t === 'schnell') {
     if (!Object.hasOwn(SPIELE, m.spiel)) return;
+    if (m.tv === true) { // Fernseher: nur Bildschirm, kein Platz
+      if (!SPIELE[m.spiel].tv) return;
+      verlassen(ws);
+      d.raum = oeffnen(m.spiel, false, m.karte);
+      return d.raum.fernseher(d.key, x => ws.send(JSON.stringify(x)));
+    }
     const r = m.t === 'schnell' && [...raeume.values()].find(x => x.offen && x.spiel === m.spiel && x.platzFrei() && x !== d.raum);
     return betreten(ws, r || oeffnen(m.spiel, m.t === 'schnell', m.karte));
   }

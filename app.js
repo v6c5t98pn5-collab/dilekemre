@@ -6,10 +6,12 @@ import { ARSENAL } from './regeln/arena.js';
 import { KARTEN } from './regeln/karten.js';
 import { Raum, Regel } from './regeln/raum.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
+import { qrBild } from './spiele/qr.js';
 
 export const INFO = {
   arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Jede Figur hat eigene Waffen. Wer zuerst 10 Punkte hat, gewinnt.' },
   boss: { name: 'Endboss Josef', kurz: 'Allein oder bis zu 4 zusammen gegen den Tastatur-Werfer', f: '#ffb38a', hilfe: 'Besiegt Josef vor dem Schloss Charlottenburg! Weich seinen Tastaturen aus, lauf bei Tastatur-Regen von den roten Feldern weg und spring, wenn er stampft. Jeder hat drei Leben. Treffer am Kopf zählen mehr.', ende: s => (s.length ? 'Josef ist besiegt!' : 'Josef hat gewonnen!') },
+  brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Mit Doppelsprung, Ausweichen, leichter und starker Attacke und Spezialattacken. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten.' },
   mensch: { name: 'Mensch ärgere dich nicht', f: '#ff9f68', hilfe: 'Mit einer 6 kommt eine Figur heraus und du darfst noch einmal würfeln. Wer zuerst alle vier Figuren im Ziel hat, gewinnt.' },
   okey: { name: 'Okey', f: '#2a7a5c', hilfe: 'Ziehen, ordnen, ablegen. Ziel sind Reihen und Gruppen aus 14 Steinen oder sieben Paare.' },
@@ -36,6 +38,9 @@ let schluessel = lager.get('key');
 if (!/^[0-9a-f]{32}$/.test(schluessel || '')) lager.set('key', schluessel = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 
 let ws = null, online = false, leute = { n: 0, wartet: {} }, lokal = null, raum = null, ansicht = null, stand = null, chat = [], will = null, warte = 1000;
+
+const tvSpiele = () => Object.keys(SPIELE).filter(k => SPIELE[k].tv), istTv = () => raum?.ich === -1;
+const IST_FERNSEHER = /\bTV\b|SmartTV|SMART-TV|Tizen|Web0S|webOS|BRAVIA|\bAFT[A-Z]|GoogleTV|CrKey|VIDAA|HbbTV/i.test(navigator.userAgent);
 
 // ---- Hinweise und Blätter ----
 let hUhr;
@@ -72,12 +77,13 @@ function empfang(m, vonLokal) {
   if (m.t === 'online') { leute = m; return netz(); }
   if (m.t === 'fehler') { if (!raum && will) will = null; return hinweis(m.text); }
   if (m.t === 'frei') { if (raum && !lokal) { heim(); hinweis('Der Raum ist nicht mehr da.'); } if (will) { const w = will; will = null; beitreten(w); } return; }
+  if (m.t === 'zu') { if (raum && !lokal) { heim(); hinweis(m.text); } return; }
   if (vonLokal !== !!lokal) return;
   if (m.t === 'raum') { const alt = raum; raum = m; will = null; if (alt?.runde !== m.runde || alt?.code !== m.code) stand = null; raumZeigen(alt); }
   if (m.t === 'stand' && raum) { stand = m.v; spielZeigen(); }
   if (m.t === 'chat' && raum) {
     chat.push(m); if (chat.length > 80) chat.shift();
-    if ($('chatliste')) chatFuellen(); else if (m.name && m.i !== raum.ich) { $('kChat')?.classList.add('neu'); blase(m.i, m.text.slice(0, 26)); ton('chat'); }
+    if ($('chatliste')) chatFuellen(); else if (m.name && m.i !== raum.ich && $('kChat')) { $('kChat')?.classList.add('neu'); blase(m.i, m.text.slice(0, 26)); ton('chat'); }
   }
   if (m.t === 'emo' && raum) { blase(m.i, EMOS[m.e]); ton('chat'); }
 }
@@ -120,12 +126,14 @@ function startseite() {
   const siege = +(lager.get('siege') || 0);
   $('start').innerHTML = `<section class="ich">${figur(profil.fig)}<div><h1>${esc(profil.name || 'Hallo!')}</h1><p>${siege ? `${siege} ${siege === 1 ? 'Sieg' : 'Siege'} bisher` : 'Such dir ein Spiel aus.'}</p><button class="knopf gelb" id="kProfil">Figur wählen</button></div></section>
   <form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode" aria-label="Raumcode"><button class="knopf haupt">Beitreten</button></form>
+  ${tvSpiele().length ? '<button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#17324a"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#ff8fb8"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#17324a" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button>' : ''}
   <p id="netz"></p>
-  <div class="kacheln">${Object.entries(INFO).map(([k, s]) => `<button class="kachel ${k === 'arena' || k === 'boss' ? 'breit' : ''}" data-s="${k}" style="--f:${s.f}">${BILD[k]}<span>${s.name}<small>${s.kurz || spieler(k)}</small></span></button>`).join('')}</div>
+  <div class="kacheln">${Object.entries(INFO).map(([k, s]) => `<button class="kachel ${['arena', 'boss', 'brawl'].includes(k) ? 'breit' : ''}" data-s="${k}" style="--f:${s.f}">${BILD[k] || ''}<span>${s.name}<small>${s.kurz || spieler(k)}</small></span></button>`).join('')}</div>
   <div class="fuss"><button id="kTon"></button><span>dilekemre.de</span></div>`;
   const t = () => { $('kTon').textContent = tonAn() ? 'Ton ausschalten' : 'Ton einschalten'; };
   t(); $('kTon').onclick = () => { tonUm(); t(); };
   $('kProfil').onclick = () => profilWahl();
+  if ($('kTv')) $('kTv').onclick = () => tvWahl(tvSpiele()[0]);
   $('start').querySelector('form').onsubmit = e => {
     e.preventDefault();
     const c = $('codefeld').value.trim().toUpperCase();
@@ -151,24 +159,35 @@ function profilWahl(danach) {
     schliess(); if (!raum) startseite(); danach?.();
   };
 }
-const kartenWahl = (g, jetzt) => (g.karten?.length > 1 ? `<div class="anzahl karten"><span>Map</span>${g.karten.map(x => `<button data-k="${x}" aria-pressed="${x === jetzt}">${KARTEN[x].name}</button>`).join('')}</div>` : '');
+/* Diese Seite wird zum Bildschirm; die Spieler kommen mit ihren Handys dazu. */
+function tvWahl(k) {
+  zeige(`<h2>Am Fernseher spielen</h2><p>Öffne <b>dilekemre.de</b> im Browser deines Fernsehers und drück dort diesen Knopf. Dann erscheint ein Code, mit dem eure Handys zu Controllern werden.</p>
+  <button class="knopf haupt" data-netz id="tvJa">Das hier ist der Fernseher</button><button class="knopf" id="tvNein">Zurück</button>`);
+  $('tvNein').onclick = schliess;
+  $('tvJa').onclick = () => { document.documentElement.requestFullscreen?.().catch(() => {}); schliess(); lokal = null; chat = []; sende({ t: 'neu', spiel: k, tv: true }); };
+  netz(); $('tvJa').focus();
+}
+const mapName = (g, x) => g.kartenNamen?.[x] ?? KARTEN[x]?.name ?? x;
+const kartenWahl = (g, jetzt) => (g.karten?.length > 1 ? `<div class="anzahl karten"><span>Map</span>${g.karten.map(x => `<button data-k="${x}" aria-pressed="${x === jetzt}">${mapName(g, x)}</button>`).join('')}</div>` : '');
 function spielWahl(k) {
   const g = SPIELE[k], wahl = g.max > g.min && g.max > 2, ab = k === 'boss' ? 1 : Math.max(2, g.min);
   let n = g.id === 'flug' ? 3 : k === 'boss' ? 1 : g.max, karte = g.karten?.[0];
   const zahlen = Array.from({ length: g.max - ab + 1 }, (_, i) => ab + i);
   const i = zeige(`<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
-  ${g.karten ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
+  ${k === 'arena' || k === 'boss' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
   ${kartenWahl(g, karte)}
   <button class="knopf haupt" data-netz id="wZufall">Online gegen irgendwen</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
   <button class="knopf" id="wPc">${k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
   ${wahl ? `<div class="anzahl"><span>${k === 'boss' ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
+  ${g.tv ? '<button class="knopf" id="wTv">Am Fernseher spielen</button>' : ''}
   <button class="knopf" id="wFig">Figur wechseln: ${FIG[profil.fig].name}</button>`);
   for (const b of i.querySelectorAll('[data-n]')) b.onclick = () => { n = +b.dataset.n; for (const x of i.querySelectorAll('[data-n]')) x.setAttribute('aria-pressed', x === b); };
   $('wPc').onclick = () => { schliess(); gegenComputer(k, n, karte); };
   for (const b of i.querySelectorAll('[data-k]')) b.onclick = () => { karte = b.dataset.k; for (const x of i.querySelectorAll('[data-k]')) x.setAttribute('aria-pressed', x === b); };
   $('wZufall').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'schnell', spiel: k, karte }); });
   $('wFreund').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte }); });
+  if ($('wTv')) $('wTv').onclick = () => tvWahl(k);
   $('wFig').onclick = () => profilWahl(() => spielWahl(k));
   netz();
 }
@@ -179,15 +198,16 @@ function raumZeigen(alt) {
   if (neu) {
     ansicht?.weg?.(); ansicht = null;
     $('start').hidden = true; $('raum').hidden = false; schliess(); scrollTo(0, 0);
-    if (!lokal) history.replaceState(null, '', '?raum=' + raum.code);
-    $('raum').innerHTML = `<div id="getrennt" hidden>Verbindung weg. Ich verbinde neu …</div><header class="kopfzeile">${rund('kRaus', 'zurueck', 'Verlassen')}<h2></h2>${rund('kHilfe', 'hilfe', 'So geht es')}${lokal ? '' : rund('kChat', 'chat', 'Chat')}</header><div id="koerper" style="display:contents"></div>`;
+    if (!lokal && !istTv()) history.replaceState(null, '', '?raum=' + raum.code);
+    $('raum').innerHTML = `<div id="getrennt" hidden>Verbindung weg. Ich verbinde neu …</div><header class="kopfzeile">${rund('kRaus', 'zurueck', 'Verlassen')}<h2></h2>${rund('kHilfe', 'hilfe', 'So geht es')}${lokal || istTv() ? '' : rund('kChat', 'chat', 'Chat')}</header><div id="koerper" style="display:contents"></div>`;
     $('kRaus').onclick = () => {
       if (raum.status !== 'spiel') return heim();
       zeige('<h2>Spiel verlassen?</h2><button class="knopf haupt" id="jaRaus">Ja, verlassen</button><button class="knopf" id="neinRaus">Weiterspielen</button>');
       $('jaRaus').onclick = heim; $('neinRaus').onclick = schliess;
     };
     $('kHilfe').onclick = () => { zeige(`<h2>${INFO[raum.spiel].name}</h2><p>${INFO[raum.spiel].hilfe}</p><button class="knopf haupt" id="okH">Alles klar</button>`); $('okH').onclick = schliess; };
-    if (!lokal) $('kChat').onclick = chatAuf;
+    if ($('kChat')) $('kChat').onclick = chatAuf;
+    $('raum').classList.toggle('tv', istTv()); if (istTv()) wachBleiben();
   }
   raumKopf();
   if (raum.status === 'warten') { ansicht?.weg?.(); ansicht = null; lobby(); return; }
@@ -198,15 +218,45 @@ function raumZeigen(alt) {
 }
 function raumKopf() {
   $('raum').querySelector('h2').innerHTML = `${INFO[raum.spiel].name}${lokal ? '' : `<small>${raum.code}</small>`}`;
-  $('getrennt').hidden = !!lokal || online;
+  const tvFehlt = raum.tv && !raum.tvDa && !istTv();
+  $('getrennt').textContent = online && tvFehlt ? 'Der Fernseher ist kurz weg. Ich warte …' : 'Verbindung weg. Ich verbinde neu …'; $('getrennt').hidden = !!lokal || online && !tvFehlt;
 }
 let losUhr;
+/* Lobby am Fernseher: groß genug für die Couch, bedienbar mit der Fernbedienung */
+function tvLobby() {
+  const g = SPIELE[raum.spiel], voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), da = raum.plaetze.some(p => !p.bot), fokus = document.activeElement?.id || document.activeElement?.dataset?.k;
+  $('koerper').innerHTML = `<div class="tvlobby"><section>${qrBild(`${location.origin}/?raum=${raum.code}`)}<p>Raumcode</p><b class="tvcode">${raum.code}</b></section>
+  <section><h1>${INFO[raum.spiel].name}</h1><ol><li>Kamera am Handy öffnen und den Code scannen</li><li>Name und Figur aussuchen</li><li>Handy quer halten: Es ist jetzt dein Controller</li></ol>
+  <div class="tvbuehne">${Array.from({ length: raum.max }, (_, i) => { const p = raum.plaetze[i]; return p ? `<div class="sitz" style="--sf:var(--s${i})">${figur(p.fig)}<b>${esc(p.name)}</b><small>${p.bot ? 'Computer' : 'Bereit'}</small></div>` : '<div class="sitz frei"><div class="platzhalter">+</div><b>Frei</b><small>&nbsp;</small></div>'; }).join('')}</div>
+  ${kartenWahl(g, raum.karte)}
+  <div class="reihe"><button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button><button class="knopf haupt" id="lStart" ${da ? '' : 'disabled'}>${da ? 'Spiel starten' : 'Warte auf Handys …'}</button></div></section></div>`;
+  for (const b of $('koerper').querySelectorAll('[data-k]')) b.onclick = () => sende({ t: 'karte', karte: b.dataset.k });
+  $('botDazu').onclick = () => sende({ t: 'bot', n: 1 }); $('botWeg').onclick = () => sende({ t: 'bot', n: -1 }); $('lStart').onclick = () => sende({ t: 'start' });
+  const alt = fokus && ($(fokus) || $('koerper').querySelector(`[data-k="${fokus}"]`));
+  (alt && !alt.disabled && fokus !== 'kRaus' ? alt : da ? $('lStart') : $('botDazu')).focus();
+}
+let wach = null;
+/* Der Fernseher soll beim Spielen nicht in den Bildschirmschoner gehen. */
+async function wachBleiben() { try { if (!wach || wach.released) wach = await navigator.wakeLock?.request('screen'); } catch { /* geht nicht überall */ } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && istTv()) wachBleiben(); });
+/* Fernbedienung: Pfeiltasten springen zum nächsten Knopf in dieser Richtung. */
+addEventListener('keydown', e => {
+  const r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!r || !(istTv() || IST_FERNSEHER) || raum && raum.status === 'spiel' && !blatt.open || document.activeElement?.tagName === 'INPUT' && r[0]) return;
+  const bereich = blatt.open ? blatt : $('ende') || ($('raum').hidden ? $('start') : $('raum')), alle = [...bereich.querySelectorAll('button:not(:disabled),input')].filter(x => x.offsetWidth), jetzt = document.activeElement;
+  e.preventDefault();
+  if (!alle.includes(jetzt)) return alle[0]?.focus();
+  const m = x => { const q = x.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, a = m(jetzt); let best = null, wert = Infinity;
+  for (const x of alle) { const b = m(x), d = [b[0] - a[0], b[1] - a[1]], vor = d[0] * r[0] + d[1] * r[1], quer = Math.abs(d[0] * r[1]) + Math.abs(d[1] * r[0]); if (x !== jetzt && vor > 4 && vor + quer * 2 < wert) { wert = vor + quer * 2; best = x; } }
+  best?.focus(); best?.scrollIntoView({ block: 'nearest' });
+});
 function lobby() {
+  if (istTv()) return tvLobby();
   const chef = raum.ich === raum.chef, voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), fehlen = raum.min - raum.plaetze.length;
   $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz">${figur(p.fig)}${esc(p.name)}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
-  ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
+  ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `${raum.tv ? '<p style="text-align:center;font-weight:600">Du bist dabei! Schau auf den Fernseher. Dein Handy ist gleich der Controller.</p>' : ''}<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
   ${raum.max > 2 && chef && !raum.offen ? `<div class="reihe"><button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button></div>` : ''}
-  ${raum.offen ? '' : chef ? kartenWahl(SPIELE[raum.spiel], raum.karte) : SPIELE[raum.spiel].karten?.length > 1 ? `<p style="text-align:center">Map: ${KARTEN[raum.karte].name}</p>` : ''}
+  ${raum.offen ? '' : chef ? kartenWahl(SPIELE[raum.spiel], raum.karte) : SPIELE[raum.spiel].karten?.length > 1 ? `<p style="text-align:center">Map: ${mapName(SPIELE[raum.spiel], raum.karte)}</p>` : ''}
   <div class="reihe"><button class="knopf" id="lFig">Figur wechseln</button>${chef ? `<button class="knopf haupt" id="lStart">${fehlen > 0 ? 'Mit Computer starten' : 'Spiel starten'}</button>` : ''}</div>
   ${chef ? '' : '<p style="text-align:center;color:var(--leise)">Gleich geht es los. Wer den Raum geöffnet hat, startet das Spiel.</p>'}</div>`;
   for (const b of $('koerper').querySelectorAll('[data-k]')) b.onclick = () => sende({ t: 'karte', karte: b.dataset.k });
@@ -228,7 +278,7 @@ async function teilen() {
   } catch (e) { if (e.name !== 'AbortError') hinweis(url); }
 }
 const LADEN = {
-  uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'),
+  uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'), brawl: () => import('./spiele/brawl.js'),
   tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js')
 };
 async function spielStart() {
@@ -240,7 +290,7 @@ async function spielStart() {
   try { modul = await LADEN[raum.spiel](); } catch { return hinweis('Das Spiel konnte nicht geladen werden. Lade die Seite neu.'); }
   if (ansicht !== meins) return;
   const a = modul.default($('feld'), {
-    ich: raum.ich, raum: () => raum, zug: z => sende({ t: 'zug', z }), hinweis, ton, zeige, schliess, el, esc, kopf,
+    ich: raum.ich, tv: istTv(), controller: !!raum.tv && !istTv(), raum: () => raum, zug: z => sende({ t: 'zug', z }), hinweis, ton, zeige, schliess, el, esc, kopf,
     farbe: i => `var(--s${i})`, name: i => (i === raum.ich ? 'Du' : raum.plaetze[i].name)
   });
   Object.assign(meins, a, { bereit: true });
@@ -270,17 +320,17 @@ function blase(i, text) {
   const b = el('<div class="blase"></div>'); b.textContent = text; z.append(b); setTimeout(() => b.remove(), 3200);
 }
 function ende(alt) {
-  const s = raum.sieger, ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && raum.spiel !== 'boss';
-  if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich ? 'sieg' : 'verloren'); }
+  const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && raum.spiel !== 'boss';
+  if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); }
   const text = INFO[raum.spiel].ende ? INFO[raum.spiel].ende(s) : allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`;
-  const bereit = raum.plaetze[raum.ich].bereit;
-  const e = el(`<div id="ende"><div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => figur(raum.plaetze[i].fig, s.length ? 'jubel' : '')).join('')}</div><h2>${text}</h2>
+  const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm;
+  const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : ''}"><div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => figur(raum.plaetze[i].fig, s.length ? 'jubel' : '')).join('')}</div><h2>${text}</h2>
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
-  <div class="reihe"><button class="knopf" id="eHeim">Andere Spiele</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>
-  ${menschen.length > 1 && !bereit && raum.plaetze.some(p => p.bereit) ? '<p>Die andere Person will noch einmal spielen!</p>' : ''}</div>`);
+  <div class="reihe"><button class="knopf" id="eHeim">${schirm ? 'Zur Lobby' : 'Andere Spiele'}</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>
+  ${!schirm && menschen.length > 1 && !bereit && raum.plaetze.some(p => p.bereit) ? '<p>Die andere Person will noch einmal spielen!</p>' : ''}</div>`);
   if (alt?.status === 'ende') e.style.animation = 'none';
   $('feld').append(e);
-  $('eHeim').onclick = heim; $('eNoch').onclick = () => sende({ t: 'nochmal' });
+  $('eHeim').onclick = schirm ? () => sende({ t: 'lobby' }) : heim; if (schirm) $('eNoch').focus(); $('eNoch').onclick = () => sende({ t: 'nochmal' });
 }
 
 // ---- Chat ----
@@ -297,6 +347,6 @@ function chatAuf() {
   i.querySelector('form').onsubmit = e => { e.preventDefault(); const t = $('ctext').value.trim(); if (t) sende({ t: 'chat', text: t }); $('ctext').value = ''; };
 }
 
-startseite(); verbinden();
+startseite(); verbinden(); if (IST_FERNSEHER) $('kTv')?.focus();
 const link = new URLSearchParams(location.search).get('raum');
 if (link && /^[a-z]{4}$/i.test(link)) { will = null; const c = link.toUpperCase(); mitName(() => { if (raum?.code === c) return; if (online) beitreten(c); else will = c; }); }

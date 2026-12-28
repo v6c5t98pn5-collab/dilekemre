@@ -148,7 +148,7 @@ function kopf(h, id) {
 // ---- Körper: 16 × 17 × 8 Pixel ----
 const VOGELBILD = ['..yyy...', '.yyky...', 'oyyyy...', '.yyyyyg.', '..yyygg.', '..yyyggg', '...yy..g'];
 function hemd(id) {
-  const f = D(id), t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#4f3a92', '#ffd33d'], emre: ['#23314a', '#23314a'], mira: ['#1d1a26', '#d9dee6'], leon: ['#3b2a1e', '#c9ced8'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#111111', '#ffd33d'], josef: ['#0d0f14', '#ff3b30'] }[id];
+  const f = D(id), t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#b83a72', '#ffd33d'], emre: ['#5c0f1b', '#5c0f1b'], mira: ['#1d1a26', '#d9dee6'], leon: ['#3b2a1e', '#c9ced8'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#111111', '#ffd33d'], josef: ['#0d0f14', '#ff3b30'] }[id];
   return (s, u, v) => {
     if (s === 'o') return u > 5 && u < 10 && v > 2 && v < 7 ? f.haut : l; if (s === 'u') return f.hose;
     const m = u < 8 ? u : 15 - u, vorn = s === 'v';
@@ -164,10 +164,27 @@ function hemd(id) {
     return v === 14 ? d : t;
   };
 }
+const JEANS = (f, q, u, v) => (q === 'v' && v === 6 && u > 1 && u < 6 ? hell(f, 0.07) : (q === 'r' || q === 'l') && u === 4 ? hell(f, 0.05) : v === 2 && q === 'v' && u > 4 ? hell(f, 0.05) : f);
+/* Bein mit Schuh; u, v zählen von links und oben */
+const SCHUHE = {
+  dilek(h, f, x) { // Ballerinas: flach, Fußrücken und Knöchel frei
+    h.q(8, 17, 8, (q, u, v) => (q === 'u' || v === 16 ? '#2a1a22' : v === 15 || v === 14 && q !== 'v' ? f.schuh : v > 11 ? f.haut : v === 11 ? hell(f.hose, 0.08) : JEANS(f.hose, q, u, v)), 0, -8.5 * x, 0);
+    h.q(8, 2, 4, (q, u, v) => (q === 'u' || q !== 'o' && v === 1 ? '#2a1a22' : q === 'o' && v > 1 && u > 1 && u < 6 ? f.haut : f.schuh), 0, -16 * x, -6 * x);
+    h.q(4, 1, 1, (q, u) => (u === 0 || u === 3 || q === 'r' || q === 'l' ? '#2a1a22' : '#ffd3e4'), 0, -14.6 * x, -7 * x);
+  },
+  emre(h, f, x) { // Sneaker: weiß, dunkelrote Streifen, dicke Sohle
+    const R = f.top, S = '#c4a77d';
+    h.q(8, 17, 8, (q, u, v) => (q === 'u' || v === 16 ? S : v === 15 ? '#ffffff' : v > 11 ? ((q === 'r' || q === 'l') && (u + v) % 3 === 0 ? R : q === 'h' && v === 12 ? R : f.schuh) : v === 11 ? hell(f.hose, 0.08) : JEANS(f.hose, q, u, v)), 0, -8.5 * x, 0);
+    h.q(8, 4, 4, (q, u, v) => (q === 'u' || q !== 'o' && v === 3 ? S : q === 'o' ? (u > 2 && u < 5 ? (v % 2 ? R : '#ffffff') : f.schuh) : q === 'v' && v === 2 ? '#ffffff' : q !== 'v' && v === 1 ? R : f.schuh), 0, -15 * x, -6 * x);
+  }
+};
 function bein(h, id, s) {
-  const f = D(id), nackt = id === 'aylin', sohle = f.schuh === '#ffffff' || f.schuh === '#f1f1f1' || f.schuh === '#e8edf3' ? '#aebccb' : '#f4f4f4';
-  h.q(8, 17, 8, (q, u, v) => (q === 'u' ? sohle : v > 15 ? sohle : v > 12 ? (q === 'v' && u > 2 && u < 5 ? dunkel(f.schuh, 0.8) : f.schuh) : nackt ? (v > 9 ? '#ffffff' : f.haut) : v === 12 ? dunkel(f.hose, 0.75) : q === 'v' && v === 6 && u > 1 && u < 6 ? hell(f.hose, 0.18) : f.hose), 0, -8.5 * PX, 0);
-  h.q(8, 4, 3, f.schuh, 0, -15 * PX, -5.2 * PX);
+  const f = D(id), nackt = id === 'aylin', sohle = f.schuh === '#ffffff' || f.schuh === '#e8edf3' ? '#aebccb' : '#f4f4f4';
+  if (SCHUHE[id]) SCHUHE[id](h, f, PX);
+  else {
+    h.q(8, 17, 8, (q, u, v) => (q === 'u' ? sohle : v > 15 ? sohle : v > 12 ? (q === 'v' && u > 2 && u < 5 ? dunkel(f.schuh, 0.8) : f.schuh) : nackt ? (v > 9 ? '#ffffff' : f.haut) : v === 12 ? dunkel(f.hose, 0.75) : q === 'v' && v === 6 && u > 1 && u < 6 ? hell(f.hose, 0.18) : f.hose), 0, -8.5 * PX, 0);
+    h.q(8, 4, 3, f.schuh, 0, -15 * PX, -5.2 * PX);
+  }
   const g = new T.Group(); g.add(h.netz()); g.position.set(s * 4 * PX, 17 * PX, 0); return g;
 }
 const LANG = { emre: 1, aylin: 1, mira: 1, kaan: 1 };
