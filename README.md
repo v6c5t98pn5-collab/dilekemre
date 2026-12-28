@@ -1,16 +1,30 @@
-# dilekemre Okey
+# dilekemre – Spiele
 
-Türkisches Okey im Browser: eine Person spielt gegen drei Computergegner.
+Spieleseite für https://www.dilekemre.de: zehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-Das ganze Spiel steckt in `index.html` und braucht weder Server noch Installation.
-Zum Ausprobieren die Datei im Browser öffnen.
+**Spiele:** Arena 3D (1 gegen 1), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
-## Veröffentlichen
+**Figuren:** Dilek (mit drei Wellensittichen), Emre, Mira, Leon, Aylin, Kaan
 
-Die Seite ist für GitHub Pages vorbereitet: **Settings → Pages → Deploy from a branch**,
-dann den Branch und den Ordner `/ (root)` auswählen und speichern.
+## Aufbau
 
-## Mehrspieler
+| Ordner / Datei | Inhalt |
+| --- | --- |
+| `index.html`, `app.js`, `app.css` | Startseite, Räume, Chat |
+| `figuren.js` | Aussehen der Figuren und Vögel |
+| `regeln/` | Spielregeln, Computergegner, Räume. Läuft auf dem Server und im Browser |
+| `spiele/` | Darstellung der einzelnen Spiele |
+| `server/` | Spielserver (WebSocket) und sein Dienst |
+| `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
-Der Code für Räume und einen gemeinsamen Tisch ist angelegt, aber abgeschaltet
-(`window.DEMO = true`). Er braucht einen eigenen Server, der hier nicht enthalten ist.
+Es gibt keinen Bauschritt und keine Pakete zu installieren.
+
+## Server
+
+`server/spielserver.service` läuft als Dienst des Benutzers, ohne Root, auf Port 8787.
+Nginx leitet `/ws` dorthin weiter. Nach einer neuen Version startet er sich selbst neu,
+sobald niemand spielt. Ohne Server funktioniert alles gegen den Computer.
+
+## Testen
+
+`bun test` lässt den Computer alle Spiele gegen sich selbst durchspielen.

@@ -1,0 +1,12 @@
+import uno from './uno.js';
+import mensch from './mensch.js';
+import okey from './okey.js';
+import viergewinnt from './viergewinnt.js';
+import arena from './arena.js';
+import tictactoe from './tictactoe.js';
+import memory from './memory.js';
+import schiffe from './schiffe.js';
+import schere from './schere.js';
+import flug from './flug.js';
+export const SPIELE = { uno, mensch, okey, viergewinnt, arena, tictactoe, memory, schiffe, schere, flug };
+export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Mira', leon: 'Leon', aylin: 'Aylin', kaan: 'Kaan' };

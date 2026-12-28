@@ -1,0 +1,15 @@
+# Dienst des Benutzers emre, ohne Root: ~/.config/systemd/user/spielserver.service
+[Unit]
+Description=Spielserver von dilekemre.de
+StartLimitIntervalSec=0
+
+[Service]
+Environment=PORT=8787 VERSION_DATEI=/var/www/dilekemre.de/aktuell/version.txt
+ExecStart=%h/.local/bin/bun /var/www/dilekemre.de/aktuell/server/server.js
+Restart=always
+RestartSec=3
+MemoryMax=600M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

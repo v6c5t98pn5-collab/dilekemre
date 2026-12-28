@@ -1,0 +1,208 @@
+/* Ein Spielraum: Plätze, Computergegner, Zeitsteuerung, Chat.
+   Läuft unverändert auf dem Server (online) und im Browser (gegen den Computer). */
+import { SPIELE, FIGUREN } from './alle.js';
+import { Regel, nein, mischen } from './hilfe.js';
+
+const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
+export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
+
+export class Raum {
+  constructor({ code, spiel, offen = false, leer = () => {}, geaendert = () => {} }) {
+    Object.assign(this, { code, spiel, offen, leer, geaendert });
+    this.regeln = SPIELE[spiel];
+    this.status = 'warten'; // warten | spiel | ende
+    this.plaetze = [];      // { key, name, fig, bot, da, senden, siege, bereit }
+    this.s = null; this.runde = 0; this.uhren = new Map();
+  }
+  platz(key) { return this.plaetze.findIndex(p => p.key === key && !p.bot); }
+  menschen() { return this.plaetze.filter(p => !p.bot); }
+  chef() { return this.plaetze.findIndex(p => !p.bot && p.da); }
+  platzFrei() { return this.status === 'warten' && this.plaetze.length < this.regeln.max; }
+
+  rein(key, { name, fig }, senden) {
+    let i = this.platz(key);
+    if (i >= 0) { Object.assign(this.plaetze[i], { da: true, senden }); this.uhrWeg(i); }
+    else {
+      if (this.status !== 'warten') nein('Dieses Spiel läuft schon.');
+      if (this.plaetze.length >= this.regeln.max) {
+        const b = this.plaetze.findLastIndex(p => p.bot);
+        if (b < 0) nein('Dieser Raum ist voll.');
+        this.plaetze.splice(b, 1);
+      }
+      const basis = sauber(name, 14) || 'Gast';
+      let n = basis;
+      for (let k = 2; this.plaetze.some(p => p.name === n); k++) n = `${basis} ${k}`;
+      this.plaetze.push({ key, name: n, fig: FIGUREN[fig] ? fig : 'emre', bot: false, da: true, senden, siege: 0 });
+      this.sage(`${n} ist dabei.`);
+    }
+    clearTimeout(this.ende);
+    this.allen();
+    this.sammeln();
+  }
+  /* Verbindung verloren: Platz bleibt eine Weile frei gehalten. */
+  getrennt(key) {
+    const i = this.platz(key);
+    if (i < 0) return;
+    if (this.status === 'warten') return this.raus(key);
+    this.plaetze[i].da = false; this.uhrWeg(i);
+    this.pruefeLeer(60000);
+    this.allen();
+  }
+  raus(key) {
+    const i = this.platz(key);
+    if (i < 0) return;
+    const p = this.plaetze[i];
+    if (this.status === 'spiel') {
+      Object.assign(p, { bot: true, key: null, senden: null, da: true }); this.uhrWeg(i);
+      this.sage(`${p.name} ist gegangen. Der Computer spielt weiter.`);
+    } else { this.plaetze.splice(i, 1); this.sage(`${p.name} ist gegangen.`); if (this.status === 'ende') this.status = 'warten'; }
+    this.pruefeLeer(0);
+    this.sammeln();
+    this.allen();
+  }
+  pruefeLeer(ms) {
+    clearTimeout(this.ende);
+    if (this.menschen().some(p => p.da)) return;
+    if (!ms) return this.schliessen();
+    this.ende = setTimeout(() => { if (!this.menschen().some(p => p.da)) this.schliessen(); }, ms);
+  }
+  schliessen() {
+    this.zu = true;
+    for (const u of this.uhren.values()) clearTimeout(u.t);
+    this.uhren.clear(); clearInterval(this.takt); clearTimeout(this.ende); clearTimeout(this.los); clearTimeout(this.autoUhr);
+    this.leer(this);
+  }
+  /* Offene Räume starten von selbst, sobald genug Leute da sind. */
+  sammeln() {
+    const { min, max } = this.regeln, n = this.plaetze.length;
+    clearTimeout(this.los); this.losUm = 0;
+    if (!this.offen || this.status !== 'warten' || this.menschen().length < 2 || n < min) return;
+    const ms = n >= max ? 2500 : SAMMELN;
+    this.losUm = Date.now() + ms;
+    this.los = setTimeout(() => { this.losUm = 0; this.starten(); }, ms);
+    this.allen();
+  }
+  botDazu() {
+    if (this.plaetze.length >= this.regeln.max) nein('Der Raum ist voll.');
+    const da = this.plaetze.map(p => p.fig), namen = this.plaetze.map(p => p.name);
+    const frei = mischen(Object.keys(FIGUREN), Math.random).filter(f => !da.includes(f) && !namen.includes(FIGUREN[f]));
+    const fig = frei[0] || 'leon';
+    this.plaetze.push({ key: null, name: FIGUREN[fig], fig, bot: true, da: true, senden: null, siege: 0 });
+  }
+  starten() {
+    if (this.status === 'spiel') return;
+    clearTimeout(this.los); this.losUm = 0;
+    while (this.plaetze.length < this.regeln.min) this.botDazu();
+    this.plaetze.forEach(p => { p.bereit = false; });
+    this.status = 'spiel'; this.runde++;
+    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name));
+    if (this.regeln.takt) {
+      let vor = Date.now();
+      clearInterval(this.takt);
+      this.takt = setInterval(() => {
+        const jetzt = Date.now(), dt = Math.min(0.2, (jetzt - vor) / 1000); vor = jetzt;
+        this.regeln.tick(this.s, dt, this.plaetze.flatMap((p, i) => (p.bot || !p.da ? [i] : [])));
+        this.stand(); this.s.ev = [];
+        this.schluss();
+      }, this.regeln.takt);
+    }
+    this.allen(); this.danach();
+  }
+
+  nachricht(key, m) {
+    const i = this.platz(key), p = this.plaetze[i];
+    if (!p) return;
+    switch (m.t) {
+      case 'zug':
+        if (this.status !== 'spiel' || !m.z || typeof m.z !== 'object') return;
+        this.regeln.zug(this.s, i, m.z);
+        if (this.regeln.takt) return;
+        this.uhrWeg(i);
+        return this.danach();
+      case 'start':
+        if (i !== this.chef()) nein('Nur wer den Raum geöffnet hat, kann starten.');
+        if (this.status === 'warten') this.starten();
+        return;
+      case 'bot':
+        if (this.status !== 'warten' || i !== this.chef()) return;
+        if (m.n > 0) this.botDazu();
+        else { const b = this.plaetze.findLastIndex(x => x.bot); if (b >= 0) this.plaetze.splice(b, 1); }
+        this.sammeln();
+        return this.allen();
+      case 'fig':
+        if (this.status === 'spiel' || !FIGUREN[m.fig]) return;
+        p.fig = m.fig;
+        return this.allen();
+      case 'nochmal':
+        if (this.status !== 'ende') return;
+        p.bereit = true;
+        if (this.menschen().filter(x => x.da).every(x => x.bereit)) {
+          this.plaetze = this.plaetze.filter(x => x.bot || x.da);
+          this.starten();
+        } else this.allen();
+        return;
+      case 'chat': {
+        const text = sauber(m.text, 120);
+        if (text) this.an({ t: 'chat', i, name: p.name, fig: p.fig, text });
+        return;
+      }
+      case 'emo':
+        if (Number.isInteger(m.e) && m.e >= 0 && m.e < 8) this.an({ t: 'emo', i, e: m.e });
+    }
+  }
+
+  // ---- Ablauf ----
+  danach() {
+    this.stand();
+    if (this.schluss()) return;
+    const dran = this.regeln.dran(this.s), mehrere = this.menschen().filter(p => p.da).length > 1;
+    for (const i of [...this.uhren.keys()]) if (!dran.includes(i)) this.uhrWeg(i);
+    for (const i of dran) {
+      if (this.uhren.has(i)) continue;
+      const p = this.plaetze[i];
+      const ms = p.bot ? this.regeln.pause(this.s) : !p.da ? FEHLT : mehrere ? ZEIT : 0;
+      if (ms) this.uhren.set(i, { um: Date.now() + ms, t: setTimeout(() => this.computer(i), ms) });
+    }
+    const a = this.regeln.auto?.(this.s) || 0;
+    if (!a) { clearTimeout(this.autoUhr); this.autoUhr = null; }
+    else if (!this.autoUhr) this.autoUhr = setTimeout(() => { this.autoUhr = null; this.regeln.weiter(this.s); this.danach(); }, a);
+  }
+  computer(i) {
+    this.uhren.delete(i);
+    if (this.status !== 'spiel' || !this.regeln.dran(this.s).includes(i)) return;
+    this.regeln.zug(this.s, i, this.regeln.bot(this.s, i));
+    this.danach();
+  }
+  uhrWeg(i) { clearTimeout(this.uhren.get(i)?.t); this.uhren.delete(i); }
+  schluss() {
+    const e = this.regeln.ende(this.s);
+    if (!e || this.status !== 'spiel') return !!e;
+    this.status = 'ende'; this.sieger = e.sieger;
+    clearInterval(this.takt); clearTimeout(this.autoUhr); this.autoUhr = null;
+    for (const i of [...this.uhren.keys()]) this.uhrWeg(i);
+    e.sieger.forEach(i => { this.plaetze[i].siege++; });
+    this.allen();
+    return true;
+  }
+
+  // ---- Senden ----
+  an(m) { for (const p of this.plaetze) if (p.da && p.senden) p.senden(m); }
+  sage(text) { this.an({ t: 'chat', text }); }
+  stand() {
+    this.plaetze.forEach((p, i) => { if (p.da && p.senden) p.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, i) }); });
+  }
+  allen() {
+    if (this.zu) return;
+    const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit }));
+    this.plaetze.forEach((p, i) => {
+      if (p.da && p.senden) p.senden({
+        t: 'raum', code: this.code, spiel: this.spiel, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),
+        min: this.regeln.min, max: this.regeln.max, sieger: this.status === 'ende' ? this.sieger : null, los: this.losUm ? this.losUm - Date.now() : 0
+      });
+    });
+    if (this.status === 'spiel') { this.stand(); if (!this.regeln.takt) this.planen(); }
+    this.geaendert(this);
+  }
+  planen() { clearTimeout(this.plan); this.plan = setTimeout(() => { if (this.status === 'spiel' && !this.zu) this.danach(); }, 0); }
+}
+export { Regel };
