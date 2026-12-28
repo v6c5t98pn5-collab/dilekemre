@@ -11,7 +11,7 @@ import { qrBild } from './spiele/qr.js';
 export const INFO = {
   arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Jede Figur hat eigene Waffen. Wer zuerst 10 Punkte hat, gewinnt.' },
   boss: { name: 'Endboss Josef', kurz: 'Allein oder bis zu 4 zusammen gegen den Tastatur-Werfer', f: '#ffb38a', hilfe: 'Besiegt Josef vor dem Schloss Charlottenburg! Weich seinen Tastaturen aus, lauf bei Tastatur-Regen von den roten Feldern weg und spring, wenn er stampft. Jeder hat drei Leben. Treffer am Kopf zählen mehr.', ende: s => (s.length ? 'Josef ist besiegt!' : 'Josef hat gewonnen!') },
-  brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Mit Doppelsprung, Ausweichen, leichter und starker Attacke und Spezialattacken. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
+  brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Heb Waffen mit „Leicht“ auf, jede Figur hat zwei eigene. „Spezial“ sieht mit Richtung hoch, zur Seite und runter immer anders aus, und wer damit rauswirft, löst seinen Finisher aus. Zum Ausprobieren gibt es die Map „Übung“. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten.' },
   mensch: { name: 'Mensch ärgere dich nicht', f: '#ff9f68', hilfe: 'Mit einer 6 kommt eine Figur heraus und du darfst noch einmal würfeln. Wer zuerst alle vier Figuren im Ziel hat, gewinnt.' },
   okey: { name: 'Okey', f: '#2a7a5c', hilfe: 'Ziehen, ordnen, ablegen. Ziel sind Reihen und Gruppen aus 14 Steinen oder sieben Paare.' },
@@ -184,8 +184,8 @@ function spielWahl(k) {
   <button class="knopf" id="wFig">Figur wechseln: ${FIG[profil.fig].name}</button>`);
   for (const b of i.querySelectorAll('[data-n]')) b.onclick = () => { n = +b.dataset.n; for (const x of i.querySelectorAll('[data-n]')) x.setAttribute('aria-pressed', x === b); };
   $('wPc').onclick = () => { schliess(); gegenComputer(k, n, karte); };
-  for (const b of i.querySelectorAll('[data-k]')) b.onclick = () => { karte = b.dataset.k; for (const x of i.querySelectorAll('[data-k]')) x.setAttribute('aria-pressed', x === b); };
-  $('wZufall').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'schnell', spiel: k, karte }); });
+  for (const b of i.querySelectorAll('[data-k]')) b.onclick = () => { karte = b.dataset.k; for (const x of i.querySelectorAll('[data-k]')) x.setAttribute('aria-pressed', x === b); if (karte === 'uebung') i.querySelector('[data-n="2"]')?.click(); };
+  $('wZufall').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'schnell', spiel: k, karte: karte === 'uebung' ? 'schloss' : karte }); }); // geübt wird nicht mit Fremden
   $('wFreund').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte }); });
   if ($('wTv')) $('wTv').onclick = () => tvWahl(k);
   $('wFig').onclick = () => profilWahl(() => spielWahl(k));

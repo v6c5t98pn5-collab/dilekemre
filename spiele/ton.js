@@ -2,7 +2,7 @@
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
-export const tonUm = () => { an = !an; try { localStorage.setItem('dilekemre.ton', an ? 'an' : 'aus'); } catch { /* egal */ } };
+export const tonUm = () => { an = !an; laut(); try { localStorage.setItem('dilekemre.ton', an ? 'an' : 'aus'); } catch { /* egal */ } };
 addEventListener('pointerdown', () => { try { ctx ||= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* kein Ton */ } }, { capture: true });
 function pieps(f, t, d, art = 'sine', l = 0.12, bis = f) {
   const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
@@ -11,13 +11,49 @@ function pieps(f, t, d, art = 'sine', l = 0.12, bis = f) {
   o.connect(g).connect(ctx.destination); o.start(s); o.stop(s + d);
 }
 let puffer;
-function rausch(d, f, l) {
+function rausch(d, f, l, t = 0) {
   if (!puffer) { puffer = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const a = puffer.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
-  const q = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBiquadFilter(), s = ctx.currentTime;
-  q.buffer = puffer; b.type = 'lowpass'; b.frequency.value = f; g.gain.setValueAtTime(l, s); g.gain.exponentialRampToValueAtTime(0.001, s + d);
+  const q = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBiquadFilter(), s = ctx.currentTime + t;
+  q.buffer = puffer; q.loop = true; b.type = 'lowpass'; b.frequency.value = f; g.gain.setValueAtTime(l, s); g.gain.exponentialRampToValueAtTime(0.001, s + d);
   q.connect(b).connect(g).connect(ctx.destination); q.start(s); q.stop(s + d);
 }
+/* Vogelruf: art 0 = Triller, 1 = zwei Pfiffe, 2 = Geplapper */
+function vogel(t, art = 0, l = 0.07, h = 1) {
+  if (art === 0) for (let i = 0; i < 7; i++) pieps((3300 + (i % 2) * 650) * h, t + i * 0.055, 0.05, 'sine', l, (4100 - (i % 2) * 500) * h);
+  else if (art === 1) { pieps(2500 * h, t, 0.13, 'sine', l, 4300 * h); pieps(4200 * h, t + 0.16, 0.17, 'sine', l, 2900 * h); }
+  else for (let i = 0; i < 5; i++) pieps((2600 + Math.random() * 1900) * h, t + i * 0.075, 0.055, 'triangle', l * 0.8, (2600 + Math.random() * 2300) * h);
+}
+const glocke = (t = 0, l = 0.12) => { for (const [f, g] of [[1180, 1], [1770, 0.5], [2790, 0.35], [3520, 0.2]]) pieps(f, t, 0.9, 'sine', l * g); }, schlag = (t, l = 0.3) => { rausch(0.08, 2200, l, t); pieps(190, t, 0.1, 'square', l * 0.28, 70); };
+const knall = t => { rausch(0.7, 2200, 0.7, t); pieps(95, t, 0.95, 'sawtooth', 0.3, 22); }, akkord = (t, f, d = 0.55, a = 'sawtooth', l = 0.045) => f.forEach(q => pieps(q, t, d, a, l)), brumm = (t, d, von, bis, l = 0.16) => pieps(von, t, d, 'sawtooth', l, bis);
 const T = {
+  zwitschern: () => { vogel(0, Math.floor(Math.random() * 3), 0.11, 0.9 + Math.random() * 0.25); }, glocke: () => glocke(), faust: () => { rausch(0.1, 1700, 0.42); pieps(160, 0, 0.13, 'square', 0.13, 52); }, dampf: () => { rausch(0.38, 5200, 0.12); rausch(0.3, 900, 0.12, 0.06); },
+  ball: () => { pieps(150, 0, 0.12, 'sine', 0.32, 78); rausch(0.04, 1200, 0.16); }, gebruell: () => { for (const [f, l] of [[118, 0.16], [171, 0.09], [83, 0.16]]) { pieps(f * 0.8, 0, 0.14, 'sawtooth', l * 0.7, f * 1.35); pieps(f * 1.35, 0.13, 0.42, 'sawtooth', l, f * 0.5); } rausch(0.5, 800, 0.24); },
+  glitzer: () => [1568, 2093, 2637, 3136].forEach((f, i) => pieps(f, i * 0.05, 0.3, 'sine', 0.05)), dorn: () => { for (let i = 0; i < 3; i++) { rausch(0.04, 6500, 0.18, i * 0.045); pieps(1500 - i * 260, i * 0.045, 0.06, 'triangle', 0.09, 500); } }, schuss: () => { rausch(0.16, 3800, 0.2); pieps(980, 0, 0.16, 'triangle', 0.1, 260); }, combo: () => { pieps(700, 0, 0.07, 'square', 0.08); pieps(1050, 0.06, 0.11, 'square', 0.08); },
+  // Finisher: Zeiten passend zu den Szenen in spiele/brawlkino.js (Szenengrenze mal 5,5 Sekunden)
+  kino_dilek: () => { // Blick 0, Schwarm 1.1, Sonnenaufgang 2.75, Sturzflug 4.2, Einschlag 4.85
+    vogel(0.05, 1, 0.11); vogel(0.4, 0, 0.1); vogel(0.8, 1, 0.12, 1.15); brumm(0, 1, 90, 150, 0.08); for (let i = 0; i < 16; i++) schlag(1.12 + i * 0.1, 0.17); for (let i = 0; i < 11; i++) vogel(1.1 + i * 0.15, i % 3, 0.075, 0.85 + (i * 0.37 % 0.45));
+    [294, 370, 440, 587, 740].forEach((f, i) => pieps(f, 2.78 + i * 0.16, 0.8, 'triangle', 0.09)); akkord(3.5, [294, 440, 587, 740], 0.7); vogel(2.95, 1, 0.12, 0.8); vogel(3.4, 0, 0.12); vogel(3.8, 1, 0.13, 1.1); pieps(3900, 4.18, 0.68, 'sine', 0.09, 500); rausch(0.65, 4500, 0.16, 4.2); knall(4.85); vogel(5.3, 1, 0.13); vogel(5.65, 0, 0.11, 1.1); vogel(6.05, 1, 0.09, 1.2);
+  },
+  kino_emre: () => { // Zigarette 0, Ring 1.16, Rauchfaust 2.75, Schlag 4.02, Mond 4.68
+    [0, 0.33, 0.66].forEach(t => pieps(73, t, 0.3, 'triangle', 0.2, 70)); pieps(2300, 0.02, 0.03, 'square', 0.07); rausch(0.1, 7000, 0.16, 0.05); rausch(0.38, 6500, 0.09, 0.3); rausch(0.42, 1500, 0.15, 0.74); glocke(1.16, 0.13); glocke(1.34, 0.13); rausch(1.5, 1100, 0.07, 1.2); for (let i = 0; i < 16; i++) schlag(1.3 + i * 0.09, 0.3);
+    brumm(2.75, 1.25, 55, 220, 0.17); [147, 175, 220, 262, 294].forEach((f, i) => akkord(2.8 + i * 0.22, [f, f * 1.5], 0.3, 'sawtooth', 0.06)); rausch(1.1, 1400, 0.16, 2.85); rausch(0.4, 3600, 0.2, 4.02); knall(4.42); pieps(300, 4.7, 0.36, 'sine', 0.13, 1900); knall(5.05); glocke(5.12, 0.15); glocke(5.3, 0.15); glocke(5.48, 0.15);
+  },
+  kino_mira: () => { // Blick 0, Finsternis 1.05, Schnitte 2.3, Sichel 3.74, Mondsturz 4.62
+    [880, 1319, 1760].forEach((f, i) => pieps(f, i * 0.2, 0.9, 'sine', 0.06)); akkord(1.05, [110, 131, 165], 1.3, 'sawtooth', 0.05); [659, 622, 587, 554, 523].forEach((f, i) => pieps(f, 1.1 + i * 0.22, 0.5, 'triangle', 0.09)); brumm(1.05, 1.25, 50, 100, 0.13); for (let i = 0; i < 15; i++) { rausch(0.07, 7500, 0.2, 2.3 + i * 0.094); pieps(3400 + (i % 3) * 700, 2.3 + i * 0.094, 0.09, 'triangle', 0.07, 900); }
+    pieps(260, 3.74, 0.42, 'sawtooth', 0.08, 2400); rausch(0.5, 5200, 0.18, 3.74); pieps(4200, 4.2, 0.45, 'sine', 0.12, 3900); pieps(1500, 4.6, 0.32, 'sawtooth', 0.1, 90); knall(4.92); akkord(5, [110, 165, 220, 262], 0.8);
+  },
+  kino_leon: () => { // Blick 0, Gebrüll 1.05, Pranken 2.3, Riesenpranke 3.5, Krater 4.62
+    [0, 0.2, 0.4, 0.5, 0.7, 0.9].forEach(t => { pieps(110, t, 0.16, 'sine', 0.34, 55); rausch(0.04, 900, 0.14, t); }); for (const [f, l] of [[112, 0.17], [168, 0.1], [79, 0.17]]) { pieps(f * 0.75, 1.1, 0.25, 'sawtooth', l * 0.8, f * 1.4); pieps(f * 1.4, 1.34, 0.95, 'sawtooth', l, f * 0.45); } rausch(1.1, 900, 0.32, 1.15); for (let i = 0; i < 9; i++) { rausch(0.12, 4200, 0.3, 2.32 + i * 0.13); schlag(2.35 + i * 0.13, 0.24); }
+    [147, 196, 220, 294].forEach((f, i) => akkord(3.5 + i * 0.17, [f, f * 1.26, f * 1.5], 0.4, 'sawtooth', 0.045)); pieps(900, 4.2, 0.4, 'sawtooth', 0.11, 60); knall(4.55); knall(4.75); rausch(0.9, 380, 0.4, 4.7);
+  },
+  kino_aylin: () => { // Blick 0, Ranken 1.05, Dornen 2.4, Riesenrose 3.63, Blütenknall 4.62
+    [784, 932, 1175, 1568].forEach((f, i) => pieps(f, i * 0.16, 0.5, 'sine', 0.07)); for (let i = 0; i < 12; i++) { rausch(0.06, 1500 + i * 220, 0.16, 1.08 + i * 0.1); pieps(140 + i * 26, 1.08 + i * 0.1, 0.12, 'sawtooth', 0.06, 200 + i * 34); } for (let i = 0; i < 16; i++) { rausch(0.04, 7000, 0.2, 2.42 + i * 0.075); pieps(1900 - (i % 4) * 280, 2.42 + i * 0.075, 0.06, 'triangle', 0.08, 500); }
+    [392, 466, 587, 784, 932, 1175].forEach((f, i) => pieps(f, 3.63 + i * 0.1, 0.6, 'triangle', 0.08)); akkord(4, [196, 233, 294, 392], 0.55); pieps(1400, 4.3, 0.32, 'sine', 0.1, 200); knall(4.65); [1568, 1865, 2349, 3136].forEach((f, i) => pieps(f, 4.8 + i * 0.09, 0.6, 'sine', 0.055));
+  },
+  kino_kaan: () => { // Blick 0, Prellen 1.05, Sprung 2.48, Sturz 3.74, Dunk 4.62
+    const p = (t, l = 0.34) => { pieps(155, t, 0.12, 'sine', l, 75); rausch(0.04, 1300, 0.18, t); }; [0, 0.28, 0.5, 0.66, 0.78, 0.87, 0.94].forEach(t => p(t)); for (let i = 0; i < 15; i++) { p(1.06 + i * 0.095, 0.26); if (i % 2) pieps(2500, 1.06 + i * 0.095, 0.05, 'sine', 0.05, 3300); } rausch(1.4, 1200, 0.08, 1.05); pieps(120, 2.48, 1.2, 'sawtooth', 0.11, 1300); rausch(1.2, 2600, 0.16, 2.48); [262, 330, 392, 523, 659].forEach((f, i) => akkord(2.55 + i * 0.2, [f, f * 1.5], 0.35, 'square', 0.03));
+    pieps(2200, 3.74, 0.86, 'sawtooth', 0.1, 70); rausch(0.8, 3200, 0.2, 3.78); knall(4.62); for (let i = 0; i < 9; i++) pieps(2400 + Math.random() * 2600, 4.68 + i * 0.045, 0.16, 'triangle', 0.06); pieps(440, 4.95, 0.7, 'sawtooth', 0.08); pieps(554, 4.95, 0.7, 'sawtooth', 0.06); rausch(1, 1500, 0.12, 5);
+  },
   legen: () => pieps(330, 0, 0.09, 'triangle', 0.2, 220), zieh: () => pieps(500, 0, 0.07, 'triangle', 0.12, 640), dran: () => { pieps(660, 0, 0.1); pieps(880, 0.09, 0.14); },
   wurf: () => { for (let i = 0; i < 4; i++) pieps(200 + Math.random() * 200, i * 0.05, 0.04, 'square', 0.05); }, schlag: () => pieps(400, 0, 0.3, 'sawtooth', 0.1, 80),
   chat: () => pieps(780, 0, 0.12, 'sine', 0.1, 980), paar: () => { pieps(520, 0, 0.1); pieps(780, 0.1, 0.16); }, wasser: () => rausch(0.25, 700, 0.2), boom: () => rausch(0.4, 1800, 0.4),
@@ -36,3 +72,44 @@ const T = {
   fern: () => rausch(0.1, 900, 0.12), hit: () => pieps(1300, 0, 0.05, 'square', 0.06), aua: () => pieps(180, 0, 0.14, 'sawtooth', 0.12, 90), laden: () => { pieps(300, 0, 0.04, 'square', 0.05); pieps(420, 0.12, 0.04, 'square', 0.05); }, herz: () => { pieps(600, 0, 0.1); pieps(900, 0.08, 0.15); }
 };
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }
+
+/* ---- Musik: eigene kleine Stücke, die im Browser entstehen. Je Takt acht Achtel.
+   akk = Grundton (MIDI) und Tongeschlecht je Takt, mel = Halbtöne über dem Grundton des Stücks (null = Pause),
+   bass = Muster (0 Grundton, 7 Quinte, 12 Oktave), trom = b Bass, s Snare, h Hi-Hat, B Bass und Hi-Hat, S Snare und Hi-Hat */
+const _ = null;
+const STUECKE = {
+  schloss: { bpm: 126, ton: 74, akk: [[50, 'd'], [45, 'd'], [47, 'm'], [43, 'd'], [50, 'd'], [43, 'd'], [45, 'd'], [50, 'd']], bass: [0, _, 7, _, 12, _, 7, _], trom: 'B.hhS.hh', art: 'triangle', laut: 0.07, zupf: 'triangle',
+    mel: [[0, _, 4, 7, _, 4, 9, 7], [7, _, 4, 2, _, -1, 2, _], [-3, _, 2, 4, _, 9, 7, 4], [5, 7, 5, 4, 2, _, _, 7], [12, _, 11, 9, 7, _, 4, _], [5, _, 9, 7, 5, _, 2, 4], [2, 4, 7, _, 11, _, 9, 7], [0, _, 7, _, 12, _, _, _]] },
+  funkturm: { bpm: 108, ton: 69, akk: [[45, 'm'], [45, 'm'], [41, 'd'], [41, 'd'], [48, 'd'], [48, 'd'], [43, 'd'], [40, 'm']], bass: [0, 0, 12, 0, 0, 12, 0, 7], trom: 'BhShBhSh', art: 'sawtooth', laut: 0.034, zupf: 'square',
+    mel: [[0, _, _, 3, _, 7, _, _], [10, _, 7, _, 5, 3, _, _], [_, 8, _, 7, _, 3, 0, _], [_, _, 5, 3, _, 0, _, _], [7, _, _, 10, _, 12, _, 10], [_, 7, _, 3, _, _, 5, 7], [2, _, 5, _, 10, _, 8, 7], [_, 7, _, 2, _, -2, _, _]] },
+  tor: { bpm: 142, ton: 76, akk: [[40, 'm'], [36, 'd'], [43, 'd'], [38, 'd'], [40, 'm'], [36, 'd'], [38, 'd'], [40, 'm']], bass: [0, _, 0, 0, 12, _, 0, 7], trom: 'B.bhS.bh', art: 'square', laut: 0.03, zupf: 'sawtooth',
+    mel: [[-5, _, 0, _, 3, 2, 0, _], [_, 3, _, 8, _, 7, 3, _], [-2, _, 3, _, 7, _, 10, 7], [5, _, 2, _, -2, _, 2, 5], [12, _, 7, _, 3, 5, 7, _], [8, 7, 3, _, 0, _, 3, _], [2, _, 5, _, 10, 8, 5, 2], [0, _, _, -5, 0, _, _, _]] },
+  spree: { bpm: 100, ton: 72, akk: [[48, 'd'], [45, 'm'], [41, 'd'], [43, 'd'], [48, 'd'], [40, 'm'], [41, 'd'], [43, 'd']], bass: [0, _, _, 7, _, 12, 7, _], trom: 'b.hSbhSh', art: 'sine', laut: 0.085, zupf: 'triangle', off: true,
+    mel: [[7, _, 9, 7, _, 4, _, _], [_, 4, 7, 9, _, 12, _, 9], [5, _, 9, _, 12, 9, _, 5], [_, 7, _, 5, 2, _, _, _], [4, 5, 7, _, 12, _, 11, 7], [_, 11, _, 7, _, 4, 7, _], [9, _, 5, 9, _, 7, 5, _], [2, _, 4, 5, _, 2, _, -1]] },
+  uebung: { bpm: 84, ton: 77, akk: [[41, 'd7'], [38, 'm7'], [43, 'm7'], [36, 'd']], bass: [0, _, _, 0, _, 7, _, _], trom: 'b.h.s.hb', art: 'sine', laut: 0.06, zupf: 'sine',
+    mel: [[4, _, 7, _, _, 11, _, 9], [_, _, 4, _, 0, _, _, _], [5, _, 9, _, _, 5, 2, _], [_, -1, _, 2, _, 7, _, _]] }
+};
+const KLANG = { d: [0, 4, 7], m: [0, 3, 7], d7: [0, 4, 7, 11], m7: [0, 3, 7, 10] }, hz = n => 440 * 2 ** ((n - 69) / 12);
+let stueck = null, uhr = 0, spur = null, naechste = 0, stelle = 0, leise = false;
+function laut() { if (spur) { const z = !an ? 0.0001 : leise ? 0.12 : 0.5, t = ctx.currentTime; spur.gain.cancelScheduledValues(t); spur.gain.setTargetAtTime(z, t, 0.08); } }
+function note(f, t, d, art, l, filter) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = art; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + d); if (filter) { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = filter; o.connect(b).connect(g); } else o.connect(g); g.connect(spur); o.start(t); o.stop(t + d + 0.02); }
+function tupf(t, d, f, l, hoch) { const q = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBiquadFilter(); q.buffer = puffer; b.type = hoch ? 'highpass' : 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(l, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); q.connect(b).connect(g).connect(spur); q.start(t, Math.random() * 0.3); q.stop(t + d); }
+function achtel(m, n, t, d) {
+  const takt = Math.floor(n / 8), i = n % 8, [g, k] = m.akk[takt % m.akk.length], runde = Math.floor(takt / m.akk.length), z = m.trom[i];
+  if (m.bass[i] != null) note(hz(g - (g > 45 ? 12 : 0) + m.bass[i]), t, d * 1.5, 'triangle', 0.17, 900);
+  const kl = KLANG[k]; if (m.off ? i % 2 : i === 0 || i === 3 || i === 6) for (const q of kl) note(hz(g + 12 + q), t, m.off ? d * 0.7 : d * 2.4, m.zupf, 0.026, 1700); if (runde % 2) note(hz(g + 24 + kl[i % kl.length]), t, d * 0.9, m.zupf, 0.02, 2600);
+  const v = m.mel[takt % m.mel.length][i]; if (v != null && runde % 4 !== 3) { const h = runde % 4 === 2 ? -12 : 0; note(hz(m.ton + v + h), t, d * 1.9, m.art, m.laut * (h ? 1.25 : 1), 3600); note(hz(m.ton + v + h), t + d * 1.5, d * 1.4, m.art, m.laut * 0.22, 2200); }
+  if ('bB'.includes(z)) { const o = ctx.createOscillator(), q = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); q.gain.setValueAtTime(0.3, t); q.gain.exponentialRampToValueAtTime(0.0008, t + 0.16); o.connect(q).connect(spur); o.start(t); o.stop(t + 0.17); } if ('sS'.includes(z)) tupf(t, 0.13, 1900, 0.2); if ('hBS'.includes(z)) tupf(t, 0.045, 7500, 0.07, true);
+}
+function weiter() { // plant immer ein kurzes Stück voraus
+  if (!stueck || !ctx || ctx.state !== 'running') return; if (!spur) { if (!puffer) rausch(0.01, 100, 0.0001); spur = ctx.createGain(); spur.gain.value = 0.0001; spur.connect(ctx.destination); laut(); }
+  const m = STUECKE[stueck], d = 30 / m.bpm; if (naechste < ctx.currentTime) naechste = ctx.currentTime + 0.05; if (document.hidden || !an) return;
+  while (naechste < ctx.currentTime + 0.35) { achtel(m, stelle++, naechste, d); naechste += d; }
+}
+/* Startet das Stück der Bühne, wechselt es oder stoppt mit null. Ohne Fingertipp wartet es, bis der Browser Ton erlaubt */
+export function musik(id) {
+  const neu = STUECKE[id] ? id : null; if (neu === stueck) return; clearInterval(uhr); uhr = 0; stueck = neu; stelle = 0; naechste = 0; leise = false;
+  if (spur) { const g = spur, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.1); spur = null; const o = ctx.createOscillator(); o.onended = () => g.disconnect(); o.start(t); o.stop(t + 0.8); }
+  if (stueck) { uhr = setInterval(weiter, 90); weiter(); }
+}
+export const musikLeise = x => { leise = !!x; laut(); };

@@ -11,4 +11,4 @@ import schiffe from './schiffe.js';
 import schere from './schere.js';
 import flug from './flug.js';
 export const SPIELE = { uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
-export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Mira', leon: 'Leon', aylin: 'Aylin', kaan: 'Kaan' };
+export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Ayla', leon: 'Leon', aylin: 'Gül', kaan: 'Mustafa' };

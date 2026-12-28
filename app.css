@@ -199,4 +199,7 @@ dialog::backdrop{background:#0b2a40a0}
 #raum:has(.leiste:not([hidden])) .kopfzeile h2{visibility:hidden}#meer{width:min(60cqw,calc(100cqh - 124px))}
 .wahl svg{width:44px}.wahl button{padding:6px}.brettspiel{gap:8px;padding:4px 10px 8px}
 }
-.anzahl.karten button{width:auto;padding:0 16px}
+.anzahl.karten{flex-wrap:wrap}.anzahl.karten span{flex:1 0 auto}.anzahl.karten button{width:auto;padding:0 14px;flex:0 1 auto;white-space:nowrap}.anzahl.karten:has(button:nth-of-type(4)) span{flex-basis:100%}.anzahl.karten:has(button:nth-of-type(4)) button{flex-grow:1}
+#raum.tv .anzahl.karten:has(button:nth-of-type(4)) span{flex:none}
+.tvlobby .anzahl.karten button{min-height:calc(var(--e)*3.5);font-size:calc(var(--e)*1.6);padding:0 calc(var(--e)*1.4)}
+.tvlobby:has(.karten button:nth-of-type(4)) h1{font-size:calc(var(--e)*4);line-height:1}.tvlobby:has(.karten button:nth-of-type(4)) .tvbuehne :is(.figur,.platzhalter){width:calc(var(--e)*6.4)}

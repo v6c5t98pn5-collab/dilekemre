@@ -6,14 +6,14 @@ export const KONTUR = '#1a1226';
 const S = Math.sin, C = Math.cos;
 export function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 const dkl = (f, t = 0.32) => mix(f, '#1a1040', t), hl = (f, t = 0.28) => mix(f, '#fff6e0', t);
-/* Begleiter: jeder kämpft mit seinem Vogel */
+/* Womit jeder kämpft. Vögel hat nur Dilek; art bestimmt, was ding() zeichnet */
 export const GEIST = {
-  dilek: { art: 'sittich', farben: [['#ffd93b', '#f3b400', '#fff1a0'], ['#ffffff', '#3d92ea', '#dcecfb'], ['#a9defa', '#fff1a0', '#fff6ad']], glut: '#ff7fc0', glut2: '#ffe56b', name: 'TAUSEND-SITTICH-STURM' },
-  emre: { art: 'falke', farben: [['#b5562c', '#6d2a1c', '#ffd9a0']], glut: '#ff4a2e', glut2: '#ffb52e', name: 'KAISERFALKE: HIMMELSBRUCH' },
-  mira: { art: 'falke', farben: [['#e5304a', '#7a1030', '#ffb0a0']], glut: '#ff2f6d', glut2: '#ff9f5a', name: 'RUBIN-PHÖNIX' },
-  leon: { art: 'falke', farben: [['#f2f8ff', '#8fb8e0', '#ffffff']], glut: '#4fc8ff', glut2: '#e2f8ff', name: 'SCHNEE-EULEN-LAWINE' },
-  aylin: { art: 'sittich', farben: [['#4a3a78', '#2a1f4d', '#9a7bff'], ['#5a4a90', '#33265c', '#c79bff']], glut: '#a05aff', glut2: '#ffe56b', name: 'MITTERNACHTS-RABEN' },
-  kaan: { art: 'sittich', farben: [['#19c2ae', '#0c6f78', '#ffb052'], ['#2fa0e8', '#12528f', '#ffb052']], glut: '#14e0c8', glut2: '#ffd33d', name: 'EISVOGEL-TSUNAMI' }
+  dilek: { art: 'vogel', farben: [['#ffd93b', '#f3b400', '#fff1a0'], ['#ffffff', '#3d92ea', '#dcecfb'], ['#a9defa', '#fff1a0', '#fff6ad']], glut: '#ff7fc0', glut2: '#ffe56b', name: 'TAUSEND-SITTICH-STURM' },
+  emre: { art: 'box', farben: [['#e0263a', '#8c1022', '#ff8a8a']], glut: '#ff4a2e', glut2: '#ffb52e', name: 'LETZTE KIPPE, LETZTE RUNDE' },
+  mira: { art: 'mond', farben: [['#ffe9a8', '#b98af0', '#ffffff']], glut: '#a88bff', glut2: '#fff0b0', name: 'BLUTMOND-FINSTERNIS' },
+  leon: { art: 'loewe', farben: [['#ffb83d', '#c65a14', '#ffe6a0']], glut: '#ff9a1f', glut2: '#fff0a0', name: 'KÖNIG DER LÖWEN-PRANKE' },
+  aylin: { art: 'rose', farben: [['#e8265e', '#8f0f3a', '#ff9dbb']], glut: '#ff3f7f', glut2: '#a6f27a', name: 'TAUSEND DORNEN' },
+  kaan: { art: 'ball', farben: [['#f08030', '#7a3410', '#ffc080']], glut: '#14e0c8', glut2: '#ffd33d', name: 'DUNK AUS DEM WELTALL' }
 };
 
 // ---- Zeichenhilfen ----
@@ -44,6 +44,7 @@ const H = {
 const AH = { // Angriffe: Ausholen, Treffen
   nl: [P(6, -0.1, 0, [-0.8, 0.9], [0.5, 2], [0.5, -0.1], [-0.4, -0.7]), P(7, 0.42, -0.2, [1.5, 1.58], [-0.7, 0.9], [0.8, 0], [-0.7, -0.8])],
   sl: [P(6, 0.35, 0, [0.2, 1.8], [-0.4, 1.2], [0.4, -1.3], [-0.2, -0.4]), P(2, -0.62, 0.35, [-0.5, 0.6], [-1.2, -0.3], [1.68, 1.62], [-0.12, -0.32])],
+  sw: [P(6, -0.35, 0.1, [-1.9, -1.3], [0.7, 1.9], [0.3, -0.5], [-0.5, -0.8]), P(9, 0.6, -0.35, [1.62, 1.6], [-1.2, -0.6], [1, 0], [-0.8, -0.95])], // Schwung mit Waffe oder Faust
   dl: [P(18, 0.4, 0, [0.4, 1.6], [-0.6, 0.6], [1.2, -0.7], [0.4, -1.3]), P(23, -0.5, 0.3, [-0.9, -0.2], [-1.3, -0.9], [1.42, 1.5], [1.15, -1.2])],
   na: [P(4, 0.3, 0, [0.1, 1], [-0.4, 0.8], [0.7, -0.4], [-0.2, -0.9]), P(-2, -0.2, -0.35, [2.9, 3.15], [2.3, 2.9], [0.5, -0.1], [-0.5, -0.9])],
   sa: [P(0, -0.25, 0, [-1.1, 0.2], [0.6, 1.9], [0.9, -0.6], [-0.1, -1]), P(0, 0.62, -0.4, [1.55, 1.6], [-1.3, -0.6], [0.5, -0.9], [-0.9, -1.1])],
@@ -61,7 +62,7 @@ export function haltung(q, zeit) {
   if (q.pose) return H[q.pose] || AH[q.pose][1];
   if (q.stun) { const p = H.au.slice(); p[11] = Math.max(-1.5, Math.min(1.5, -Math.hypot(q.vx, q.vy) * 0.05)); p[7] += S(zeit * 30) * 0.3; p[9] += C(zeit * 27) * 0.3; p[3] += S(zeit * 25) * 0.35; return p; }
   if (q.a && AH[q.a]) {
-    const [v, t] = AH[q.a], { vor, da, nach } = q.m, ruhe = q.boden ? H.steh : H.fall; let p;
+    const [v, t] = AH[q.a === 'sl' && q.schwung ? 'sw' : q.a], { vor, da, nach } = q.m, ruhe = q.boden ? H.steh : H.fall; let p;
     if (q.af < vor) p = misch(ruhe, v, raus(Math.min(1, q.af / vor * 1.3))); else if (q.af < vor + da) p = misch(v, t, raus(Math.min(1, (q.af - vor + 1) / 3))); else p = misch(t, ruhe, sanft(Math.min(1, (q.af - vor - da) / nach)));
     if (q.a === 're' && q.af >= vor) p[11] = (q.af - vor) * 0.42 * (q.af < vor + 15 ? 1 : 0); if (q.a === 'na' && q.af >= vor && q.af < vor + da) p[11] = -(q.af - vor) * 0.2;
     if (q.lade) { p[3] += S(zeit * 70) * 0.06; p[0] += 2; } return p;
@@ -87,21 +88,51 @@ export function sittich(x, px, py, s, w, f, [k, fl, br], kontur = 3) {
   form(x, '#ff9d2e', c => { c.moveTo(22, -9); c.lineTo(31, -3); c.lineTo(22, -1); }, kontur * 0.8); x.fillStyle = KONTUR; x.beginPath(); x.arc(16, -7, 2.6, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(16, -9, 1.6, 1.6);
   flug(0, f); x.restore();
 }
-/* Großer Raubvogel im Flug nach rechts */
-export function falke(x, px, py, s, w, f, [k, fl, br], kontur = 3) {
+/* Boxhandschuh, Faust nach rechts */
+export function handschuh(x, px, py, s, w, [k, d, h] = GEIST.emre.farben[0], kontur = 3) {
   x.save(); x.translate(px, py); x.rotate(w); if (C(w) < 0) x.scale(1, -1); x.scale(s, s); x.lineJoin = 'round';
-  form(x, fl, c => { c.moveTo(-18, -4); c.lineTo(-52, -10); c.lineTo(-47, -2); c.lineTo(-55, 2); c.lineTo(-47, 6); c.lineTo(-50, 13); c.lineTo(-16, 8); }, kontur);
-  const flug = (o, g) => { form(x, o ? dkl(k) : k, c => { c.moveTo(14, -6); c.quadraticCurveTo(12, -44 * g, -18, -66 * g); c.lineTo(-16, -56 * g); c.lineTo(-32, -60 * g); c.lineTo(-27, -47 * g); c.lineTo(-42, -46 * g); c.lineTo(-33, -33 * g); c.lineTo(-44, -27 * g); c.quadraticCurveTo(-26, -8, -10, 2); }, kontur); x.fillStyle = o ? dkl(fl) : fl; x.beginPath(); x.moveTo(6, -10 * g); x.quadraticCurveTo(0, -34 * g, -18, -44 * g); x.lineTo(-15, -30 * g); x.lineTo(-26, -26 * g); x.quadraticCurveTo(-14, -8 * g, 0, -3); x.fill(); };
-  flug(1, f * 0.85 + 0.2);
-  form(x, k, c => { c.moveTo(40, -9); c.quadraticCurveTo(34, -22, 20, -17); c.quadraticCurveTo(-6, -15, -24, 1); c.quadraticCurveTo(-4, 17, 18, 9); c.quadraticCurveTo(34, 5, 40, -9); }, kontur);
-  x.fillStyle = br; x.beginPath(); x.moveTo(34, -4); x.quadraticCurveTo(14, 10, -14, 3); x.quadraticCurveTo(10, -2, 34, -4); x.fill();
-  form(x, '#ffb52e', c => { c.moveTo(37, -14); c.quadraticCurveTo(52, -13, 50, 0); c.quadraticCurveTo(44, -5, 37, -4); }, kontur * 0.8);
-  x.fillStyle = '#ffe56b'; x.beginPath(); x.arc(30, -11, 3.6, 0, 7); x.fill(); x.fillStyle = KONTUR; x.beginPath(); x.arc(31, -11, 1.9, 0, 7); x.fill(); linie(x, [24, -17, 36, -13], 3, KONTUR);
-  for (const o of [0, 8]) { linie(x, [2 - o, 8, 10 - o, 17], 5, KONTUR); linie(x, [2 - o, 8, 10 - o, 17], 2.4, '#ffb52e'); }
-  flug(0, f); x.restore();
+  form(x, '#ffffff', c => c.rect(-30, -11, 14, 23), kontur); x.fillStyle = d; x.fillRect(-24, -10, 3, 21);
+  form(x, d, c => { c.moveTo(-17, -13); c.quadraticCurveTo(-6, -24, 12, -21); c.quadraticCurveTo(31, -18, 30, 1); c.quadraticCurveTo(29, 18, 10, 18); c.lineTo(-17, 13); }, kontur);
+  x.fillStyle = k; x.beginPath(); x.moveTo(-15, -12); x.quadraticCurveTo(-4, -22, 12, -19); x.quadraticCurveTo(28, -16, 27, -1); x.quadraticCurveTo(24, 10, 8, 10); x.lineTo(-15, 6); x.fill();
+  form(x, k, c => { c.moveTo(-9, 1); c.quadraticCurveTo(0, -9, 13, -5); c.quadraticCurveTo(21, -1, 13, 5); c.quadraticCurveTo(2, 8, -9, 9); }, kontur * 0.8); x.fillStyle = h; x.beginPath(); x.ellipse(9, -14, 9, 3, 0.1, 0, 7); x.fill(); x.restore();
 }
-export const geist = (x, id, n, px, py, s, w, f, kontur) => { const g = GEIST[id]; (g.art === 'falke' ? falke : sittich)(x, px, py, g.art === 'falke' ? s * 0.62 : s, w, f, g.farben[n % g.farben.length], kontur); };
+/* Zigarette, Glut nach rechts; f bewegt den Rauch */
+export function zigarette(x, px, py, s, w, f = 0, kontur = 3) {
+  x.save(); x.translate(px, py); x.rotate(w); x.scale(s, s); x.lineJoin = 'round';
+  form(x, '#ffffff', c => c.rect(-12, -5, 38, 10), kontur); x.fillStyle = '#d5d8e2'; x.fillRect(-12, 1.5, 38, 3); form(x, '#e59a4a', c => c.rect(-32, -5, 20, 10), kontur); x.fillStyle = '#b86f28'; for (const [a, b] of [[-28, -2], [-22, 1], [-17, -3], [-25, 3]]) x.fillRect(a, b, 2, 2); x.fillStyle = '#ffd33d'; x.fillRect(-13, -4, 2.4, 8);
+  form(x, '#6d6770', c => c.rect(26, -5, 5, 10), kontur * 0.8); form(x, '#ff4a1e', c => { c.moveTo(31, -5); c.quadraticCurveTo(40, 0, 31, 5); }, kontur * 0.8); x.fillStyle = '#ffd33d'; x.beginPath(); x.arc(32.5, 0, 2.2 + S(f * 3) * 0.5, 0, 7); x.fill(); x.restore();
+}
+/* Mondsichel, dreht sich mit w */
+export function mond(x, px, py, s, w, [k, d, h] = GEIST.mira.farben[0], kontur = 3) {
+  x.save(); x.translate(px, py); x.rotate(w); x.scale(s, s); x.lineJoin = 'round';
+  form(x, k, c => { c.moveTo(-10, -25); c.quadraticCurveTo(26, -24, 27, 0); c.quadraticCurveTo(26, 24, -10, 25); c.quadraticCurveTo(12, 14, 12, 0); c.quadraticCurveTo(12, -14, -10, -25); }, kontur); linie(x, [17, -14, 21, -3, 19, 9], 3, h); x.fillStyle = d; x.beginPath(); x.arc(17, 12, 2.6, 0, 7); x.fill();
+  form(x, h, c => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.6 : 9, a = i * 0.628 - 1.57; c.lineTo(-6 + C(a) * r, S(a) * r); } }, kontur * 0.7); x.restore();
+}
+/* Löwenkopf, Blick nach rechts; f = Maul auf */
+export function loewe(x, px, py, s, w, f, [k, d, h] = GEIST.leon.farben[0], kontur = 3) {
+  x.save(); x.translate(px, py); x.rotate(w); if (C(w) < 0) x.scale(1, -1); x.scale(s, s); x.lineJoin = 'round'; const m = 4 + Math.max(0, f) * 7;
+  form(x, d, c => { for (let i = 0; i < 22; i++) { const r = i % 2 ? 21 : 32 + S(i * 5 + f * 2) * 2, a = 0.75 + i / 22 * 6.283; c.lineTo(-6 + C(a) * r, S(a) * r); } }, kontur);
+  form(x, k, c => { c.moveTo(-14, -15); c.quadraticCurveTo(4, -21, 14, -12); c.lineTo(27, -6); c.lineTo(28, 1); c.lineTo(12, 3); c.lineTo(23, 3 + m); c.quadraticCurveTo(8, 15 + m, -10, 12); }, kontur); form(x, '#7a1a28', c => { c.moveTo(9, 2.5); c.lineTo(27, 2); c.lineTo(22, 4 + m); }, kontur * 0.6); x.fillStyle = '#fff'; for (const a of [18, 24]) { x.beginPath(); x.moveTo(a - 2, 2); x.lineTo(a + 2, 2); x.lineTo(a, 7); x.fill(); }
+  form(x, '#3a1a14', c => c.ellipse(27, -6, 3.6, 3, 0.3, 0, 7), 0); form(x, k, c => c.arc(-9, -17, 5.6, 0, 7), kontur * 0.8); x.fillStyle = h; x.beginPath(); x.ellipse(13, -3, 8, 3, 0.2, 0, 7); x.fill(); linie(x, [4, -14, 14, -10], 3, KONTUR); x.fillStyle = '#fff'; x.beginPath(); x.arc(9, -8, 3.4, 0, 7); x.fill(); x.fillStyle = KONTUR; x.beginPath(); x.arc(10.4, -8, 1.8, 0, 7); x.fill(); x.restore();
+}
+/* Rose mit Stiel und Dornen, Blüte nach rechts */
+export function rose(x, px, py, s, w, [k, d, h] = GEIST.aylin.farben[0], kontur = 3) {
+  x.save(); x.translate(px, py); x.rotate(w); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
+  linie(x, [-36, 3, -16, -2, 6, 0], 4 + kontur * 2, KONTUR); linie(x, [-36, 3, -16, -2, 6, 0], 4, '#3f9a3f'); for (const [a, b, o] of [[-27, 1, -8], [-15, -2, 7], [-6, -1, -8]]) form(x, '#8fd860', c => { c.moveTo(a - 3, b); c.lineTo(a - 5, b + o); c.lineTo(a + 3, b); }, kontur * 0.6);
+  for (const [a, b, r, f] of [[8, -9, 10, d], [8, 9, 10, d], [23, -8, 9.5, k], [23, 8, 9.5, k], [28, 0, 8.5, d]]) form(x, f, c => c.arc(a, b, r, 0, 7), kontur); form(x, k, c => c.arc(16, 0, 11, 0, 7), kontur * 0.8); x.strokeStyle = h; x.lineWidth = 2.6; x.beginPath(); x.arc(16, 0, 6.5, 0.4, 4.4); x.stroke(); x.beginPath(); x.arc(17, 1, 2.6, 3, 7); x.stroke(); x.restore();
+}
+/* Basketball, rollt mit w */
+export function ball(x, px, py, s, w, [k, d, h] = GEIST.kaan.farben[0], kontur = 3) {
+  x.save(); x.translate(px, py); x.rotate(w); x.scale(s, s); form(x, k, c => c.arc(0, 0, 21, 0, 7), kontur); x.strokeStyle = d; x.lineWidth = 2.8; x.beginPath(); x.moveTo(-20, 0); x.lineTo(20, 0); x.moveTo(0, -20); x.lineTo(0, 20); x.moveTo(-14, -14); x.quadraticCurveTo(-3, 0, -14, 14); x.moveTo(14, -14); x.quadraticCurveTo(3, 0, 14, 14); x.stroke(); x.fillStyle = h; x.beginPath(); x.ellipse(-7, -11, 6, 3, -0.6, 0, 7); x.fill(); x.restore();
+}
+/* Das Zeichen der Figur: Vogel, Handschuh oder Zigarette, Mond, Löwe, Rose, Basketball. n = Variante, s = Größe, w = Winkel, f = Flattern -1…1 */
+export function ding(x, id, n, px, py, s, w, f, kontur) {
+  const g = GEIST[id], a = g.farben[n % g.farben.length];
+  if (g.art === 'vogel') sittich(x, px, py, s, w, f, a, kontur); else if (g.art === 'box') { if (n % 2) zigarette(x, px, py, s, w, f, kontur); else handschuh(x, px, py, s, w, a, kontur); }
+  else if (g.art === 'mond') mond(x, px, py, s, w, a, kontur); else if (g.art === 'loewe') loewe(x, px, py, s, w, f, a, kontur); else if (g.art === 'rose') rose(x, px, py, s, w, a, kontur); else ball(x, px, py, s, w, a, kontur);
+}
 
+const zeitRauch = () => performance.now() / 1000;
 // ---- Kopf: Mittelpunkt (0, 0), Blick nach rechts ----
 export function kopf(x, id, z = {}) {
   const f = FIG[id], A = f.haar, B = hl(f.haar2, 0.05), D = dkl(A, 0.42), wut = z.wut || 0, weh = z.weh, wx = z.wehen || 0, wy = z.wehenY || 0; x.lineJoin = x.lineCap = 'round';
@@ -123,6 +154,7 @@ export function kopf(x, id, z = {}) {
   if (f.brille) { x.strokeStyle = '#2b2b38'; x.lineWidth = 1.8; for (const [a, b] of [[3.2, 5], [11.6, 3.6]]) { x.beginPath(); x.ellipse(a, -3.4, b, 4.9, 0, 0, 7); x.stroke(); } linie(x, [-2, -4, -9, -5], 1.8, '#2b2b38'); }
   if (z.glut) { x.globalCompositeOperation = 'lighter'; x.fillStyle = z.glut; for (const a of [3.8, 12]) { x.beginPath(); x.ellipse(a, -3.4, 5, 3, 0, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over'; }
   form(x, f.haut, c => c.ellipse(-7, -0.5, 3.4, 4.6, 0.2, 0, 7), 2.2); if (id === 'dilek') { x.fillStyle = '#ffd33d'; x.beginPath(); x.arc(-7, 5.5, 2, 0, 7); x.fill(); }
+  if (id === 'emre' && !weh) { zigarette(x, 21, 10.5, 0.4, 0.12, zeitRauch(), 5); x.strokeStyle = '#ffffffb0'; x.lineWidth = 2.4; const t = zeitRauch(); x.beginPath(); for (let i = 0; i < 7; i++) x.lineTo(34 + S(t * 3 - i * 0.9) * (0.6 + i * 0.7) - wx * i * 0.18, 8 - i * 4); x.stroke(); }
   // Haare vorn
   if (f.stil === 'lang') { form(x, A, c => { c.moveTo(13, -11); c.quadraticCurveTo(12, -23, -4, -21.5); c.quadraticCurveTo(-21, -19, -19, 2); c.quadraticCurveTo(-18, 14, -13 - wx * 0.3, 22 - wy * 0.3); c.quadraticCurveTo(-11, 8, -8, -2); c.quadraticCurveTo(-4, -9, 3, -14); c.quadraticCurveTo(9, -14, 13, -11); }); linie(x, [-2, -18, -11, -12, -14, 0], 2.2, B); linie(x, [4, -18, -3, -15], 1.8, B); }
   if (f.stil === 'locken') { for (const [a, b, r] of [[-15, -9, 7.5], [-11, -17, 8], [-2, -21, 8.4], [7, -20, 7.6], [13, -14, 5.8], [-9, -8, 5.6], [2, -14.5, 5.6], [9, -13.5, 4.4]]) form(x, A, c => c.arc(a - wx * 0.15, b, r, 0, 7), 2.6); x.strokeStyle = B; x.lineWidth = 1.9; for (const [a, b, r] of [[-11, -17, 4.4], [-2, -21, 4.6], [7, -20, 4], [-15, -9, 4], [2, -15, 2.8]]) { x.beginPath(); x.arc(a - wx * 0.15, b, r, 2.6, 5.4); x.stroke(); } }
@@ -140,19 +172,34 @@ function schuh(x, id, px, py, w, hinten) {
   } else { form(x, F(f.schuh), c => { c.moveTo(-8, -9); c.lineTo(5, -9); c.quadraticCurveTo(9, -3.5, 16, -3); c.quadraticCurveTo(21, 0, 19.5, 5); c.lineTo(-9, 5); c.quadraticCurveTo(-10, -4, -8, -9); }, 3); form(x, F(f.schuh.toLowerCase() > '#d' ? '#c9ced8' : '#f4f4f4'), c => { c.rect(-10, 3.4, 30, 4); }, 2); if (id === 'emre') { linie(x, [0, 1.5, 3.5, -5], 2.6, F('#8c1c2b')); linie(x, [5, 1.5, 8, -3.4], 2.6, F('#8c1c2b')); } else linie(x, [2, -5, 7, -2], 2, F('#ffffff')); }
   x.restore();
 }
-function faust(x, id, px, py, w, hinten, waffe) {
-  const f = FIG[id], g = GEIST[id], h = hinten ? dkl(f.haut, 0.34) : f.haut;
-  if (waffe) { x.save(); x.translate(px, py); x.rotate(Math.PI / 2 - w); for (let i = 0; i < 3; i++) form(x, [g.glut, g.glut2, '#ffffff'][i], c => { c.moveTo(-4, -5 + i * 5); c.quadraticCurveTo(20, -14 + i * 7, 38 - i * 5, -9 + i * 8); c.quadraticCurveTo(22, 0 + i * 5, -4, i * 5); }, 2.4); x.restore(); }
+/* Waffe in der Hand; +x zeigt vom Arm weg. n = 1 oder 2 (siehe WAFFEN in den Regeln), 3 = Bombe */
+export function bombe(x, px, py, s, zeit) { x.save(); x.translate(px, py); x.scale(s, s); linie(x, [6, -14, 13, -24, 20, -22], 6, KONTUR); linie(x, [6, -14, 13, -24, 20, -22], 2.6, '#e8d9b0'); form(x, '#3a3450', c => c.arc(0, 0, 17, 0, 7), 3.4); x.fillStyle = '#8a82b0'; x.beginPath(); x.ellipse(-6, -8, 5, 3, -0.7, 0, 7); x.fill(); form(x, '#ff4a2e', c => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 9 + S(zeit * 40) * 2, a = i * 0.628 + zeit * 6; c.lineTo(21 + C(a) * r, -22 + S(a) * r); } }, 2); x.restore(); }
+function bogen(x, f1, f2, zier) { x.lineCap = 'round'; const b = (d, f) => { x.strokeStyle = f; x.lineWidth = d; x.beginPath(); x.moveTo(-6, -40); x.quadraticCurveTo(14, -32, 12, 0); x.quadraticCurveTo(14, 32, -6, 40); x.stroke(); }; linie(x, [-6, -40, -8, 0, -6, 40], 2, '#ffffff'); b(12, KONTUR); b(6.500, f1); for (const s of [-1, 1]) form(x, f2, c => { c.moveTo(-4, 40 * s); c.lineTo(-18, 50 * s); c.lineTo(-2, 47 * s); c.lineTo(8, 34 * s); }, 2.4); zier?.(); }
+export function waffenbild(x, id, n, zeit = 0) {
+  const g = GEIST[id], a = g.farben[0]; x.lineJoin = x.lineCap = 'round'; if (n === 3) return bombe(x, 14, -4, 0.9, zeit);
+  const stab = (l, d, f) => { linie(x, [-16, 0, l, 0], d + 5, KONTUR); linie(x, [-16, 0, l, 0], d, f); linie(x, [-14, -1.4, l - 2, -1.4], d * 0.3, hl(f, 0.5)); };
+  if (id === 'dilek') { if (n === 1) bogen(x, '#ff7fc0', '#ffe56b', () => sittich(x, 14, 0, 0.42, 0, 0.7, a, 4)); else for (let i = 0; i < 3; i++) form(x, [g.glut, g.glut2, '#ffffff'][i], c => { c.moveTo(-4, -5 + i * 5); c.quadraticCurveTo(20, -14 + i * 7, 40 - i * 5, -9 + i * 8); c.quadraticCurveTo(22, 0 + i * 5, -4, i * 5); }, 2.4); }
+  if (id === 'emre') { if (n === 1) handschuh(x, 8, 0, 0.92, 0, ['#ffcf33', '#c47a10', '#fff3b0'], 3.4); else zigarette(x, 30, 0, 1.3, 0, zeit * 4, 2.6); }
+  if (id === 'mira') { if (n === 1) { stab(48, 5, '#6a4aa0'); mond(x, 44, -8, 1, -1.1, a, 3); } else mond(x, 12, 0, 0.82, 0, a, 3.4); }
+  if (id === 'leon') { if (n === 1) { stab(34, 6, '#8a5a30'); form(x, '#c9d2de', c => c.rect(28, -21, 24, 42), 3.4); x.fillStyle = '#8f9bb0'; x.fillRect(30, 8, 20, 11); form(x, '#ffd33d', c => { c.moveTo(42, -13); c.lineTo(33, 2); c.lineTo(40, 1); c.lineTo(37, 13); c.lineTo(48, -3); c.lineTo(41, -2); }, 2); } else { form(x, a[0], c => c.ellipse(8, 0, 17, 14, 0, 0, 7), 3.2); for (const o of [-9, 0, 9]) form(x, '#ffffff', c => { c.moveTo(17, o - 4); c.lineTo(36, o * 1.3); c.lineTo(17, o + 4); }, 2.4); } }
+  if (id === 'aylin') { if (n === 1) { stab(46, 5, '#3f9a3f'); for (const o of [8, 24]) form(x, '#8fd860', c => { c.moveTo(o - 4, -3); c.lineTo(o + 2, -13); c.lineTo(o + 5, -3); }, 2); form(x, '#ffffff', c => { c.moveTo(50, -6); c.lineTo(78, 0); c.lineTo(50, 6); }, 3); rose(x, 32, 0, 0.72, 0, a, 3.4); } else bogen(x, '#3f9a3f', '#8fd860', () => rose(x, 6, 0, 0.42, 0, a, 4)); }
+  if (id === 'kaan') { if (n === 1) { form(x, '#ffcf33', c => { c.moveTo(-14, -4); c.lineTo(24, -6); c.quadraticCurveTo(56, -13, 58, 0); c.quadraticCurveTo(56, 13, 24, 6); c.lineTo(-14, 4); }, 3.4); linie(x, [26, -4, 50, -6], 3, '#fff6c0'); form(x, '#12a594', c => c.rect(-15, -5, 18, 10), 2.4); } else ball(x, 16, 0, 0.86, zeit * 5, a, 3.4); }
+}
+function faust(x, id, px, py, w, hinten, waffe, zeit) {
+  const f = FIG[id], h = hinten ? dkl(f.haut, 0.34) : f.haut, einzeln = waffe === 3 || waffe && /^(emre2|mira1|leon1|aylin|kaan|dilek1)/.test(id + waffe);
+  x.save(); x.translate(px, py); x.rotate(Math.PI / 2 - w); if (waffe && !(hinten && einzeln)) waffenbild(x, id, waffe, zeit); x.restore();
+  if (id === 'emre') { if (waffe !== 1) handschuh(x, px + S(w) * 4, py + C(w) * 4, 0.52, Math.PI / 2 - w, hinten ? ['#a81a30', '#5e0a1c', '#d05060'] : GEIST.emre.farben[0], 5.4); return; }
   form(x, h, c => c.arc(px, py, 7.4, 0, 7), 3); x.save(); x.translate(px, py); x.rotate(Math.PI / 2 - w); linie(x, [3, -3.6, 5.4, -3.6], 1.5, KONTUR); linie(x, [3.4, 0, 6, 0], 1.5, KONTUR); linie(x, [3, 3.6, 5.4, 3.6], 1.5, KONTUR); form(x, hinten ? dkl(f.top, 0.4) : dkl(f.top, 0.12), c => c.rect(-9, -6, 5, 12), 2.2); x.restore();
 }
 /* q wie bei haltung(), dazu wut, weh, glut, wehen; liefert die Position der vorderen Hand */
 export function kaempfer(x, id, q, zeit) {
+  if (q.a === 'sl' && (q.waffe || id === 'emre')) q = { ...q, schwung: true };
   const f = FIG[id], p = haltung(q, zeit), [y, t, h, A1, A2, a1, a2, B1, B2, b1, b2, d] = p, frau = !!f.frau, L = 23, R = 31, U = 17.5, V = 17;
   x.save(); if (d) { x.translate(0, -52); x.rotate(d); x.translate(0, 52); }
   const hx = 0, hy = -L * 2 - 5 + y, sx = hx + S(t) * R, sy = hy - C(t) * R, bein = (o, u, v) => { const kx = hx + o + S(u) * L, ky = hy + C(u) * L; return [hx + o, hy, kx, ky, kx + S(v) * L, ky + C(v) * L]; }, arm = (o, u, v) => { const ox = sx + C(t) * o, oy = sy + 4 + S(t) * o, kx = ox + S(u) * U, ky = oy + C(u) * U; return [ox, oy, kx, ky, kx + S(v) * V, ky + C(v) * V]; };
   const lang = id === 'emre' || id === 'aylin' || id === 'mira' || id === 'kaan', ae = id === 'kaan' ? '#12a594' : f.top, nackt = id === 'aylin', hose = nackt ? f.haut : f.hose, dick = frau ? 12.5 : 14.5;
   const zb = (u, v, o, hi) => { const g = bein(o, u, v); if (id === 'dilek') { const m = [g[2] + (g[4] - g[2]) * 0.8, g[3] + (g[5] - g[3]) * 0.8]; glied(x, [g[2], g[3], m[0], m[1], g[4], g[5]], 7, 6.5, f.haut, f.haut, hi); glied(x, [g[0], g[1], g[2], g[3], m[0], m[1]], dick, dick - 3.5, hose, hose, hi); } else glied(x, g, dick, dick - 3, hose, nackt ? '#fff' : hose, hi); schuh(x, id, g[4], g[5] - 1, v + 0.1 > 0.9 ? v : q.boden && !q.a ? 0 : v, hi); };
-  const za = (u, v, o, hi) => { const g = arm(o, u, v); glied(x, g, frau ? 10 : 13, frau ? 8.5 : 11, ae, lang ? ae : f.haut, hi); if (!lang) { const m = [g[0] + (g[2] - g[0]) * 0.6, g[1] + (g[3] - g[1]) * 0.6]; linie(x, [m[0], m[1], g[2], g[3]], frau ? 7 : 10, hi ? dkl(f.haut, 0.34) : f.haut); } faust(x, id, g[4], g[5], v, hi, q.waffe); return [g[4], g[5]]; };
+  const za = (u, v, o, hi) => { const g = arm(o, u, v); glied(x, g, frau ? 10 : 13, frau ? 8.5 : 11, ae, lang ? ae : f.haut, hi); if (!lang) { const m = [g[0] + (g[2] - g[0]) * 0.6, g[1] + (g[3] - g[1]) * 0.6]; linie(x, [m[0], m[1], g[2], g[3]], frau ? 7 : 10, hi ? dkl(f.haut, 0.34) : f.haut); } faust(x, id, g[4], g[5], v, hi, +q.waffe, zeit); return [g[4], g[5]]; };
   za(a1, a2, frau ? 6 : 8, true); zb(b1, b2, frau ? 2.5 : 3, true);
   // Rumpf
   x.save(); x.translate(hx, hy); x.rotate(t); x.lineJoin = 'round'; const s = frau ? 12.5 : 17, w = frau ? 8 : 11.5, hu = frau ? 10.5 : 11;

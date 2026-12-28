@@ -1,6 +1,6 @@
-/* Bühnen des Federkampfs und die Finisher-Animation */
+/* Bühnen des Federkampfs: gemalte Ebenen, die sich unterschiedlich schnell bewegen */
 import { BUEHNEN } from '../regeln/brawl.js';
-import { GEIST, KONTUR, geist, kaempfer, kopf, mix } from './brawlfigur.js';
+import { KONTUR } from './brawlfigur.js';
 
 const S = Math.sin, C = Math.cos;
 function zufall(a) { return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
@@ -10,22 +10,63 @@ const R = (x, f, a, b, w, h) => { x.fillStyle = f; x.fillRect(a, b, w, h); };
 const vieleck = (x, f, p, k = 0) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fillStyle = f; x.fill(); if (k) { x.strokeStyle = KONTUR; x.lineWidth = k; x.lineJoin = 'round'; x.stroke(); } };
 function wolke(x, a, b, s, f, f2) { for (const [c, d] of [[f2, 5], [f, 0]]) { x.fillStyle = c; x.beginPath(); for (const [u, v, r] of [[-50, 0, 24], [-22, -16, 30], [14, -24, 36], [48, -6, 26], [0, 4, 30], [72, 4, 16], [-74, 5, 14]]) { x.moveTo(a + u * s + r * s, b + (v + d) * s); x.arc(a + u * s, b + (v + d) * s, r * s, 0, 7); } x.fill(); } }
 
+/* Stimmung je Bühne: Himmel oben nach unten, Wolken [hell, Schatten], Stadt in drei Tiefen, Dunst unten, Bretter [Holz, Kante, Fuge, Zierde] */
+const THEMA = {
+  schloss: { himmel: ['#2f7fd6', '#7cc6f5', '#ffe9b8', '#ffc98a'], wolke: ['#ffffff', '#cfe6f7'], stadt: ['#a9cfe6', '#86b3d4', '#6c9cc0'], dunst: '#ffffff44', hoch: 340, grund: ['#4f9a4e', '#a9d98a'], brett: ['#a5683a', '#d99a5a', '#7a4524', '#ffcf33'] },
+  funkturm: { nacht: true, himmel: ['#120f3a', '#3b2a7a', '#b0468c', '#ff9a5e'], wolke: ['#7a55a8', '#5a3f8f'], stadt: ['#5a3580', '#3a2566', '#2b1c52'], dunst: '#ff8ab855', brett: ['#5b4fa6', '#a99bf0', '#3d3470', '#ffcf33'] },
+  tor: { nacht: true, himmel: ['#071437', '#123a6e', '#1f7a94', '#f2b866'], wolke: ['#2f5f8a', '#1f466e'], stadt: ['#1d4a72', '#143658', '#0e2844'], dunst: '#ffcf7a33', hoch: 300, grund: ['#7a5a3a', '#3a3050'], brett: ['#c9b48a', '#f4e6c0', '#8a744c', '#4fc8a8'] },
+  spree: { himmel: ['#1f9fe0', '#6fd3f2', '#c9f3ee', '#f4fbe0'], wolke: ['#ffffff', '#c4ecf4'], stadt: ['#a8dbe4', '#7fc0cf', '#5fa6ba'], dunst: '#e8fff855', hoch: 210, grund: ['#2aa3c8', '#1c86b4'], brett: ['#8a5a34', '#c98d56', '#5c391f', '#ff5a5f'] },
+  uebung: { himmel: ['#bfeee0', '#e6fbf2', '#fff3da', '#ffe3bf'], wolke: null, stadt: null, dunst: '#ffffff00', brett: ['#4fb8a4', '#9ae6d4', '#2f8a78', '#ffd33d'] }
+};
+/* Himmel für Tag (Schloss, Spree) und Nacht (Funkturm, Tor) */
 function himmel(id) {
   return bild(1280, 720, (x, w, h) => {
-    const z = zufall(77), nacht = id === 'funkturm'; R(x, nacht ? verlauf(x, 0, h, '#120f3a', '#3b2a7a', '#b0468c', '#ff9a5e') : verlauf(x, 0, h, '#2f7fd6', '#7cc6f5', '#ffe9b8', '#ffc98a'), 0, 0, w, h);
+    const z = zufall(77), { nacht, himmel: farben, wolke: w0 } = THEMA[id], [wa, wb] = w0 || []; R(x, verlauf(x, 0, h, ...farben), 0, 0, w, h);
     if (nacht) { for (let i = 0; i < 170; i++) { x.globalAlpha = 0.3 + z() * 0.7; R(x, '#fff', z() * w, z() * h * 0.55, 1 + z() * 2, 1 + z() * 2); } x.globalAlpha = 1; x.fillStyle = '#fff3c9'; x.beginPath(); x.arc(980, 150, 74, 0, 7); x.fill(); x.fillStyle = '#efd9a0'; for (const [a, b, r] of [[955, 130, 14], [1005, 175, 19], [995, 115, 8]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } }
     else { const g = x.createRadialGradient(300, 330, 10, 300, 330, 420); g.addColorStop(0, '#fffbe0'); g.addColorStop(0.14, '#fff2b8'); g.addColorStop(0.16, '#fff2b888'); g.addColorStop(1, '#fff2b800'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalAlpha = 0.12; for (let i = 0; i < 14; i++) { const a = i * 0.449; vieleck(x, '#fff', [300, 330, 300 + C(a) * 1400, 330 + S(a) * 1400, 300 + C(a + 0.16) * 1400, 330 + S(a + 0.16) * 1400]); } x.globalAlpha = 1; }
-    for (let i = 0; i < 9; i++) wolke(x, z() * w, 90 + z() * 330, 0.5 + z() * 0.9, nacht ? '#6a4a9a' : '#ffffff', nacht ? '#4a3585' : '#cfe6f7');
+    if (wa) for (let i = 0; i < 9; i++) wolke(x, z() * w, 90 + z() * 330, 0.5 + z() * 0.9, wa, wb);
+  });
+}
+/* Brandenburger Tor im Scheinwerferlicht */
+function brandenburg(x, m, h) {
+  const s = 1.7, X = a => m + a * s, Y = b => h - b * s, k = (f, a, b, w, H) => R(x, f, X(a), Y(b), w * s, H * s), stein = '#f6d99a', hell = '#fff0c4', sch = '#c79a55', tief = '#7a5630';
+  const g = x.createRadialGradient(m, h - 150, 20, m, h - 150, 620); g.addColorStop(0, '#ffdf90aa'); g.addColorStop(1, '#ffdf9000'); x.fillStyle = g; x.fillRect(0, 0, 2000, h);
+  for (const [a, b] of [[-210, -330], [-120, -170], [120, 170], [210, 330]]) vieleck(x, verlauf(x, Y(430), Y(20), '#fff2c000', '#fff2c044'), [X(a - 6), Y(20), X(a + 6), Y(20), X(b + 34), Y(440), X(b - 34), Y(440)]);
+  for (const v of [-1, 1]) { const a = v < 0 ? -262 : 170; k(sch, a, 92, 92, 92); k(stein, a + 3, 92, 86, 88); vieleck(x, hell, [X(a - 5), Y(92), X(a + 46), Y(122), X(a + 97), Y(92)]); vieleck(x, sch, [X(a + 8), Y(95), X(a + 46), Y(116), X(a + 84), Y(95)]); for (let i = 0; i < 4; i++) { k(tief, a + 9 + i * 21, 76, 11, 76); k(hell, a + 3 + i * 21, 84, 7, 84); } }
+  k(tief, -160, 150, 320, 150); for (let i = 0; i < 6; i++) { const a = -160 + i * 60.4; k(sch, a, 150, 18, 150); k(stein, a, 150, 14, 150); k(hell, a + 2, 146, 4, 138); for (const u of [7, 10.5]) k(sch, a + u, 144, 1, 132); k(hell, a - 3, 154, 24, 7); k(hell, a - 3, 8, 24, 8); }
+  k('#ffcf7a', -40, 140, 1, 1); for (let i = 0; i < 5; i++) { x.fillStyle = verlauf(x, Y(146), Y(0), '#1a2f5a', '#f0a85a'); x.fillRect(X(-141.5 + i * 60.4), Y(146), 42 * s, 146 * s); }
+  k(hell, -172, 164, 344, 10); k(stein, -168, 190, 336, 26); for (let i = 0; i < 15; i++) k(sch, -160 + i * 22, 186, 13, 17); k(hell, -176, 198, 352, 8); k(stein, -120, 222, 240, 24); k(sch, -120, 201, 240, 3); k(hell, -126, 229, 252, 7); k(stein, -46, 240, 92, 12);
+  const gr = '#4fc8a8', gd = '#2a8a76'; // Quadriga
+  for (let i = 0; i < 4; i++) { const a = -40 + i * 22; x.fillStyle = i % 2 ? gr : gd; x.beginPath(); x.ellipse(X(a), Y(256), 10 * s, 6.5 * s, 0, 0, 7); x.fill(); vieleck(x, i % 2 ? gr : gd, [X(a - 9), Y(258), X(a - 15), Y(274), X(a - 20), Y(271), X(a - 21), Y(267), X(a - 14), Y(266), X(a - 6), Y(251)]); for (const u of [-7, -2, 4, 8]) k(i % 2 ? gr : gd, a + u, 252, 2.4, 13); }
+  k(gr, 34, 262, 20, 16); x.fillStyle = gd; x.beginPath(); x.arc(X(44), Y(246), 8 * s, 0, 7); x.fill(); k(gr, 38, 288, 8, 28); x.fillStyle = gr; x.beginPath(); x.arc(X(42), Y(292), 5 * s, 0, 7); x.fill(); vieleck(x, gr, [X(46), Y(284), X(66), Y(302), X(62), Y(276), X(47), Y(270)]); k(gd, 29, 312, 2.4, 54); x.strokeStyle = gd; x.lineWidth = 3 * s; x.beginPath(); x.arc(X(30), Y(318), 6 * s, 0, 7); x.stroke();
+  R(x, verlauf(x, h - 26, h, '#d9b070', '#7a5a3a'), 0, h - 16, 2000, 16); for (let i = 0; i < 14; i++) { const a = 60 + i * 145; if (Math.abs(a - m) < 330) continue; x.fillStyle = '#0f3a3e'; x.beginPath(); x.arc(a, h - 44, 40, 0, 7); x.arc(a + 34, h - 34, 30, 0, 7); x.fill(); R(x, '#26343e', a - 60, h - 92, 5, 92); x.fillStyle = '#ffe9a8'; x.beginPath(); x.arc(a - 57, h - 96, 10, 0, 7); x.fill(); }
+}
+/* Oberbaumbrücke mit ihren beiden Türmen */
+function bruecke(x, w, h) {
+  const zi = '#c8553d', hell = '#e58a63', dkl = '#8f3527', m = w / 2, y = h - 210; for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? '#5fb86a' : '#4aa35c'; x.beginPath(); x.arc(i * 52, h - 80, 34 + (i * 17) % 20, 0, 7); x.fill(); }
+  R(x, zi, 0, y, w, 74); R(x, hell, 0, y, w, 9); R(x, dkl, 0, y + 62, w, 12); for (let i = 0; i < 34; i++) { x.fillStyle = '#7a2c22'; x.beginPath(); x.arc(i * 60 + 28, y + 38, 19, Math.PI, 0); x.lineTo(i * 60 + 47, y + 60); x.lineTo(i * 60 + 9, y + 60); x.fill(); }
+  x.fillStyle = zi; x.beginPath(); x.rect(0, y + 70, w, 150); for (let i = 0; i < 7; i++) { const a = i * 300 + 100; x.moveTo(a + 125, h + 10); x.ellipse(a, h + 10, 125, 118, 0, 0, Math.PI, true); } x.fill('evenodd'); x.strokeStyle = hell; x.lineWidth = 9; for (let i = 0; i < 7; i++) { x.beginPath(); x.ellipse(i * 300 + 100, h + 10, 125, 118, 0, Math.PI, 0); x.stroke(); }
+  for (const a of [m - 210, m + 90]) { R(x, zi, a, y - 170, 120, 300); R(x, hell, a, y - 170, 14, 300); R(x, dkl, a + 104, y - 170, 16, 300); for (const b of [-140, -70]) for (const u of [24, 66]) { x.fillStyle = '#5a1f1c'; x.beginPath(); x.arc(a + u + 11, y + b, 11, Math.PI, 0); x.lineTo(a + u + 22, y + b + 34); x.lineTo(a + u, y + b + 34); x.fill(); } R(x, hell, a - 9, y - 186, 138, 18); for (let i = 0; i < 6; i++) R(x, hell, a - 9 + i * 25, y - 200, 14, 16); vieleck(x, '#4a5f78', [a + 6, y - 186, a + 60, y - 330, a + 114, y - 186]); vieleck(x, '#6f8aa6', [a + 6, y - 186, a + 60, y - 330, a + 46, y - 186]); R(x, '#ffd33d', a + 58, y - 352, 4, 26); vieleck(x, '#ff5a5f', [a + 62, y - 352, a + 92, y - 343, a + 62, y - 334]); }
+}
+/* Übungsraum: helle Halle mit Fenstern, Sprossenwand und Zielscheiben */
+function halle() {
+  return bild(2000, 760, (x, w, h) => {
+    R(x, '#f4e6c8', 0, 0, w, h); for (let i = 0; i < 20; i++) R(x, i % 2 ? '#f0dfbc' : '#f7ecd3', i * 100, 0, 100, h); R(x, '#5cc0ac', 0, h - 250, w, 90); R(x, '#8be0cd', 0, h - 250, w, 10); R(x, '#fff', 0, h - 214, w, 12);
+    for (const a of [150, 690, 1130, 1670]) { R(x, KONTUR, a - 8, 120, 196, 266); x.fillStyle = verlauf(x, 128, 380, '#6fc8f5', '#d6f4ff'); x.fillRect(a, 128, 180, 250); wolke(x, a + 90, 270, 0.7, '#ffffff', '#d5ecf7'); R(x, '#fff', a + 86, 128, 8, 250); R(x, '#fff', a, 246, 180, 8); x.globalAlpha = 0.3; vieleck(x, '#fff', [a, 378, a + 180, 378, a + 60, h, a - 160, h]); x.globalAlpha = 1; }
+    for (const a of [430, 1450]) { for (const u of [0, 110]) R(x, '#a5683a', a + u, 90, 12, 420); for (let i = 0; i < 10; i++) { R(x, '#d99a5a', a, 110 + i * 40, 122, 11); R(x, '#8a5228', a, 118 + i * 40, 122, 3); } }
+    for (const [a, b, r] of [[1000, 210, 86]]) for (const [f, q] of [[KONTUR, 1.07], ['#ff5a5f', 1], ['#fff', 0.78], ['#ff5a5f', 0.56], ['#fff', 0.34], ['#ffd33d', 0.16]]) { x.fillStyle = f; x.beginPath(); x.arc(a, b, r * q, 0, 7); x.fill(); }
+    R(x, '#c98d56', 0, h - 160, w, 160); for (let i = 0; i < 5; i++) R(x, i % 2 ? '#bd7f48' : '#d99e66', 0, h - 160 + i * 32, w, 30); for (const [a, f] of [[330, '#ff5a5f'], [1620, '#3d9bff']]) { R(x, KONTUR, a - 3, 0, 6, 330); x.fillStyle = KONTUR; x.beginPath(); x.roundRect(a - 45, 326, 90, 216, 34); x.fill(); x.fillStyle = f; x.beginPath(); x.roundRect(a - 39, 332, 78, 204, 30); x.fill(); R(x, '#ffffff55', a - 26, 356, 13, 150); R(x, '#fff', a - 39, 410, 78, 26); }
   });
 }
 /* Entfernte Stadt, weit unten; Mitte unten = Ursprung */
 function ferne(id) {
+  if (id === 'uebung') return halle();
   return bild(2000, 760, (x, w, h) => {
-    const z = zufall(31), nacht = id === 'funkturm', m = w / 2;
-    for (const [n, f, k] of [[34, nacht ? '#5a3580' : '#a9cfe6', 0.8], [26, nacht ? '#3a2566' : '#86b3d4', 1]]) for (let i = 0; i < n; i++) { const b = 50 + z() * 60, H = (90 + z() * 130) * k, a = i / n * w; R(x, f, a, h - H, b, H); vieleck(x, f, [a - 4, h - H, a + b / 2, h - H - 24, a + b + 4, h - H]); if (nacht) for (let j = 0; j < 8; j++) R(x, z() < 0.5 ? '#ffd98a' : '#ff9ad0', a + 6 + z() * (b - 14), h - H + 8 + z() * (H - 20), 5, 7); }
+    const z = zufall(31), { nacht, stadt } = THEMA[id], m = w / 2;
+    for (const [n, f, k] of [[34, stadt[0], 0.8], [26, stadt[1], 1]]) for (let i = 0; i < n; i++) { const b = 50 + z() * 60, H = (90 + z() * 130) * k, a = i / n * w; R(x, f, a, h - H, b, H); vieleck(x, f, [a - 4, h - H, a + b / 2, h - H - 24, a + b + 4, h - H]); if (nacht) for (let j = 0; j < 8; j++) R(x, z() < 0.5 ? '#ffd98a' : '#ff9ad0', a + 6 + z() * (b - 14), h - H + 8 + z() * (H - 20), 5, 7); }
     // Fernsehturm
-    const t = m + 640, q = nacht ? '#2b1c52' : '#6c9cc0'; vieleck(x, q, [t - 9, h, t - 3, h - 470, t + 3, h - 470, t + 9, h]); x.fillStyle = q; x.beginPath(); x.arc(t, h - 400, 30, 0, 7); x.fill(); R(x, nacht ? '#ff5a5a' : '#d8ecf8', t - 28, h - 404, 56, 6); R(x, '#e5484d', t - 1.5, h - 560, 3, 92);
-    if (!nacht) { // Schloss Charlottenburg
+    const t = m + 640, q = stadt[2]; vieleck(x, q, [t - 9, h, t - 3, h - 470, t + 3, h - 470, t + 9, h]); x.fillStyle = q; x.beginPath(); x.arc(t, h - 400, 30, 0, 7); x.fill(); R(x, nacht ? '#ff5a5a' : '#d8ecf8', t - 28, h - 404, 56, 6); R(x, '#e5484d', t - 1.5, h - 560, 3, 92);
+    if (id === 'tor') brandenburg(x, m, h); else if (id === 'spree') bruecke(x, w, h); else if (id === 'schloss') { // Schloss Charlottenburg
       const s = 1.5, X = a => m + a * s, Y = b => h - b * s, wand = '#f6dfa4', sch = '#d9b878', weiss = '#fff6df', dach = '#c0583e';
       const fl = (a, b, H) => { R(x, wand, X(a), Y(H), b * s, H * s); R(x, sch, X(a), Y(H), b * s, 5 * s); R(x, weiss, X(a), Y(H * 0.52), b * s, 3 * s); for (let i = 0; i < b / 17; i++) { R(x, weiss, X(a + 2 + i * 17), Y(H - 8), 3 * s, (H - 8) * s); for (const u of [H - 16, H * 0.46]) { R(x, weiss, X(a + 7 + i * 17), Y(u + 1.5), 9 * s, 27 * s); R(x, '#4f7aa0', X(a + 8.500 + i * 17), Y(u), 6 * s, 24 * s); R(x, '#a9d2ea', X(a + 8.500 + i * 17), Y(u), 2 * s, 9 * s); } } };
       vieleck(x, dach, [X(-260), Y(92), X(-245), Y(122), X(245), Y(122), X(260), Y(92)]); fl(-255, 510, 92); vieleck(x, dach, [X(-68), Y(112), X(-56), Y(134), X(56), Y(134), X(68), Y(112)]); fl(-64, 128, 112); vieleck(x, weiss, [X(-46), Y(112), X(0), Y(138), X(46), Y(112)]); vieleck(x, sch, [X(-36), Y(115), X(0), Y(133), X(36), Y(115)]);
@@ -36,10 +77,11 @@ function ferne(id) {
 }
 /* Felsblock mit Verzierung; Ursprung = Mitte der Oberkante */
 function block(id) {
-  const [x0, x1, , y1] = BUEHNEN[id].fest, b = x1 - x0, nacht = id === 'funkturm';
+  const [x0, x1, , y1] = BUEHNEN[id].fest, b = x1 - x0;
   return bild((b + 80) * 2, 760, (x, w) => {
     x.scale(2, 2); x.translate(w / 4, 40); const h = b / 2, z = zufall(9);
-    if (nacht) { // Aussichtsplattform des Funkturms
+    if (BLOCK[id]) BLOCK[id](x, h, b, y1, z);
+    else if (id === 'funkturm') { // Aussichtsplattform des Funkturms
       vieleck(x, '#3d3470', [-h * 0.55, y1, -h * 0.3, y1 + 170, h * 0.3, y1 + 170, h * 0.55, y1], 5); x.strokeStyle = '#6d5fb0'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { const a = h * (0.52 - i * 0.06), c = y1 + i * 45; x.beginPath(); x.moveTo(-a, c); x.lineTo(a - 14, c + 45); x.moveTo(a, c); x.lineTo(-a + 14, c + 45); x.stroke(); }
       vieleck(x, '#4a4088', [-h, 0, h, 0, h - 8, y1 - 26, h - 40, y1, -h + 40, y1, -h + 8, y1 - 26], 6); R(x, '#332b63', -h + 9, 62, b - 18, 50); for (let i = 0; i < b / 44 - 1; i++) { R(x, i % 3 ? '#ffd98a' : '#7fe8ff', -h + 24 + i * 44, 68, 32, 38); R(x, '#ffffff66', -h + 24 + i * 44, 68, 8, 38); } R(x, '#7466c4', -h + 3, 3, b - 6, 20); R(x, '#a99bf0', -h + 3, 3, b - 6, 6); for (let i = 0; i < b / 30; i++) vieleck(x, i % 2 ? '#ffd33d' : '#2a2352', [-h + 6 + i * 30, 26, -h + 24 + i * 30, 26, -h + 14 + i * 30, 42, -h - 4 + i * 30 + 6, 42]);
     } else { // Schwebende Insel aus dem Schlossgarten
@@ -51,70 +93,57 @@ function block(id) {
     }
   });
 }
-function brett(b, nacht) { return bild((b + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); vieleck(x, nacht ? '#5b4fa6' : '#a5683a', [0, 0, b, 0, b - 8, 17, 8, 17], 5); R(x, nacht ? '#a99bf0' : '#d99a5a', 2, 1, b - 4, 6); for (let i = 1; i < b / 34; i++) R(x, nacht ? '#3d3470' : '#7a4524', i * 34, 7, 2.5, 9); vieleck(x, '#ffcf33', [b / 2 - 9, 6, b / 2, 26, b / 2 + 9, 6], 3.5); }); }
+/* Eigene Blöcke der neuen Bühnen; h = halbe Breite, Ursprung Mitte der Oberkante */
+const BLOCK = {
+  tor(x, h, b, y1, z) { // Mauerkrone aus Sandstein mit goldenem Fries
+    vieleck(x, '#7a6650', [-h * 0.86, y1, -h * 0.7, y1 + 60, -h * 0.34, y1 + 78, -h * 0.12, y1 + 160, h * 0.16, y1 + 120, h * 0.42, y1 + 150, h * 0.66, y1 + 56, h * 0.86, y1], 6); vieleck(x, '#5f4e40', [-h * 0.2, y1, -h * 0.12, y1 + 154, h * 0.16, y1 + 114, h * 0.42, y1 + 144, h * 0.5, y1]);
+    vieleck(x, '#e6cf9c', [-h, 0, h, 0, h, 30, h - 14, 42, h - 14, y1 - 14, h - 30, y1, -h + 30, y1, -h + 14, y1 - 14, -h + 14, 42, -h, 30], 6); R(x, '#fff2cc', -h + 4, 3, b - 8, 9); R(x, '#c2a56c', -h + 4, 24, b - 8, 6); R(x, '#274a78', -h + 18, 50, b - 36, 46);
+    for (let i = 0; i < 9; i++) { const a = -h + 60 + i * (b - 120) / 8; x.strokeStyle = '#ffd76a'; x.lineWidth = 4; x.beginPath(); x.arc(a, 73, 14, 0, 7); x.stroke(); vieleck(x, '#ffd76a', [a, 62, a + 4, 71, a + 11, 73, a + 4, 77, a, 85, a - 4, 77, a - 11, 73, a - 4, 71]); } for (let i = 0; i < b / 62; i++) { R(x, ['#d9bf88', '#eedaae', '#ccb076'][Math.floor(z() * 3)], -h + 18 + i * 62, 102, Math.max(0, Math.min(58, h - 18 - (-h + 18 + i * 62))), y1 - 120); }
+    for (const a of [-h + 34, h - 34]) { x.fillStyle = '#ffe9a855'; x.beginPath(); x.arc(a, 0, 40, Math.PI, 0); x.fill(); }
+  },
+  spree(x, h, b, y1) { // Ausflugsschiff: Deck oben, Rumpf mit Bullaugen
+    vieleck(x, '#f7fbff', [-h, 0, h, 0, h - 5, 46, -h + 5, 46], 6); vieleck(x, '#d63a45', [-h + 5, 46, h - 5, 46, h - 34, y1 + 34, -h + 60, y1 + 34], 6); vieleck(x, '#a32433', [-h + 40, y1 + 6, h - 24, y1 + 6, h - 34, y1 + 31, -h + 60, y1 + 31]); R(x, '#d99a5a', -h + 3, 3, b - 6, 11); for (let i = 0; i < b / 40; i++) R(x, '#a5683a', -h + 24 + i * 40, 3, 2.5, 11); R(x, '#2f7fd6', -h + 7, 34, b - 14, 7);
+    for (let i = 0; i < 9; i++) { const a = -h + 72 + i * (b - 144) / 8; x.fillStyle = KONTUR; x.beginPath(); x.arc(a, 74, 16, 0, 7); x.fill(); x.fillStyle = '#ffd33d'; x.beginPath(); x.arc(a, 74, 13, 0, 7); x.fill(); x.fillStyle = '#7fd6f5'; x.beginPath(); x.arc(a, 74, 9, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(a - 5, 68, 5, 4); }
+    for (const a of [-h + 30, h - 30]) { x.strokeStyle = KONTUR; x.lineWidth = 15; x.beginPath(); x.arc(a, 32, 14, 0, 7); x.stroke(); x.strokeStyle = '#ff8a2a'; x.lineWidth = 9; x.stroke(); x.strokeStyle = '#fff'; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(a, 32, 14, i * 1.57, i * 1.57 + 0.5); x.stroke(); } }
+    x.font = '700 24px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText('SPREE-SITTICH', 0, y1 + 4);
+  },
+  uebung(x, h, b, y1) { // weiche Matten auf einem Holzpodest
+    vieleck(x, '#d99a5a', [-h + 10, 40, h - 10, 40, h - 10, y1, -h + 10, y1], 6); for (let i = 0; i < 4; i++) R(x, i % 2 ? '#c98848' : '#e6ae72', -h + 14, 46 + i * 30, b - 28, 27); vieleck(x, '#3fae98', [-h, 0, h, 0, h, 34, h - 8, 42, -h + 8, 42, -h, 34], 6); R(x, '#8be6d2', -h + 4, 3, b - 8, 8); for (let i = 1; i < 8; i++) R(x, '#2f8a78', -h + i * b / 8, 3, 3, 37);
+    x.strokeStyle = '#ffffff'; x.lineWidth = 4; for (let i = 0; i < 9; i++) { const a = -h + 22 + i * (b - 44) / 8; x.beginPath(); x.moveTo(a, 13); x.lineTo(a, i % 4 ? 22 : 31); x.stroke(); } vieleck(x, '#fff6e0', [-92, 60, 92, 60, 92, 112, -92, 112], 5); x.font = '700 38px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#e5484d'; x.fillText('ÜBUNG', 0, 100);
+  }
+};
+function brett(b, [holz, kante, fuge, zier]) { return bild((b + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); vieleck(x, holz, [0, 0, b, 0, b - 8, 17, 8, 17], 5); R(x, kante, 2, 1, b - 4, 6); for (let i = 1; i < b / 34; i++) R(x, fuge, i * 34, 7, 2.5, 9); vieleck(x, zier, [b / 2 - 9, 6, b / 2, 26, b / 2 + 9, 6], 3.5); }); }
+
+/* Bewegtes im Hintergrund, in Bildschirmkoordinaten */
+const LEBEN = {
+  tor(x, W, h, zeit) { // Feuerwerk
+    for (let i = 0; i < 4; i++) { const t = (zeit * 0.33 + i * 0.27) % 1, n = Math.floor(zeit * 0.33 + i * 0.27), a = W * (0.12 + ((n * 0.37 + i * 0.29) % 0.76)), b = h * (0.12 + ((n * 0.23 + i * 0.17) % 0.24)), f = ['#ffd76a', '#ff7fae', '#7fe8ff', '#a6f27a'][(n + i) % 4]; if (t < 0.25) { x.fillStyle = '#ffe9b0'; x.fillRect(a - 1.5, h * 0.75 + (b - h * 0.75) * t * 4, 3, 14); continue; }
+      const u = (t - 0.25) / 0.75, r = (1 - (1 - u) ** 3) * h * 0.17; x.fillStyle = f; x.globalAlpha = 1 - u; for (const [m, g] of [[1, 3.6], [0.62, 2.6]]) for (let j = 0; j < 18; j++) { const w = j * 0.349 + m; x.beginPath(); x.arc(a + C(w) * r * m, b + S(w) * r * m + u * u * h * 0.05, g, 0, 7); x.fill(); } } x.globalAlpha = 1;
+  },
+  spree(x, W, h, zeit, s, y0, cx) { // gelbe U-Bahn auf der Brücke
+    const l = 2400 * s, a = cx - l / 2 + (zeit * 130 * s) % l, y = y0 - 257 * s; for (let i = 0; i < 4; i++) { const u = a - i * 158 * s; x.fillStyle = KONTUR; x.fillRect(u - 3 * s, y - 3 * s, 154 * s, 52 * s); x.fillStyle = '#ffd21f'; x.fillRect(u, y, 148 * s, 46 * s); x.fillStyle = '#28405a'; for (let j = 0; j < 4; j++) x.fillRect(u + (9 + j * 35) * s, y + 9 * s, 25 * s, 17 * s); x.fillStyle = '#e0a800'; x.fillRect(u, y + 34 * s, 148 * s, 5 * s); }
+  }
+};
+/* Bewegtes direkt an der Bühne, in Weltkoordinaten; die Kämpfer stehen davor */
+function wasser(x) {
+  const t = performance.now() / 1000; for (const a of [-490, 490]) { for (const u of [-52, 52]) { R(x, KONTUR, a + u - 9, -34, 18, 260); R(x, '#8a5a34', a + u - 5, -34, 10, 260); R(x, '#c98d56', a + u - 5, -34, 3, 260); } }
+  for (const [f, y, h, g] of [['#2aa3c8', 96, 9, 0.9], ['#1c86b4', 122, 11, -1.2], ['#14689a', 160, 12, 0.7]]) { x.fillStyle = f; x.beginPath(); x.moveTo(-2600, 1500); for (let a = -2600; a <= 2600; a += 50) x.lineTo(a, y + S(a * 0.013 + t * g * 1.6) * h * 0.6 + S(a * 0.031 - t * g) * h * 0.4); x.lineTo(2600, 1500); x.fill(); }
+  x.fillStyle = '#d8f8ff'; for (let i = 0; i < 26; i++) { const a = ((i * 211 + t * (18 + i % 5 * 9)) % 2600) - 1300; x.globalAlpha = 0.35 + 0.3 * S(t * 2 + i); x.fillRect(a, 118 + (i * 37) % 130, 34 + i % 4 * 16, 3.5); } x.globalAlpha = 1;
+}
 
 export function buehne(id) {
-  const H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => brett(b - a, id === 'funkturm'));
+  const Th = THEMA[id], H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => brett(b - a, Th.brett));
   return {
     hinten(x, W, h, cam, zeit) { // Ebenen bewegen sich unterschiedlich schnell
       x.drawImage(H, -40 - cam.x * 0.02, -20 - cam.y * 0.02, W + 80, h + 60);
-      const s = Math.max(W / 1500, h / 900) * (0.7 + cam.s * 0.25); x.drawImage(F, W / 2 - 1000 * s - cam.x * 0.16 * s, h - 700 * s - cam.y * 0.2 * s + 60, 2000 * s, 760 * s); x.fillStyle = verlauf(x, h * 0.6, h, '#ffffff00', id === 'funkturm' ? '#ff8ab855' : '#ffffff99'); x.fillRect(0, h * 0.6, W, h * 0.4);
-      for (let i = 0; i < 5; i++) { const a = ((zeit * (9 + i * 4) + i * 397) % (W + 400)) - 200; x.globalAlpha = 0.75; wolke(x, a, h * (0.18 + i * 0.13), 0.6 + (i % 3) * 0.35, id === 'funkturm' ? '#7a55a8' : '#ffffff', id === 'funkturm' ? '#5a3f8f' : '#d5e9f7'); x.globalAlpha = 1; }
+      if (id === 'uebung') { const s = Math.max((W + 120) / 2000, (h + 110) / 760); x.drawImage(F, W / 2 - 1000 * s - cam.x * 0.05, h / 2 - 380 * s - Math.max(-50, Math.min(50, cam.y * 0.06)), 2000 * s, 760 * s); return; }
+      if (id === 'tor') LEBEN.tor(x, W, h, zeit);
+      for (let i = 0; i < 5; i++) { const a = ((zeit * (9 + i * 4) + i * 397) % (W + 400)) - 200; x.globalAlpha = 0.75; wolke(x, a, h * (0.18 + i * 0.13), 0.6 + (i % 3) * 0.35, ...Th.wolke); x.globalAlpha = 1; }
+      const s = Math.max(W / 1500, h / 900) * (0.7 + cam.s * 0.25), cx = W / 2 - cam.x * 0.16 * s, y0 = h + 60 * s - cam.y * 0.2 * s + 60 - (Th.hoch || 0) * s; if (id === 'spree') LEBEN.spree(x, W, h, zeit, s, y0, cx); x.drawImage(F, cx - 1000 * s, y0 - 760 * s, 2000 * s, 760 * s); if (Th.grund && y0 < h) { x.fillStyle = verlauf(x, y0 - 1, h, ...Th.grund); x.fillRect(0, y0 - 1, W, h - y0 + 1); }
+      x.fillStyle = verlauf(x, h * 0.6, h, '#ffffff00', Th.dunst); x.fillRect(0, h * 0.6, W, h * 0.4);
     },
-    vorn(x) { x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); }
+    vorn(x) { if (id === 'spree') wasser(x); x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); }
   };
 }
 
-// ---- Finisher: übertriebene Animation, p läuft von 0 bis 1 ----
-const stufe = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a))), raus = t => 1 - (1 - t) ** 3;
-export function schrift(x, t, a, b, g, f, k = '#fff', dreh = -0.06, breite = 9999) {
-  x.save(); x.translate(a, b); x.rotate(dreh); x.transform(1, 0, -0.18, 1, 0, 0); x.font = `700 ${g}px Fredoka, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; const w = x.measureText(t).width; if (w > breite) x.scale(breite / w, breite / w);
-  x.strokeStyle = KONTUR; x.lineWidth = g * 0.34; x.strokeText(t, g * 0.05, g * 0.07); x.strokeStyle = k; x.lineWidth = g * 0.16; x.strokeText(t, 0, 0); x.fillStyle = f; x.fillText(t, 0, 0); x.restore();
-}
-function tempolinien(x, W, h, z, f, a, b, n = 60, innen = 0.35) { const r = Math.hypot(W, h); x.fillStyle = f; for (let i = 0; i < n; i++) { const w = z() * 6.283, d = 0.006 + z() * 0.022, k = r * (innen + z() * 0.25); x.beginPath(); x.moveTo(a + C(w) * k, b + S(w) * k); x.lineTo(a + C(w - d) * r, b + S(w - d) * r); x.lineTo(a + C(w + d) * r, b + S(w + d) * r); x.fill(); } }
-function strahlen(x, a, b, r, n, dreh, f) { x.fillStyle = f; for (let i = 0; i < n; i++) { const w = dreh + i / n * 6.283; x.beginPath(); x.moveTo(a, b); x.lineTo(a + C(w) * r, b + S(w) * r); x.lineTo(a + C(w + 3.14 / n) * r, b + S(w + 3.14 / n) * r); x.fill(); } }
-function glut(x, a, b, r, f, st = 1) { const g = x.createRadialGradient(a, b, 0, a, b, Math.max(1, r)); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, f + 'dd'); g.addColorStop(1, f + '00'); x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = st; x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); }
-function zacken(x, a, b, r, n, f, k, dreh) { x.beginPath(); for (let i = 0; i < n * 2; i++) { const w = dreh + i / n * Math.PI, q = i % 2 ? r * 0.55 : r * (0.85 + 0.3 * Math.abs(S(i * 7.3))); x.lineTo(a + C(w) * q, b + S(w) * q); } x.closePath(); x.fillStyle = f; x.fill(); if (k) { x.strokeStyle = KONTUR; x.lineWidth = k; x.stroke(); } }
-const held = (x, id, a, b, s, q, zeit, r = 1) => { x.save(); x.translate(a, b); x.scale(s * r, s); kaempfer(x, id, q, zeit); x.restore(); };
-
-export function kinoBild(x, W, h, p, von, an, zeit) {
-  const G = GEIST[von], z = zufall(1 + Math.floor(zeit * 24)), m = Math.min(W, h * 1.5), E = m / 900, cx = W / 2, cy = h / 2, balken = h * 0.1;
-  x.save(); x.lineJoin = x.lineCap = 'round';
-  const wackeln = n => x.translate((z() - 0.5) * n, (z() - 0.5) * n);
-  if (p < 0.2) { // 1. Blick: riesiges Gesicht, Augen leuchten auf
-    const q = p / 0.2, r = raus(Math.min(1, q * 2.4)); x.fillStyle = KONTUR; x.fillRect(0, 0, W, h); wackeln(q > 0.5 ? 9 * E : 0);
-    x.save(); x.beginPath(); x.moveTo(-20, h * (0.5 - 0.42 * r)); x.lineTo(W + 20, h * (0.5 - 0.52 * r)); x.lineTo(W + 20, h * (0.5 + 0.42 * r)); x.lineTo(-20, h * (0.5 + 0.52 * r)); x.clip();
-    x.fillStyle = verlauf(x, 0, h, G.glut, mix(G.glut, '#1a1040', 0.6)); x.fillRect(-20, 0, W + 40, h); x.fillStyle = '#ffffff55'; for (let i = 0; i < 34; i++) x.fillRect(z() * W * 1.4 - W * 0.2, z() * h, W * (0.2 + z() * 0.5), 2 + z() * 7 * E);
-    geist(x, von, 0, cx - 290 * E, cy - 10 * E, 6 * E, -0.15, S(zeit * 12) * 0.2 + 0.9, 1.5);
-    x.translate(cx + (1 - r) * W * 0.8 - q * 22 * E, cy + 6 * E); x.scale(8.6 * E * (1 + q * 0.12), 8.6 * E * (1 + q * 0.12)); kopf(x, von, { wut: 1, glut: q > 0.5 ? G.glut + 'cc' : null, wehen: 7 + S(zeit * 20) * 3 }); x.restore();
-    if (q > 0.5) { const a = cx + 78 * E, b = cy - 24 * E, l = (1 - Math.abs(q - 0.65) * 3) * 430 * E; if (l > 0) { glut(x, a, b, l * 0.55, G.glut2, 0.8); x.fillStyle = '#fff'; for (const [u, v] of [[l, 7 * E], [7 * E, l * 0.6]]) { x.beginPath(); x.moveTo(a - u, b); x.lineTo(a, b - v); x.lineTo(a + u, b); x.lineTo(a, b + v); x.fill(); } } }
-  } else if (p < 0.52) { // 2. Trefferhagel
-    const q = stufe(p, 0.2, 0.52), blitz = Math.floor(q * 26) % 5 === 0; x.fillStyle = blitz ? '#ffffff' : verlauf(x, 0, h, mix(G.glut, '#0a0620', 0.75), mix(G.glut, '#0a0620', 0.35)); x.fillRect(0, 0, W, h); wackeln(26 * E); strahlen(x, cx, cy, W, 16, zeit * 2, blitz ? G.glut + '66' : G.glut + '44'); tempolinien(x, W, h, z, blitz ? G.glut : '#ffffffcc', cx, cy, 70, 0.3);
-    for (let i = 0; i < 16; i++) { const w = i * 2.4 + 0.5, t = (q * 9 + i * 0.37) % 1, d = (1 - t * 2) * W * 0.75, gr = G.art === 'falke' ? 2 : 1.5; geist(x, von, i, cx + C(w) * d, cy + S(w) * d * 0.7, E * gr * (1.2 + (i % 3) * 0.5), w + Math.PI, S(zeit * 40 + i) * 0.9, 3); }
-    held(x, an, cx + S(zeit * 50) * 14 * E, cy + 95 * E, 2.7 * E, { stun: 1, vx: 0, vy: 0 }, zeit, Math.floor(q * 20) % 2 ? 1 : -1);
-    const k = Math.floor(q * 18), s = k % 2 ? 1 : -1, t = q * 18 % 1; x.save(); x.globalAlpha = 0.9; held(x, von, cx - s * (170 - t * 60) * E, cy + (70 + S(k * 3) * 90) * E, 2.6 * E, { a: ['nl', 'sl', 'sa', 'na'][k % 4], af: 6, m: { vor: 3, da: 6, nach: 9 }, vx: 0, vy: 0, wut: 1, wehen: 9, waffe: 1, boden: false }, zeit, s); x.restore();
-    for (let i = 0; i < 4; i++) { const a = cx + (z() - 0.5) * 260 * E, b = cy + (z() - 0.5) * 260 * E; zacken(x, a, b, (40 + z() * 60) * E, 8, i % 2 ? G.glut2 : '#fff', 4 * E, z() * 6); }
-    schrift(x, `${Math.floor(q * q * 999)} TREFFER!`, cx, h - balken - 60 * E, 74 * E, G.glut2, '#fff', -0.07 + (z() - 0.5) * 0.03, W * 0.85);
-  } else if (p < 0.76) { // 3. Vor dem Riesenmond wächst der Geistervogel
-    const q = stufe(p, 0.52, 0.76), u = raus(Math.min(1, q * 1.5)); x.fillStyle = verlauf(x, 0, h, '#05031a', mix(G.glut, '#05031a', 0.55)); x.fillRect(0, 0, W, h); const st = zufall(5); for (let i = 0; i < 120; i++) { x.fillStyle = '#ffffff' + (st() < 0.5 ? '88' : 'ff'); x.fillRect(st() * W, st() * h, 2, 2); }
-    const M = 250 * E * (1 + q * 0.25); glut(x, cx, cy - 20 * E, M * 1.9, G.glut, 0.55); x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(cx, cy - 20 * E, M, 0, 7); x.fill(); x.fillStyle = '#ecd9a6'; for (const [a, b, r] of [[-90, -70, 34], [70, 60, 46], [40, -110, 22], [-60, 90, 26], [130, -40, 18]]) { x.beginPath(); x.arc(cx + a * E * 1.2, cy - 20 * E + b * E * 1.2, r * E, 0, 7); x.fill(); }
-    wackeln(10 * E * q); strahlen(x, cx, cy, W, 12, zeit * 0.8, G.glut + '30');
-    x.save(); x.globalAlpha = 0.35 + u * 0.65; for (let i = 0; i < 26; i++) { const w = i * 0.7 + zeit * 3, r = (200 - (zeit * 160 + i * 31) % 200) * E * 2; geist(x, von, i, cx + C(w) * r, cy + S(w) * r * 0.7, E * 0.8, w + 2, S(zeit * 30 + i), 3); } geist(x, von, 0, cx - 20 * E, cy - 30 * E, (2 + u * 6) * E, -0.12, S(zeit * 7) * 0.3 + 1.15, 1.6); x.restore();
-    held(x, von, cx, cy + (190 - u * 60) * E, 2 * E, { a: 'ns', af: 14, m: { vor: 8, da: 30, nach: 9 }, vx: 0, vy: 0, wut: 1, glut: G.glut2, wehen: 6, wehenY: 26, boden: false }, zeit); glut(x, cx + 12 * E, cy - (50 + u * 60) * E + 40 * E, (50 + q * 190) * E, G.glut2, 0.9);
-    schrift(x, G.name.slice(0, Math.ceil(G.name.length * Math.min(1, q * 1.7))), cx, h - balken - 56 * E, 66 * E, G.glut2, G.glut, -0.05, W * 0.92);
-  } else if (p < 0.88) { // 4. Sturzflug
-    const q = stufe(p, 0.76, 0.88), w = 0.9; x.fillStyle = verlauf(x, 0, h, G.glut, '#fff3d0'); x.fillRect(0, 0, W, h); wackeln(34 * E); x.save(); x.translate(cx, cy); x.rotate(w); for (let i = 0; i < 60; i++) { x.fillStyle = i % 3 ? '#ffffffbb' : G.glut2; x.fillRect((z() - 0.5) * W * 2.4, (z() - 0.5) * W * 1.8, W * (0.2 + z() * 0.6), (2 + z() * 11) * E); } x.restore();
-    const a = cx - 130 * E + q * 170 * E, b = cy - 120 * E + q * 210 * E; glut(x, a, b, 420 * E, G.glut2, 0.9); geist(x, von, 0, a, b, (6 + q * 4) * E, w, 0.85 + S(zeit * 30) * 0.12, 1.5); held(x, an, cx + (190 + q * 90) * E, cy + (260 + q * 60) * E, 2.2 * E, { stun: 1, vx: 9, vy: 9, weh: 1 }, zeit);
-    if (q > 0.75) { x.fillStyle = `rgba(255,255,255,${(q - 0.75) * 4})`; x.fillRect(-60, -60, W + 120, h + 120); }
-  } else { // 5. Einschlag, vom Weltall aus gesehen
-    const q = stufe(p, 0.88, 1), r = raus(q), e = 210 * E, ex = cx, ey = cy + 60 * E; x.fillStyle = '#04021a'; x.fillRect(0, 0, W, h); const st = zufall(8); for (let i = 0; i < 160; i++) { x.fillStyle = '#fff'; x.globalAlpha = st(); x.fillRect(st() * W, st() * h, 2, 2); } x.globalAlpha = 1; wackeln(22 * E * (1 - q));
-    x.strokeStyle = G.glut2; for (const [k, b] of [[1, 26], [0.72, 12]]) { x.globalAlpha = 1 - q * 0.8; x.lineWidth = b * E; x.beginPath(); x.ellipse(ex, ey, e * (0.9 + r * 2.4 * k), e * (0.3 + r * 0.8 * k), -0.2, Math.PI, 6.283); x.stroke(); } x.globalAlpha = 1;
-    x.save(); x.beginPath(); x.arc(ex, ey, e, 0, 7); x.fillStyle = '#2f8bdb'; x.fill(); x.clip(); x.fillStyle = '#58b35a'; for (const [a, b, u, v] of [[-90, -70, 80, 50], [40, -110, 70, 36], [90, 20, 60, 90], [-60, 80, 90, 44], [10, -10, 50, 30]]) { x.beginPath(); x.ellipse(ex + a * E, ey + b * E, u * E, v * E, a, 0, 7); x.fill(); } x.fillStyle = '#ffffffaa'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(ex + S(i * 2.4) * 130 * E, ey + C(i * 1.7) * 150 * E, 70 * E, 11 * E, 0.2, 0, 7); x.fill(); } x.fillStyle = '#04021a66'; x.beginPath(); x.arc(ex + 60 * E, ey + 50 * E, e * 1.15, 0, 7); x.arc(ex - 50 * E, ey - 50 * E, e * 1.1, 0, 7, true); x.fill('evenodd'); x.restore(); x.strokeStyle = KONTUR; x.lineWidth = 6 * E; x.beginPath(); x.arc(ex, ey, e, 0, 7); x.stroke();
-    x.strokeStyle = G.glut2; x.beginPath(); x.ellipse(ex, ey, e * (0.9 + r * 2.4), e * (0.3 + r * 0.8), -0.2, 0, Math.PI); x.globalAlpha = 1 - q * 0.8; x.lineWidth = 26 * E; x.stroke(); x.globalAlpha = 1;
-    x.save(); x.translate(ex - 40 * E, ey - 90 * E); x.rotate(-0.25); x.globalCompositeOperation = 'lighter'; const sb = 60 * E * (1.2 - q); x.fillStyle = G.glut; x.fillRect(-sb, -h, sb * 2, h); x.fillStyle = '#fff'; x.fillRect(-sb / 2, -h, sb, h); x.restore(); zacken(x, ex - 40 * E, ey - 90 * E, (60 + r * 200) * E, 14, G.glut, 7 * E, zeit); zacken(x, ex - 40 * E, ey - 90 * E, (40 + r * 130) * E, 12, G.glut2, 0, -zeit); zacken(x, ex - 40 * E, ey - 90 * E, (20 + r * 70) * E, 10, '#fff', 0, zeit * 2);
-    held(x, an, ex + (60 + r * 330) * E, ey - (120 + r * 190) * E, (1.2 - r * 0.7) * E, { stun: 1, vx: 14, vy: 0 }, zeit);
-    const g = 1 + (1 - Math.min(1, q * 5)) * 3; schrift(x, 'K.O.!', cx, cy - 10 * E, 190 * E * g, '#ffe56b', '#ff3b30', -0.09, W * 0.9 * g); if (q < 0.12) { x.fillStyle = `rgba(255,255,255,${1 - q * 8})`; x.fillRect(-60, -60, W + 120, h + 120); }
-  }
-  x.restore();
-  x.fillStyle = '#000'; const o = Math.min(1, p * 14, (1 - p) * 20 + 0.001); x.fillRect(0, 0, W, balken * o); x.fillRect(0, h - balken * o, W, balken * o);
-}
+export { kinoBild, schrift } from './brawlkino.js';

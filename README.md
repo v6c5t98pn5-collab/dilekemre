@@ -4,7 +4,7 @@ Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, m
 
 **Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss Josef (1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
-**Figuren:** Dilek (mit drei Wellensittichen), Emre, Mira, Leon, Aylin, Kaan
+**Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Mustafa
 
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
 „Charlottenburg“ und „Park“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
@@ -13,6 +13,10 @@ Alles 3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle
 **Federkampf** steht in `regeln/brawl.js` (Kampf, Computergegner) und `spiele/brawl*.js` (Ansicht,
 gezeichnete Figuren, Bühnen, Finisher). Tastatur: WASD oder Pfeile, Leertaste springen, J leicht,
 K spezial, L ausweichen, H werfen. Ein Gamepad geht auch.
+
+Jede Figur hat eigene Spezialattacken, zwei Waffen und einen eigenen Finisher (`spiele/brawlkino.js`). Vögel
+hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt fünf Bühnen (`spiele/brawlwelt.js`); auf der
+Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und Musik entstehen im Browser (`spiele/ton.js`).
 
 **Am Fernseher spielen:** Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen
 und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
