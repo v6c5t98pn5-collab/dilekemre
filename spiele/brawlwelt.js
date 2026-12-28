@@ -2,6 +2,7 @@
 import { BUEHNEN } from '../regeln/brawl.js';
 import { KONTUR } from './brawlfigur.js';
 import { aufbau, balkon, garten, insel, schloss, vordergrund, zuschauer } from './schlossgarten.js';
+import * as Muc from './buehne-muenchen.js';
 import { AUFBAU, BRETT, MITTE, NACH, ZIER, vorn as funken } from './buehnendeko.js';
 
 const S = Math.sin, C = Math.cos;
@@ -14,6 +15,7 @@ function wolke(x, a, b, s, f, f2) { for (const [c, d] of [[f2, 5], [f, 0]]) { x.
 
 /* Stimmung je Bühne: Himmel oben nach unten, Wolken [hell, Schatten], Stadt in drei Tiefen, Dunst unten, Bretter [Holz, Kante, Fuge, Zierde] */
 const THEMA = {
+  muenchen: Muc.HIMMEL,
   schloss: { himmel: ['#2f7fd6', '#7cc6f5', '#ffe9b8', '#ffc98a'], wolke: ['#ffffff', '#cfe6f7'], stadt: ['#a9cfe6', '#86b3d4', '#6c9cc0'], dunst: '#ffffff44', hoch: 340, grund: ['#4f9a4e', '#a9d98a'], brett: ['#a5683a', '#d99a5a', '#7a4524', '#ffcf33'] },
   funkturm: { nacht: true, himmel: ['#120f3a', '#3b2a7a', '#b0468c', '#ff9a5e'], wolke: ['#7a55a8', '#5a3f8f'], stadt: ['#5a3580', '#3a2566', '#2b1c52'], dunst: '#ff8ab855', brett: ['#5b4fa6', '#a99bf0', '#3d3470', '#ffcf33'] },
   tor: { nacht: true, himmel: ['#071437', '#123a6e', '#1f7a94', '#f2b866'], wolke: ['#2f5f8a', '#1f466e'], stadt: ['#1d4a72', '#143658', '#0e2844'], dunst: '#ffcf7a33', hoch: 300, grund: ['#7a5a3a', '#3a3050'], brett: ['#c9b48a', '#f4e6c0', '#8a744c', '#4fc8a8'] },
@@ -63,6 +65,7 @@ function halle() {
 /* Entfernte Stadt, weit unten; Mitte unten = Ursprung */
 function ferne(id) {
   if (id === 'uebung') return halle();
+  if (id === 'muenchen') return bild(2000, 760, Muc.ferne);
   return bild(2000, 760, (x, w, h) => {
     const z = zufall(31), { nacht, stadt } = THEMA[id], m = w / 2;
     for (const [n, f, k] of [[34, stadt[0], 0.8], [26, stadt[1], 1]]) for (let i = 0; i < n; i++) { const b = 50 + z() * 60, H = (90 + z() * 130) * k, a = i / n * w; R(x, f, a, h - H, b, H); vieleck(x, f, [a - 4, h - H, a + b / 2, h - H - 24, a + b + 4, h - H]); if (nacht) for (let j = 0; j < 8; j++) R(x, z() < 0.5 ? '#ffd98a' : '#ff9ad0', a + 6 + z() * (b - 14), h - H + 8 + z() * (H - 20), 5, 7); }
@@ -85,6 +88,7 @@ function block(id) {
 }
 /* Eigene Blöcke der neuen Bühnen; h = halbe Breite, Ursprung Mitte der Oberkante */
 const BLOCK = {
+  muenchen: Muc.block,
   schloss: insel,
   tor(x, h, b, y1, z) { // Mauerkrone aus Sandstein mit goldenem Fries
     vieleck(x, '#7a6650', [-h * 0.86, y1, -h * 0.7, y1 + 60, -h * 0.34, y1 + 78, -h * 0.12, y1 + 160, h * 0.16, y1 + 120, h * 0.42, y1 + 150, h * 0.66, y1 + 56, h * 0.86, y1], 6); vieleck(x, '#5f4e40', [-h * 0.2, y1, -h * 0.12, y1 + 154, h * 0.16, y1 + 114, h * 0.42, y1 + 144, h * 0.5, y1]);

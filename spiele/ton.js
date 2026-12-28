@@ -3,7 +3,7 @@ let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
 export const tonUm = () => { an = !an; laut(); try { localStorage.setItem('dilekemre.ton', an ? 'an' : 'aus'); } catch { /* egal */ } };
-addEventListener('pointerdown', () => { try { ctx ||= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* kein Ton */ } }, { capture: true });
+for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, () => { try { ctx ||= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* kein Ton */ } }, { capture: true });
 function pieps(f, t, d, art = 'sine', l = 0.12, bis = f) {
   const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
   o.type = art; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, bis), s + d);
@@ -73,24 +73,31 @@ const T = {
 };
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }
 
-/* ---- Musik: eigene kleine Stücke, die im Browser entstehen. Je Takt acht Achtel.
-   akk = Grundton (MIDI) und Tongeschlecht je Takt, mel = Halbtöne über dem Grundton des Stücks (null = Pause),
-   bass = Muster (0 Grundton, 7 Quinte, 12 Oktave), trom = b Bass, s Snare, h Hi-Hat, B Bass und Hi-Hat, S Snare und Hi-Hat */
+/* ---- Musik: eigene Stücke, die im Browser entstehen, ohne Dateien. Je Takt acht Achtel.
+   Episch (ep): akk = [Halbtöne über dem Grundton, Tongeschlecht] je Takt, mel = Halbtöne über dem Grundton (null = Ton klingt weiter).
+   Aufbau in vier Runden: Streicher und Pauken, dann Bläser, dann mit Chor, dann ruhiger Anlauf.
+   Die Übung hat ein ruhiges Stück: akk mit MIDI-Grundton, dazu bass und trom */
 const _ = null;
 const STUECKE = {
-  schloss: { bpm: 126, ton: 74, akk: [[50, 'd'], [45, 'd'], [47, 'm'], [43, 'd'], [50, 'd'], [43, 'd'], [45, 'd'], [50, 'd']], bass: [0, _, 7, _, 12, _, 7, _], trom: 'B.hhS.hh', art: 'triangle', laut: 0.07, zupf: 'triangle',
-    mel: [[0, _, 4, 7, _, 4, 9, 7], [7, _, 4, 2, _, -1, 2, _], [-3, _, 2, 4, _, 9, 7, 4], [5, 7, 5, 4, 2, _, _, 7], [12, _, 11, 9, 7, _, 4, _], [5, _, 9, 7, 5, _, 2, 4], [2, 4, 7, _, 11, _, 9, 7], [0, _, 7, _, 12, _, _, _]] },
-  funkturm: { bpm: 108, ton: 69, akk: [[45, 'm'], [45, 'm'], [41, 'd'], [41, 'd'], [48, 'd'], [48, 'd'], [43, 'd'], [40, 'm']], bass: [0, 0, 12, 0, 0, 12, 0, 7], trom: 'BhShBhSh', art: 'sawtooth', laut: 0.034, zupf: 'square',
-    mel: [[0, _, _, 3, _, 7, _, _], [10, _, 7, _, 5, 3, _, _], [_, 8, _, 7, _, 3, 0, _], [_, _, 5, 3, _, 0, _, _], [7, _, _, 10, _, 12, _, 10], [_, 7, _, 3, _, _, 5, 7], [2, _, 5, _, 10, _, 8, 7], [_, 7, _, 2, _, -2, _, _]] },
-  tor: { bpm: 142, ton: 76, akk: [[40, 'm'], [36, 'd'], [43, 'd'], [38, 'd'], [40, 'm'], [36, 'd'], [38, 'd'], [40, 'm']], bass: [0, _, 0, 0, 12, _, 0, 7], trom: 'B.bhS.bh', art: 'square', laut: 0.03, zupf: 'sawtooth',
-    mel: [[-5, _, 0, _, 3, 2, 0, _], [_, 3, _, 8, _, 7, 3, _], [-2, _, 3, _, 7, _, 10, 7], [5, _, 2, _, -2, _, 2, 5], [12, _, 7, _, 3, 5, 7, _], [8, 7, 3, _, 0, _, 3, _], [2, _, 5, _, 10, 8, 5, 2], [0, _, _, -5, 0, _, _, _]] },
-  spree: { bpm: 100, ton: 72, akk: [[48, 'd'], [45, 'm'], [41, 'd'], [43, 'd'], [48, 'd'], [40, 'm'], [41, 'd'], [43, 'd']], bass: [0, _, _, 7, _, 12, 7, _], trom: 'b.hSbhSh', art: 'sine', laut: 0.085, zupf: 'triangle', off: true,
-    mel: [[7, _, 9, 7, _, 4, _, _], [_, 4, 7, 9, _, 12, _, 9], [5, _, 9, _, 12, 9, _, 5], [_, 7, _, 5, 2, _, _, _], [4, 5, 7, _, 12, _, 11, 7], [_, 11, _, 7, _, 4, 7, _], [9, _, 5, 9, _, 7, 5, _], [2, _, 4, 5, _, 2, _, -1]] },
+  schloss: { ep: 1, bpm: 136, ton: 50, akk: [[0, 'd'], [-5, 'd'], [-3, 'm'], [5, 'd'], [0, 'd'], [5, 'd'], [7, 'd'], [0, 'd']],
+    mel: [[0, _, _, 4, 7, _, _, _], [11, _, 9, _, 7, _, 2, _], [9, _, _, 7, 4, _, _, _], [5, _, 9, _, 12, _, _, _], [12, _, _, 11, 7, _, 4, _], [9, _, 7, _, 5, _, 9, _], [7, _, 11, _, 14, _, _, _], [12, _, _, _, _, _, _, _]] },
+  funkturm: { ep: 1, bpm: 128, ton: 45, akk: [[0, 'm'], [8, 'd'], [3, 'd'], [10, 'd'], [5, 'm'], [0, 'm'], [8, 'd'], [7, 'd']],
+    mel: [[12, _, _, 7, _, _, 3, _], [8, _, _, 7, _, _, 3, _], [10, _, _, 7, _, _, 10, _], [14, _, 12, _, 10, _, _, _], [12, _, _, 8, _, _, 5, _], [7, _, _, 3, _, _, 0, _], [8, _, 10, _, 12, _, 15, _], [14, _, _, _, 11, _, _, _]] },
+  tor: { ep: 1, bpm: 148, ton: 52, akk: [[0, 'm'], [8, 'd'], [3, 'd'], [10, 'd'], [0, 'm'], [8, 'd'], [10, 'd'], [0, 'm']],
+    mel: [[0, _, _, _, 7, _, _, _], [8, _, 7, _, 3, _, _, _], [10, _, _, _, 7, _, 3, _], [5, _, _, _, 2, _, 3, 5], [7, _, _, _, 12, _, _, _], [15, _, 14, _, 12, _, 8, _], [14, _, 12, _, 10, _, _, _], [12, _, _, _, _, _, _, _]] },
+  spree: { ep: 1, bpm: 132, ton: 43, akk: [[0, 'm'], [10, 'd'], [0, 'm'], [7, 'm'], [3, 'd'], [10, 'd'], [5, 'd'], [0, 'm']],
+    mel: [[0, _, 3, _, 7, _, _, 7], [10, _, 9, _, 5, _, 2, _], [3, _, 7, _, 12, _, _, 10], [7, _, 5, _, 2, _, _, _], [10, _, 7, _, 3, _, 7, _], [5, _, 2, _, 10, _, _, _], [9, _, 12, _, 9, _, 5, _], [7, _, _, _, 0, _, _, _]] },
+  muenchen: { ep: 1, bpm: 140, ton: 53, akk: [[0, 'd'], [5, 'd'], [7, 'd'], [0, 'd'], [9, 'm'], [5, 'd'], [7, 'd'], [0, 'd']],
+    mel: [[0, _, 0, 4, 7, _, _, _], [9, _, 12, _, 9, _, 5, _], [7, _, 11, _, 14, _, 11, _], [12, _, _, 7, 4, _, _, _], [12, _, _, 9, 4, _, _, _], [5, _, 9, _, 12, _, 14, _], [14, _, 12, _, 11, _, 7, _], [12, _, _, _, _, _, _, _]] },
+  arena: { ep: 1, bpm: 150, ton: 48, akk: [[0, 'm'], [0, 'm'], [8, 'd'], [10, 'd'], [0, 'm'], [3, 'd'], [8, 'd'], [7, 'd']],
+    mel: [[0, _, _, 3, _, _, 7, _], [8, _, 7, _, 3, _, 2, _], [0, _, _, 3, _, _, 8, _], [10, _, _, 5, _, _, 2, _], [12, _, _, 7, _, _, 12, _], [15, _, 14, _, 10, _, 7, _], [12, _, _, 8, _, _, 12, _], [11, _, _, _, 14, _, _, _]] },
+  boss: { ep: 1, bpm: 158, ton: 50, akk: [[0, 'm'], [1, 'd'], [0, 'm'], [10, 'd'], [8, 'd'], [1, 'd'], [7, 'd'], [7, 'd']],
+    mel: [[0, _, 0, _, 1, _, 0, _], [8, _, _, _, 5, _, 1, _], [0, _, 0, _, 3, _, 7, _], [5, _, _, _, 2, _, -2, _], [12, _, _, 8, _, _, 3, _], [13, _, _, 8, _, _, 5, _], [11, _, _, _, 7, _, _, _], [14, _, 11, _, 7, _, 2, _]] },
   uebung: { bpm: 84, ton: 77, akk: [[41, 'd7'], [38, 'm7'], [43, 'm7'], [36, 'd']], bass: [0, _, _, 0, _, 7, _, _], trom: 'b.h.s.hb', art: 'sine', laut: 0.06, zupf: 'sine',
     mel: [[4, _, 7, _, _, 11, _, 9], [_, _, 4, _, 0, _, _, _], [5, _, 9, _, _, 5, 2, _], [_, -1, _, 2, _, 7, _, _]] }
 };
 const KLANG = { d: [0, 4, 7], m: [0, 3, 7], d7: [0, 4, 7, 11], m7: [0, 3, 7, 10] }, hz = n => 440 * 2 ** ((n - 69) / 12);
-let stueck = null, uhr = 0, spur = null, naechste = 0, stelle = 0, leise = false;
+let stueck = null, uhr = 0, spur = null, hall = null, naechste = 0, stelle = 0, leise = false;
 function laut() { if (spur) { const z = !an ? 0.0001 : leise ? 0.12 : 0.5, t = ctx.currentTime; spur.gain.cancelScheduledValues(t); spur.gain.setTargetAtTime(z, t, 0.08); } }
 function note(f, t, d, art, l, filter) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = art; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + d); if (filter) { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = filter; o.connect(b).connect(g); } else o.connect(g); g.connect(spur); o.start(t); o.stop(t + d + 0.02); }
 function tupf(t, d, f, l, hoch) { const q = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBiquadFilter(); q.buffer = puffer; b.type = hoch ? 'highpass' : 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(l, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); q.connect(b).connect(g).connect(spur); q.start(t, Math.random() * 0.3); q.stop(t + d); }
@@ -101,15 +108,44 @@ function achtel(m, n, t, d) {
   const v = m.mel[takt % m.mel.length][i]; if (v != null && runde % 4 !== 3) { const h = runde % 4 === 2 ? -12 : 0; note(hz(m.ton + v + h), t, d * 1.9, m.art, m.laut * (h ? 1.25 : 1), 3600); note(hz(m.ton + v + h), t + d * 1.5, d * 1.4, m.art, m.laut * 0.22, 2200); }
   if ('bB'.includes(z)) { const o = ctx.createOscillator(), q = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); q.gain.setValueAtTime(0.3, t); q.gain.exponentialRampToValueAtTime(0.0008, t + 0.16); o.connect(q).connect(spur); o.start(t); o.stop(t + 0.17); } if ('sS'.includes(z)) tupf(t, 0.13, 1900, 0.2); if ('hBS'.includes(z)) tupf(t, 0.045, 7500, 0.07, true);
 }
+/* ---- Orchester ---- */
+function saal() { // Nachhall wie in einer großen Halle
+  const n = ctx.sampleRate * 2.2, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let k = 0; k < 2; k++) { const a = b.getChannelData(k); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+  const c = ctx.createConvolver(), g = ctx.createGain(); c.buffer = b; g.gain.value = 0.5; c.connect(g).connect(spur); return c;
+}
+/* Mehrere leicht verstimmte Sägezähne; an = Einschwingen, weich = Filter von, bis */
+function gruppe(f, t, d, l, { an: auf = 0.01, von = 600, bis = 2200, breit = 7, art = 'sawtooth', n = 2, wo = 0, raum = 0.35 }) {
+  const g = ctx.createGain(), b = ctx.createBiquadFilter(), p = ctx.createStereoPanner(), r = ctx.createGain(); b.type = 'lowpass'; b.Q.value = 0.6; b.frequency.setValueAtTime(von, t); b.frequency.linearRampToValueAtTime(bis, t + auf + d * 0.25); b.frequency.linearRampToValueAtTime(von, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.setValueAtTime(l, t + Math.max(auf, d * 0.65)); g.gain.linearRampToValueAtTime(0.0001, t + d); p.pan.value = wo; r.gain.value = raum;
+  for (let i = 0; i < n; i++) { const o = ctx.createOscillator(); o.type = art; o.frequency.value = f; o.detune.value = n > 1 ? (i / (n - 1) - 0.5) * 2 * breit : 0; o.connect(b); o.start(t); o.stop(t + d + 0.02); } b.connect(g).connect(p); p.connect(spur); p.connect(r).connect(hall);
+}
+function pauke(t, l, f = 105) { const o = ctx.createOscillator(), g = ctx.createGain(), r = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.42, t + 0.28); g.gain.setValueAtTime(l, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.5); r.gain.value = 0.4; o.connect(g); g.connect(spur); g.connect(r).connect(hall); o.start(t); o.stop(t + 0.52); tupf(t, 0.07, 420, l * 0.5); }
+function becken(t, d, l, rueck) { const q = ctx.createBufferSource(), g = ctx.createGain(), b = ctx.createBiquadFilter(); q.buffer = puffer; q.loop = true; b.type = 'highpass'; b.frequency.value = 5200; if (rueck) { g.gain.setValueAtTime(0.0006, t); g.gain.exponentialRampToValueAtTime(l, t + d); } else { g.gain.setValueAtTime(l, t); g.gain.exponentialRampToValueAtTime(0.0006, t + d); } q.connect(b).connect(g).connect(spur); q.start(t); q.stop(t + d); }
+const TROMMEL = [[1, 0, 0, 0.55, 0, 0, 0.8, 0.5], [1, 0, 0.5, 0.7, 0, 0.6, 0.9, 0.6], [1, 0.4, 0.6, 0.9, 0.4, 0.7, 1, 0.7], [1, 0, 0, 0, 0.6, 0, 0, 0]];
+function episch(m, n, t, d) {
+  const takt = Math.floor(n / 8), i = n % 8, L = m.akk.length, T = takt % L, runde = Math.floor(takt / L) % 4, [g, k] = m.akk[T], kl = KLANG[k], G = m.ton + g - (g > 6 ? 12 : 0), ruhig = runde === 3, voll = runde === 2;
+  // Streicher: laufende Sechzehntel
+  const muster = [0, 7, 12, 7, 12 + kl[1], 12, 7, 12]; for (const h of [0, 1]) { const q = muster[(i * 2 + h) % 8]; gruppe(hz(G + 12 + q), t + h * d / 2, d * 0.42, (h ? 0.032 : i % 4 ? 0.042 : 0.058) * (ruhig ? 0.7 : 1), { von: 900, bis: voll ? 3400 : 2300, wo: -0.35, raum: 0.2 }); }
+  // Tiefe Streicher und Blechstoß
+  if (i === 0) { gruppe(hz(G - 12), t, d * 7.8, 0.12, { an: 0.03, von: 240, bis: 520, raum: 0.15 }); note(hz(G - 12), t, d * 7.6, 'sine', 0.16); if (!ruhig && T % 2 === 0) for (const q of [0, 7, 12]) gruppe(hz(G + q), t, d * 3.6, 0.05, { an: 0.05, von: 260, bis: 2100, n: 3, breit: 11, wo: 0.25, raum: 0.6 }); }
+  // Melodie: Hörner, in der vollen Runde auch Trompeten eine Oktave höher
+  const v = m.mel[T][i]; if (v != null && runde) { let x = i + 1; while (x < 8 && m.mel[T][x] == null) x++; const D = d * (x - i) * 0.98, f = hz(m.ton + 12 + v); if (ruhig) gruppe(f, t, D, 0.06, { an: 0.07, von: 700, bis: 1300, art: 'triangle', raum: 0.9 }); else { gruppe(f, t, D, 0.085, { an: 0.035, von: 700, bis: 2300, n: 3, breit: 9, wo: 0.12, raum: 0.6 }); if (voll) gruppe(f * 2, t, D, 0.036, { an: 0.025, von: 1400, bis: 4600, breit: 6, wo: -0.15, raum: 0.6 }); } }
+  // Chor
+  if (i === 0 && (voll || ruhig)) for (const [j, q] of kl.entries()) gruppe(hz(G + 24 + q), t, d * 8.2, 0.03, { an: d * 1.4, von: 700, bis: 1250, n: 3, breit: 16, wo: j * 0.5 - 0.5, raum: 1 });
+  // Schlagwerk
+  const l = TROMMEL[runde][i]; if (l) pauke(t, 0.34 * l, i % 3 ? 120 : 92); if (!ruhig && runde && (i === 2 || i === 6)) tupf(t, 0.16, 1700, 0.13); if (!ruhig && i % 2) tupf(t, 0.04, 8000, 0.035, true);
+  if (n % (L * 8) === 0 && takt) becken(t, 2.2, 0.13); if (T === L - 1 && i === 0) becken(t, d * 8, ruhig ? 0.1 : 0.05, true);
+  if (T === L - 1 && i >= 4) for (const h of [0, 0.5]) pauke(t + h * d, 0.1 + (i - 4 + h) * 0.055, 135); // Wirbel in die nächste Runde
+}
 function weiter() { // plant immer ein kurzes Stück voraus
-  if (!stueck || !ctx || ctx.state !== 'running') return; if (!spur) { if (!puffer) rausch(0.01, 100, 0.0001); spur = ctx.createGain(); spur.gain.value = 0.0001; spur.connect(ctx.destination); laut(); }
+  if (!stueck || !ctx || ctx.state !== 'running') return; if (!spur) { if (!puffer) rausch(0.01, 100, 0.0001); spur = ctx.createGain(); spur.gain.value = 0.0001; const k = ctx.createDynamicsCompressor(); k.threshold.value = -20; k.ratio.value = 5; k.attack.value = 0.006; k.release.value = 0.2; spur.connect(k).connect(ctx.destination); hall = STUECKE[stueck].ep ? saal() : null; laut(); }
   const m = STUECKE[stueck], d = 30 / m.bpm; if (naechste < ctx.currentTime) naechste = ctx.currentTime + 0.05; if (document.hidden || !an) return;
-  while (naechste < ctx.currentTime + 0.35) { achtel(m, stelle++, naechste, d); naechste += d; }
+  while (naechste < ctx.currentTime + 0.6) { (m.ep ? episch : achtel)(m, stelle++, naechste, d); naechste += d; }
 }
 /* Startet das Stück der Bühne, wechselt es oder stoppt mit null. Ohne Fingertipp wartet es, bis der Browser Ton erlaubt */
 export function musik(id) {
   const neu = STUECKE[id] ? id : null; if (neu === stueck) return; clearInterval(uhr); uhr = 0; stueck = neu; stelle = 0; naechste = 0; leise = false;
-  if (spur) { const g = spur, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.1); spur = null; const o = ctx.createOscillator(); o.onended = () => g.disconnect(); o.start(t); o.stop(t + 0.8); }
+  if (spur) { const g = spur, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.1); spur = hall = null; const o = ctx.createOscillator(); o.onended = () => g.disconnect(); o.start(t); o.stop(t + 0.8); }
   if (stueck) { uhr = setInterval(weiter, 90); weiter(); }
 }
 export const musikLeise = x => { leise = !!x; laut(); };

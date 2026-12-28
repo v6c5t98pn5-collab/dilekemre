@@ -7,7 +7,7 @@ Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, m
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Mustafa
 
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
-„Charlottenburg“ und „Park“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
+„Charlottenburg“, „Park“, „München“ und „Berlin“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
 Alles 3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle.
 
 **Federkampf** steht in `regeln/brawl.js` (Kampf, Computergegner) und `spiele/brawl*.js` (Ansicht,
@@ -15,8 +15,8 @@ gezeichnete Figuren, Bühnen, Finisher). Tastatur: WASD oder Pfeile, Leertaste s
 K spezial, L ausweichen, H werfen. Ein Gamepad geht auch.
 
 Jede Figur hat eigene Spezialattacken, zwei Waffen und einen eigenen Finisher (`spiele/brawlkino.js`). Vögel
-hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt fünf Bühnen (`spiele/brawlwelt.js`); auf der
-Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und Musik entstehen im Browser (`spiele/ton.js`).
+hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
+Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`).
 
 **Am Fernseher spielen:** Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen
 und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
@@ -30,6 +30,8 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `regeln/` | Spielregeln, Computergegner, Räume. Läuft auf dem Server und im Browser |
 | `spiele/` | Darstellung der einzelnen Spiele |
 | `spiele/modelle.js`, `spiele/welt.js` | 3D-Figuren, Endboss, Waffen und die Welten |
+| `spiele/arenawelt-*.js`, `spiele/arenaeffekte.js` | Arena-Maps München und Berlin, Effekte |
+| `spiele/schlossgarten.js`, `spiele/buehnendeko.js`, `spiele/buehne-muenchen.js` | Ausstattung der Federkampf-Bühnen |
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |

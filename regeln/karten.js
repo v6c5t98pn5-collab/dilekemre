@@ -31,7 +31,24 @@ const DING = {
   saeule: (x, z) => [[x, 0, z, 1.3, 3.3, 1.3, 'x']],
   ubahn: (x, z) => [[x, 0, z, 2.6, 2.7, 4.4, 'x']],
   laterne: (x, z) => [[x, 0, z, 0.3, 4.2, 0.3, 'x']],
-  bank: (x, z) => [[x, 0, z, 2, 0.5, 0.6, 'x']]
+  bank: (x, z) => [[x, 0, z, 2, 0.5, 0.6, 'x']],
+  // München
+  mariensaeule: (x, z) => [[x, 0, z, 5, 0.45, 5, 'stein'], [x, 0.45, z, 3.8, 0.45, 3.8, 'stein'], [x, 0.9, z, 2, 2.2, 2, 'x'], [x, 3.1, z, 0.9, 7, 0.9, 'x']],
+  fischbrunnen: (x, z) => [[x, 0, z, 4.4, 0.95, 4.4, 'x'], [x, 0.95, z, 1.2, 2.4, 1.2, 'x']],
+  maibaum: (x, z) => [[x, 0, z, 1.8, 0.5, 1.8, 'x'], [x, 0.5, z, 0.5, 13, 0.5, 'x']],
+  biertisch: (x, z) => [[x, 0, z, 2.6, 0.85, 0.9, 'x'], [x, 0, z - 0.85, 2.6, 0.48, 0.4, 'x'], [x, 0, z + 0.85, 2.6, 0.48, 0.4, 'x']],
+  kastanie: (x, z) => [[x, 0, z, 0.7, 3.4, 0.7, 'x']],
+  stand: (x, z) => [[x, 0, z, 3.4, 2.7, 2.2, 'x']],
+  schank: (x, z) => [[x, 0, z, 2.4, 2.9, 5, 'x']],
+  loewe: (x, z) => [[x, 0, z, 1.3, 1, 2.4, 'x'], [x, 1, z, 0.8, 1.5, 1.9, 'x']],
+  faesser: (x, z) => [[x, 0, z, 2.3, 1.15, 1.1, 'x'], [x, 1.15, z, 1.1, 1.05, 1.1, 'x']],
+  // Berlin
+  tor: (x, z) => [...[-9.7, -5.9, -2.1, 2.1, 5.9, 9.7].map(a => [x + a, 0, z, 1, 7.6, 5, 'x']), ...[-1, 1].map(s => [x + s * 12.6, 0, z, 4.8, 5.4, 5, 'x']), [x, 7.6, z, 21, 3.4, 5.6, 'x']],
+  mauer: (x, z) => [[x, 0, z, 3.6, 3, 0.4, 'x'], [x, 0, z, 3.6, 0.35, 1.3, 'x']],
+  mauerquer: (x, z) => [[x, 0, z, 0.4, 3, 3.6, 'x'], [x, 0, z, 1.3, 0.35, 3.6, 'x']],
+  ampel: (x, z) => [[x, 0, z, 0.3, 3.4, 0.3, 'x']],
+  baer: (x, z) => [[x, 0, z, 1.5, 0.5, 1.5, 'x'], [x, 0.5, z, 1.1, 2.1, 0.9, 'x']],
+  linde: (x, z) => [[x, 0, z, 0.6, 3.4, 0.6, 'x']]
 };
 const dinge = [
   ['reiter', 0, -4], ['bus', -14.5, 13.2], ['auto', 17, 13.4, 0], ['auto', 13.5, 9.8, 1], ['auto', -9.5, 9.7, 2],
@@ -51,7 +68,47 @@ const charlottenburg = {
   herzen: [[0, 0, -10], [-19, 0, 10], [8, 0, 12.5]],
   start: [[-18, 0, -18, -2.4], [18.5, 0, 18, 0.75], [18.5, 0, -12, 1.9], [-19, 0, 17.5, -0.75], [0, 0, 16.5, 0], [0, 0, -16, 3.14]]
 };
-export const KARTEN = { charlottenburg, park };
+
+// ---- München: im Norden das Neue Rathaus, in der Mitte die Mariensäule, im Süden der Biergarten ----
+const dingeM = [
+  ['mariensaeule', 0, -5], ['fischbrunnen', 10.5, -14], ['ubahn', -11.5, -14, 'Marienplatz'], ['maibaum', 0, 10.5],
+  ['stand', -14, -4.5, 0], ['stand', 14, -5.5, 1], ['stand', -18.5, -10.5, 2], ['stand', 18.8, -10.5, 3], ['loewe', -7, 0.5, 0], ['loewe', 7, 0.5, 1],
+  ['schank', -19.5, 12.5], ['faesser', -14.5, 18.6], ['faesser', 19.4, 12.4], ['faesser', 5.4, 18.6],
+  ['biertisch', -6.5, 9], ['biertisch', 6.5, 9], ['biertisch', -7.5, 14.5], ['biertisch', 7.5, 14.5], ['biertisch', -13.5, 11.8], ['biertisch', 13.5, 11.8],
+  ['kastanie', -10.5, 17.2, 0], ['kastanie', 10.5, 17.2, 0], ['kastanie', -16, 7.6, 0], ['kastanie', 16, 7.6, 0],
+  ['laterne', -7.5, -10], ['laterne', 6.5, -10], ['laterne', -10.6, 2.5], ['laterne', 10.6, 2.5], ['bank', -3.6, -11.6], ['bank', 3.4, -11.6], ['bank', 0, 3]
+];
+const muenchen = {
+  id: 'muenchen', name: 'München', g: 22, dinge: dingeM,
+  boxen: [
+    ...[-1, 1].flatMap(s => [[s * 5.4, 0, 5.8, 5, 1.15, 0.9, 'hecke'], [s * 13, 0, 5.4, 5, 1.15, 0.9, 'hecke'], [s * 5.2, 0, -5, 1.1, 1.1, 3, 'topf'], [s * 18.6, 0, -1.2, 1.2, 1.2, 1.2, 'kiste'], [s * 16.3, 0, -17.4, 1.2, 1.2, 1.2, 'kiste']]),
+    [18.6, 1.2, -1.2, 1.2, 1.2, 1.2, 'kiste'], [-17.4, 0, -1.2, 1.2, 1.2, 1.2, 'kiste'], [-3.4, 0, -17.6, 3, 1.1, 1.1, 'topf'], [4.2, 0, -17.6, 3, 1.1, 1.1, 'topf'], [15.4, 0, 18.4, 2.4, 1.2, 1.2, 'kiste'],
+    ...dingeM.flatMap(([a, x, z]) => DING[a](x, z)), ...rand(22, 14)
+  ],
+  herzen: [[0, 0, 7], [-19.5, 0, -6.5], [19.5, 0, 4]],
+  start: [[-19, 0, -18.5, -2.4], [19.5, 0, 18.8, 0.75], [19.5, 0, -18.5, 2.4], [-19, 0, 18.8, -0.75], [0, 0, 17.5, 0], [0, 0, -19.5, 3.14]]
+};
+
+// ---- Berlin: im Norden der Tiergarten, davor das Brandenburger Tor, im Süden Unter den Linden ----
+const dingeB = [
+  ['tor', 0, -11], ['bus', 12.5, 13.6, 1], ['auto', -12.5, 13.4, 3], ['auto', 9, 10.2, 1], ['auto', -7.5, 10.2, 0],
+  ['mauer', -11, -2.6, 0], ['mauer', 11, -1.6, 1], ['mauer', -4.4, 1.6, 2], ['mauer', 5, 2.4, 3], ['mauerquer', -16.6, 2.4, 4], ['mauerquer', 16.4, 4, 5], ['mauer', 0, -4.6, 6],
+  ['baer', -6.4, -5.6, 0], ['baer', 6.4, -5.4, 1], ['bude', 19.2, -3.5], ['ubahn', -19, -5.5, 'Brandenburger Tor'], ['saeule', -10.8, 5.4], ['saeule', 10.4, 5.8],
+  ['ampel', -2.9, 7.9, 0], ['ampel', 2.9, 7.9, 0], ['ampel', -2.9, 15.9, 1], ['ampel', 2.9, 15.9, 1],
+  ['linde', -6.5, 17.4], ['linde', 6.5, 17.4], ['linde', -14, 17.4], ['linde', 14, 17.4],
+  ['laterne', -8.2, -2.6], ['laterne', 8.2, -1.6], ['laterne', -5.4, 7.6], ['laterne', 5.6, 7.6], ['laterne', -4, -17.5], ['laterne', 4, -17.5], ['bank', -10, 7.4], ['bank', 1.2, 5.6], ['bank', -8.5, -15.6], ['bank', 8.5, -15.6]
+];
+const berlin = {
+  id: 'berlin', name: 'Berlin', g: 22, dinge: dingeB,
+  boxen: [
+    ...[-1, 1].flatMap(s => [[s * 9.5, 0, -18.6, 5, 1.15, 1, 'hecke'], [s * 15, 0, -16.4, 1, 1.15, 3, 'hecke'], [s * 18.2, 0, -10.6, 1.2, 1.2, 1.2, 'kiste'], [s * 10.5, 0, 19.2, 3, 1.1, 1.1, 'topf']]),
+    [-18.2, 1.2, -10.6, 1.2, 1.2, 1.2, 'kiste'], [19.4, 0, -10.6, 1.2, 1.2, 1.2, 'kiste'], [0, 0, 18.8, 3, 1.1, 1.1, 'topf'], [-19.4, 0, 5.6, 1.2, 1.2, 1.2, 'kiste'], [12.4, 0, 2.6, 1.2, 1.2, 1.2, 'kiste'], [-11, 0, 1.6, 1.2, 1.2, 1.2, 'kiste'],
+    ...dingeB.flatMap(([a, x, z]) => DING[a](x, z)), ...rand(22, 14)
+  ],
+  herzen: [[0, 0, -11], [-19.5, 0, 10.5], [19.5, 0, 8]],
+  start: [[-19, 0, -19, -2.4], [19.5, 0, 19, 0.75], [19, 0, -19, 2.4], [-19.5, 0, 19, -0.75], [0, 0, 16.6, 0], [0, 0, -19.5, 3.14]]
+};
+export const KARTEN = { charlottenburg, muenchen, berlin, park };
 for (const k of Object.values(KARTEN)) { k.boxen = k.boxen.map(kasten); k.netze = {}; }
 
 const trifft = (b, x, y, z, r, h) => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + h > b.y0 + 0.001 && y < b.y1 - 0.001;

@@ -9,6 +9,7 @@ export const BUEHNEN = {
   funkturm: { name: 'Funkturm', fest: [-330, 330, 0, 150], weich: [[-110, 110, -185]], start: [-200, 200, -70, 70] },
   tor: { name: 'Brandenburger Tor', fest: [-440, 440, 0, 160], weich: [[-370, -200, -150], [200, 370, -150], [-95, 95, -290]], start: [-240, 240, -90, 90] },
   spree: { name: 'Spree-Schiff', fest: [-300, 300, 0, 110], weich: [[-560, -420, -50], [420, 560, -50], [-80, 80, -180]], start: [-190, 190, -70, 70] },
+  muenchen: { name: 'München', fest: [-400, 400, 0, 160], weich: [[-330, -180, -160], [180, 330, -160]], start: [-230, 230, -100, 100] },
   uebung: { name: 'Übung', fest: [-440, 440, 0, 170], weich: [[-100, 100, -170]], start: [-160, 160, 40, 280] }
 };
 /* tempo, sprung = Beweglichkeit; wucht = Schaden; halt = Standfestigkeit; luft = Steuerung in der Luft; dash = Tempo beim Sausen */

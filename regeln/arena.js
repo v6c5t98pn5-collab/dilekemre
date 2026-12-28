@@ -81,7 +81,12 @@ export function lenke(s, i, dt, g, mass, getroffen) {
   const dreh = Math.atan2(Math.sin(soll - k.yaw), Math.cos(soll - k.yaw));
   k.yaw += Math.max(-5 * dt, Math.min(5 * dt, dreh));
   if (k.sprung && k.boden && da) { k.vy = 7; k.boden = false; k.sprung = false; }
+  // Hängt er an einer Ecke, geht er kurz zur Seite und springt
+  if (k.los > 0) { k.los -= dt; vx = Math.cos(k.weg); vz = Math.sin(k.weg); }
+  const x0 = k.x, z0 = k.z;
   bewege(k, vx * 4.2 * dt, vz * 4.2 * dt, dt, K);
+  k.fest = (!da || Math.hypot(vx, vz) > 0.3) && Math.hypot(k.x - x0, k.z - z0) < 1.2 * dt ? (k.fest || 0) + dt : 0;
+  if (k.fest > 0.5) { k.fest = 0; k.los = 0.45; k.weg = Math.random() * 6.3; k.neu = 0; if (k.boden) { k.vy = 7; k.boden = false; } }
   m.p = [k.x, k.y, k.z, k.yaw, pitch];
   if (da && k.seit > 0.55 && Math.abs(dreh) < 0.25 && m.schuss <= 0) {
     const w = s.waffen[i][m.w], quote = Math.max(0.12, 0.5 - ab * 0.017);
@@ -112,7 +117,7 @@ function schaden(s, von, an, menge, kopf) {
 }
 
 export default {
-  id: 'arena', min: 2, max: 2, takt: 50, karten: ['charlottenburg', 'park'],
+  id: 'arena', min: 2, max: 2, takt: 50, karten: ['charlottenburg', 'muenchen', 'berlin', 'park'],
   neu(n, rnd, namen, figs = ['dilek', 'emre'], karte = 'charlottenburg') {
     const K = KARTEN[karte];
     return { karte, waffen: figs.map(f => ARSENAL[f] || ARSENAL.emre), zeit: DAUER, sp: [0, 1].map(i => spielfigur(K.start[i])), ev: [], herz: K.herzen.map(() => 0), aus: null };

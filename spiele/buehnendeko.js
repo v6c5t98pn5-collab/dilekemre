@@ -1,4 +1,5 @@
 /* Ausstattung für Funkturm, Brandenburger Tor, Spree und Übung: mittlere Ebene, Aufbauten hinter den Kämpfern, Plattformen, Vordergrund */
+import * as Muc from './buehne-muenchen.js';
 import { KONTUR, bombe, handschuh } from './brawlfigur.js';
 const S = Math.sin, C = Math.cos;
 const zufall = a => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
@@ -13,6 +14,7 @@ const baum = (x, a, b, r, z, F) => { R(x, '#4a3020', a - 7, b, 14, r * 1.7); for
 
 /* Mittlere Ebene: 2400 × 520 */
 export const MITTE = {
+  muenchen: Muc.mitte,
   funkturm(x, w, h) { // nahe Hochhäuser mit Leuchtschrift und Dachgärten
     const z = zufall(41), m = w / 2, neon = [['KINO', '#ff5fa8'], ['HOTEL', '#7fe8ff'], ['TANZ', '#ffd33d'], ['BERLIN', '#a6f27a'], ['PIZZA', '#ff8a4a'], ['MUSIK', '#c79bff']]; let n = 0;
     for (let i = 0; i < 15; i++) { const a = i * 168 - 40, b = 150, H = 170 + z() * 190, d = Math.abs(a + 75 - m); if (d < 330) continue; x.fillStyle = verlauf(x, h - H, h, '#4b3a8c', '#241a50'); x.fillRect(a, h - H, b, H); R(x, '#6a57b4', a, h - H, 8, H); R(x, '#8b78dc', a - 5, h - H - 7, b + 10, 9); for (let r = 0; r < (H - 40) / 34; r++) for (let c = 0; c < 5; c++) { const an = z() < 0.62; R(x, an ? ['#ffe08a', '#ffc46a', '#8fe9ff'][Math.floor(z() * 3)] : '#1a1240', a + 17 + c * 26, h - H + 22 + r * 34, 17, 21); if (an && z() < 0.3) { K(x, '#2a1d55', a + 25 + c * 26, h - H + 33 + r * 34, 4); R(x, '#2a1d55', a + 21 + c * 26, h - H + 36 + r * 34, 9, 7); } }
@@ -32,10 +34,11 @@ export const MITTE = {
     for (const [o, f] of [[-900, '#3d9bff'], [-560, '#ffd33d'], [610, '#ff7fc0'], [930, '#4fd06e']]) { const a = m + o; V(x, f, [a - 74, h - 128, a + 80, h - 128, a + 52, h - 88, a - 52, h - 88], 4); R(x, '#ffffff', a - 70, h - 126, 144, 7); R(x, '#5c391f', a - 2, h - 262, 5, 136); V(x, '#ffffff', [a + 6, h - 256, a + 62, h - 142, a + 6, h - 142], 3); V(x, f, [a - 6, h - 240, a - 44, h - 142, a - 6, h - 142], 3); }
   }
 };
-export const NACH = { funkturm: { y: 40, farbe: ['#241a50', '#160f38'] }, tor: { y: -110, farbe: ['#4a3a48', '#2a2438'], leute: 0 }, spree: { y: -135, farbe: null, leute: -12 } };
+export const NACH = { muenchen: Muc.NACH, funkturm: { y: 40, farbe: ['#241a50', '#160f38'] }, tor: { y: -110, farbe: ['#4a3a48', '#2a2438'], leute: 0 }, spree: { y: -135, farbe: null, leute: -12 } };
 
 /* Hinter den Kämpfern auf der Bühne; h = halbe Breite */
 export const AUFBAU = {
+  muenchen: Muc.aufbau,
   funkturm(x, t, h) { // Boxen, Scheinwerfer, leuchtendes Herz, tanzende Pegel
     for (const v of [-1, 1]) { const a = v * (h - 40), w = S(t * 0.9 + v) * 0.35; x.save(); x.translate(a, -150); x.rotate(w - v * 0.35); const g = x.createLinearGradient(0, 0, 0, -520); g.addColorStop(0, v < 0 ? '#ff7fc099' : '#7fe8ff99'); g.addColorStop(1, '#ffffff00'); x.fillStyle = g; x.beginPath(); x.moveTo(-9, 0); x.lineTo(-90, -520); x.lineTo(90, -520); x.lineTo(9, 0); x.fill(); V(x, '#2c2358', [-14, 14, -17, -10, 17, -10, 14, 14], 3.4); R(x, '#ffffff', -12, -12, 24, 4); x.restore(); L(x, KONTUR, 11, a, 0, a, -142); L(x, '#5b4fa6', 5, a, 0, a, -142);
       const p = Math.abs(S(t * 7.5)), b = v * (h - 100); for (const [y, s] of [[0, 1], [-62, 0.86]]) { V(x, '#241a4a', [b - 34 * s, y, b - 34 * s, y - 62 * s, b + 34 * s, y - 62 * s, b + 34 * s, y], 3.6); R(x, '#4b3f8c', b - 31 * s, y - 60 * s, 62 * s, 5); K(x, '#0e0828', b, y - 28 * s, 22 * s); K(x, '#7466c4', b, y - 28 * s, (15 + p * 3.5) * s); K(x, '#0e0828', b, y - 28 * s, 7 * s); } }
@@ -66,6 +69,7 @@ export const AUFBAU = {
 };
 /* Plattformen, Ursprung linke Oberkante */
 export const BRETT = {
+  muenchen: Muc.brett,
   funkturm(x, b) { V(x, '#3d3470', [14, 14, b - 14, 14, b - 40, 36, 40, 36], 4.4); for (let i = 0; i < b / 30 - 1; i++) L(x, '#7466c4', 3, 34 + i * 26, 34, 46 + i * 26, 17); V(x, '#5b4fa6', [0, 0, b, 0, b - 6, 16, 6, 16], 5); R(x, '#d8cfff', 3, 1.500, b - 6, 4.500); for (let i = 0; i < b / 22 - 1; i++) K(x, i % 2 ? '#7fe8ff' : '#ff7fc0', 16 + i * 21, 11, 3.4); },
   tor(x, b) { V(x, '#a8894e', [18, 14, b - 18, 14, b - 40, 30, b / 2 + 14, 30, b / 2, 44, b / 2 - 14, 30, 40, 30], 4.4); V(x, '#f0dcae', [0, 0, b, 0, b - 6, 16, 6, 16], 5); R(x, '#fffaea', 3, 1.500, b - 6, 5); for (let i = 0; i < b / 18 - 1; i++) R(x, '#c2a56c', 10 + i * 18, 8, 9, 6); K(x, '#4fc8a8', b / 2, 25, 9, 3.4); K(x, '#d6fff0', b / 2 - 2, 23, 3.4); for (const a of [26, b - 26]) V(x, '#ffcf33', [a - 7, 17, a + 7, 17, a, 31], 3); },
   spree(x, b) { V(x, '#8a5a34', [0, 0, b, 0, b - 5, 17, 5, 17], 5); for (let i = 0; i < b / 24; i++) { R(x, i % 2 ? '#c98d56' : '#dba36a', 3 + i * 24, 1.500, 21, 9); K(x, '#5c391f', 7 + i * 24, 6, 1.6); } R(x, '#ffffff', 5, 12, b - 10, 3.500); for (const a of [14, b - 14]) { x.strokeStyle = KONTUR; x.lineWidth = 9; x.beginPath(); x.arc(a, 27, 9, 0, 7); x.stroke(); x.strokeStyle = '#ff5a5f'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#ffffff'; for (const w of [0, 2.1, 4.2]) { x.beginPath(); x.arc(a, 27, 9, w, w + 0.7); x.stroke(); } } },
@@ -80,5 +84,5 @@ export const ZIER = {
 };
 /* Kleinigkeiten ganz vorn: Lichtpunkte, Funken, Blasen */
 export function vorn(id, x, W, h, zeit) {
-  const [f, n] = { funkturm: [['#ff9cd8', '#8ff0ff', '#ffe08a'], 22], tor: [['#ffb84a', '#ff7a2e', '#ffe9a0'], 24], spree: [['#ffffff', '#c9f6ff'], 12], uebung: [['#ffffff', '#fff0b8'], 9] }[id]; for (let i = 0; i < n; i++) { const a = ((i * 173 + S(zeit * 0.6 + i) * 40 + zeit * 9) % (W + 40)) - 20, b = h + 10 - ((i * 97 + zeit * (18 + i % 5 * 9)) % (h + 20)); x.globalAlpha = 0.35 + 0.35 * S(zeit * 3 + i * 2); x.fillStyle = f[i % f.length]; x.beginPath(); x.arc(a, b, 1.6 + i % 3 * 1.2, 0, 7); x.fill(); } x.globalAlpha = 1;
+  const [f, n] = { muenchen: [['#ffffff', '#fff0b0', '#ffd6e6'], 14], funkturm: [['#ff9cd8', '#8ff0ff', '#ffe08a'], 22], tor: [['#ffb84a', '#ff7a2e', '#ffe9a0'], 24], spree: [['#ffffff', '#c9f6ff'], 12], uebung: [['#ffffff', '#fff0b8'], 9] }[id]; for (let i = 0; i < n; i++) { const a = ((i * 173 + S(zeit * 0.6 + i) * 40 + zeit * 9) % (W + 40)) - 20, b = h + 10 - ((i * 97 + zeit * (18 + i % 5 * 9)) % (h + 20)); x.globalAlpha = 0.35 + 0.35 * S(zeit * 3 + i * 2); x.fillStyle = f[i % f.length]; x.beginPath(); x.arc(a, b, 1.6 + i % 3 * 1.2, 0, 7); x.fill(); } x.globalAlpha = 1;
 }
