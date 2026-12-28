@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import g, { ANGRIFF, BUEHNEN, KAEMPFER, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
+import g, { ANGRIFF, BUEHNEN, FINISHER, KAEMPFER, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
+import kinotoene from '../spiele/kinotoene.js';
 
 const figs = Object.keys(KAEMPFER);
 const start = (fig, karte = 'schloss') => { const s = g.neu(2, Math.random, [], [fig, 'dilek'], karte); s.warte = 0; for (const f of s.sp) f.schutz = 0; s.nachschub = 1e9; return s; };
@@ -25,6 +26,22 @@ test('Bombe explodiert und trifft', () => {
 });
 test('tödliche Spezialattacke löst den Finisher aus, danach fehlt ein Leben', () => {
   const s = start('emre'); Object.assign(s.sp[0], { x: 0, r: 1 }); Object.assign(s.sp[1], { x: 30, dmg: 390 }); druecke(s, 0, T.stark, 60); expect(s.kino?.von).toBe(0); for (let i = 0; i < 340; i++) g.schritt(s, []); expect(s.kino).toBe(null); expect(s.sp[1].leben).toBe(2);
+});
+test('jede Spezialattacke löst ihren eigenen Finisher aus, auch in der Ansicht für später Dazugekommene', () => {
+  const richtung = { ns: 0, ss: T.rechts, ds: T.runter };
+  for (const f of figs) {
+    expect(Object.values(FINISHER[f]).sort()).toEqual([0, 1, 2]);
+    for (const [art, k] of Object.entries(richtung)) {
+      let s; for (let x = 20; x <= 200 && !s?.kino; x += 15) { s = start(f); Object.assign(s.sp[0], { x: 0, r: 1 }); Object.assign(s.sp[1], { x, dmg: 390 }); g.zug(s, 0, { tu: 'k', k: T.stark | k }); for (let j = 0; j < 90 && !s.kino; j++) g.schritt(s, []); }
+      expect([f, art, s.kino?.art, s.kino?.nr]).toEqual([f, art, art, FINISHER[f][art]]); expect(g.sicht(s).kino.nr).toBe(FINISHER[f][art]); expect(s.ev.find(e => e.e === 'kino').nr).toBe(FINISHER[f][art]);
+    }
+  }
+});
+test('zu jedem neuen Finisher gibt es einen Ton, der in die 5,5 Sekunden passt', () => {
+  const namen = figs.flatMap(f => [`kino_${f}_1`, `kino_${f}_2`]).sort(); let ende = 0, n = 0;
+  const merk = (t, d, ...z) => { n++; expect([t, d, ...z].every(Number.isFinite)).toBe(true); expect(t).toBeGreaterThanOrEqual(0); ende = Math.max(ende, t + d); };
+  const toene = kinotoene({ pieps: (f, t, d, art = 'sine', l = 0.12, bis = f) => { merk(t, d, f, l, bis); expect(Math.min(f, bis)).toBeGreaterThan(0); expect(['sine', 'triangle', 'square', 'sawtooth']).toContain(art); }, rausch: (d, f, l, t = 0) => merk(t, d, f, l), schlag: (t, l = 0.3) => merk(t, 0.1, l), knall: t => merk(t, 0.3), akkord: (t, noten, d = 0.55) => merk(t, d, ...noten) });
+  expect(Object.keys(toene).sort()).toEqual(namen); for (const name of namen) { ende = n = 0; toene[name](); expect(n).toBeGreaterThan(20); expect(ende).toBeLessThan(6); }
 });
 test('alle Bühnen: Computer spielen zu Ende', () => {
   for (const k of Object.keys(BUEHNEN).filter(k => k !== 'uebung')) { const s = g.neu(4, Math.random, [], ['emre', 'leon', 'aylin', 'kaan'], k); let n = 0; while (!s.aus && n++ < 40000) { g.schritt(s, [0, 1, 2, 3]); s.ev = []; } expect(s.aus?.sieger.length).toBeGreaterThan(0); }

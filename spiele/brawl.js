@@ -84,7 +84,7 @@ function spiel(feld, api, pl, ein, karte) {
     if (e.e === 'bumm') { ring(e.x, e.y, 150, '#ffb52e', 0.05); ring(e.x, e.y, 90, '#fff'); teil(e.x, e.y, 34, ['#fff', '#ffb52e', '#ff4a2e', '#4a4456'], 15, { g: 13 }); beben = 22; blitz = 0.5; api.ton('explosion'); }
     if (e.e === 'nimm') { api.ton('herz'); if (e.i === ich) name = { t: e.w === 3 ? 'Bombe' : WAFFEN[figs[e.i]][e.w - 1][1], ab: performance.now() }; }
     if (e.e === 'ko') { jubel = performance.now() + 2600; const a = Math.max(-960, Math.min(960, e.x)), b = Math.max(-780, Math.min(540, e.y)); for (let i = 0; i < 4; i++) ring(a, b, 160 + i * 130, i % 2 ? '#fff' : fig(e.i).glut, 0.03); teil(a, b, 60, ['#fff', fig(e.i).glut, fig(e.i).glut2], 22, { g: 11 }); teil(a, b, 24, fig(e.i).farben.flat(), 13, { feder: 1, g: 14 }); beben = 34; blitz = 0.8; api.ton('explosion'); zeige(e.von >= 0 ? `${pl[e.von].name} schlägt ${pl[e.i].name} raus!` : `${pl[e.i].name} ist rausgefallen!`, FARBEN[Math.max(0, e.von)]); }
-    if (e.e === 'kino') { kinoAb = performance.now(); api.ton('kino_' + figs[e.von]); Ton.musikLeise?.(true); }
+    if (e.e === 'kino') { kinoAb = performance.now(); api.ton('kino_' + figs[e.von] + (e.nr ? '_' + e.nr : '')); Ton.musikLeise?.(true); }
   }
   function mische(t) {
     const z = t - 40; while (puffer.length > 2 && puffer[1].t < z) puffer.shift(); const a = puffer[0], b = puffer[1] || a, k = b.t > a.t ? Math.max(0, Math.min(1.4, (z - a.t) / (b.t - a.t))) : 1;
@@ -142,7 +142,7 @@ function spiel(feld, api, pl, ein, karte) {
   function mal(t) {
     rf = requestAnimationFrame(mal); const dt = Math.min(0.05, (t - vor) / 1000 || 0), zeit = t / 1000; vor = t; if (!v || !W) return; if (ich >= 0) gamepad(ein);
     const k60 = dt * 60, sp = mische(t); x.setTransform(guete, 0, 0, guete, 0, 0); x.lineJoin = x.lineCap = 'round';
-    if (v.kino && kinoAb) { kinoBild(x, W, Hh, Math.min(0.999, (t - kinoAb) / (KINO / 60 * 1000)), figs[v.kino.von], figs[v.kino.an], zeit); box.classList.add('kino'); return; } box.classList.remove('kino');
+    if (v.kino && kinoAb) { kinoBild(x, W, Hh, Math.min(0.999, (t - kinoAb) / (KINO / 60 * 1000)), figs[v.kino.von], figs[v.kino.an], zeit, v.kino.nr); box.classList.add('kino'); return; } box.classList.remove('kino');
     // Kamera: alle Kämpfer im Bild
     const da = sp.filter(q => !(q[9] & 128)), xs = da.map(q => q[0]), ys = da.map(q => q[1] - 45), F = BUEHNEN[karte].fest; if (!da.length) { xs.push(0); ys.push(-60); }
     const x0 = Math.max(-1000, Math.min(...xs, F[0] * 0.55) - 190), x1 = Math.min(1000, Math.max(...xs, F[1] * 0.55) + 190), y0 = Math.max(-820, Math.min(...ys, -140) - 210), y1 = Math.min(480, Math.max(...ys, 40) + 130), z = Math.min(W / Math.max(x1 - x0, W < Hh ? 560 : 780), Hh / Math.max(y1 - y0, 430)), w = 1 - Math.exp(-dt * 5); cam.x += ((x0 + x1) / 2 - cam.x) * w; cam.y += ((y0 + y1) / 2 - cam.y) * w; cam.s += (z - cam.s) * w;

@@ -84,6 +84,11 @@ export function angriff(fig, n, w = 0) {
     return q;
   })();
 }
+/* Welche Spezialattacke welchen der drei Finisher auslöst; die Bilder dazu stehen in spiele/brawlkino*.js */
+export const FINISHER = {
+  dilek: { ns: 0, ss: 1, ds: 2 }, emre: { ns: 0, ss: 1, ds: 2 }, mira: { ns: 0, ss: 1, ds: 2 },
+  leon: { ds: 0, ns: 1, ss: 2 }, aylin: { ss: 0, ns: 1, ds: 2 }, kaan: { ds: 0, ns: 1, ss: 2 }
+};
 const spezial = n => n === 'ns' || n === 'ss' || n === 'ds';
 
 const neuer = (fig, x) => ({ fig, x, y: 0, vx: 0, vy: 0, r: x < 0 ? 1 : -1, k: 0, neu: 0, puf: {}, boden: true, spr: 2, rec: 1, a: null, af: 0, lade: 0, traf: [], stun: 0, stopp: 0, aus: 0, ausZu: 0, ausR: 0, luftAus: 1, dash: 0, wand: 0, wandN: 3, dmg: 0, leben: LEBEN, tot: 0, schutz: 60, waffe: 0, durch: 0, letzt: null, kos: 0, bot: { w: 0, plan: 0 } });
@@ -99,8 +104,8 @@ function ko(s, i) {
 }
 function kino(s, von, an, art) {
   if (s.kino) return;
-  s.kino = { von, an, art, t: KINO }; s.wurf = [];
-  s.ev.push({ e: 'kino', von, an, art, letzter: s.sp[an].leben === 1 });
+  const nr = FINISHER[s.sp[von].fig][art] ?? 0; s.kino = { von, an, art, nr, t: KINO }; s.wurf = [];
+  s.ev.push({ e: 'kino', von, an, art, nr, letzter: s.sp[an].leben === 1 });
 }
 /* Fliegt die Figur mit diesem Stoß sicher aus dem Bild? */
 function toedlich(f, vx, vy, stun, K) {
