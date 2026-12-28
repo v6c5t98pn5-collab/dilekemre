@@ -2,6 +2,7 @@
 import { test, expect } from 'bun:test';
 import { SPIELE } from '../regeln/alle.js';
 import { felder, gueltig, zufall } from '../regeln/schiffe.js';
+import { KARTEN, bewege, weg } from '../regeln/karten.js';
 import { Raum } from '../regeln/raum.js';
 
 for (const g of Object.values(SPIELE)) if (!g.takt && g.id !== 'flug') for (let n = g.min; n <= g.max; n++)
@@ -22,13 +23,30 @@ for (const g of Object.values(SPIELE)) if (!g.takt && g.id !== 'flug') for (let 
     }
   }, 60000);
 
-test('arena: zwei Computer', () => {
-  const g = SPIELE.arena, s = g.neu();
+for (const karte of SPIELE.arena.karten) test(`arena: zwei Computer (${karte})`, () => {
+  const g = SPIELE.arena, s = g.neu(2, Math.random, [], ['dilek', 'emre'], karte);
   let bewegt = 0;
   while (!g.ende(s)) { const v = s.sp[0].p; g.tick(s, 0.05, [0, 1]); bewegt += Math.hypot(s.sp[0].p[0] - v[0], s.sp[0].p[2] - v[2]) > 0.05; s.ev = []; }
-  console.log('Arena', s.sp.map(m => m.k), 'Restzeit', Math.round(s.zeit), 'Schritte bewegt', bewegt);
+  console.log(karte, s.sp.map(m => m.k), 'Restzeit', Math.round(s.zeit), 'Schritte bewegt', bewegt);
   expect(s.sp[0].k + s.sp[1].k).toBeGreaterThan(3);
+}, 60000);
+test('karten: Startplätze und Herzen sind frei und erreichbar', () => {
+  for (const K of Object.values(KARTEN)) for (const o of [...K.start, ...K.herzen.filter(h => !h[1])]) {
+    const p = bewege({ x: o[0], y: o[1], z: o[2], vy: 0, boden: true }, 0.05, 0.05, 0.05, K);
+    expect([K.id, ...o, Math.abs(p.x - o[0]) > 0.04 && Math.abs(p.z - o[2]) > 0.04 && p.y === o[1]]).toEqual([K.id, ...o, true]);
+    expect(weg(o, K.start[o === K.start[0] ? 1 : 0], K)).not.toBeNull();
+  }
 });
+for (let n = 1; n <= 4; n++) test(`boss: ${n} Computer gegen Josef`, () => {
+  const g = SPIELE.boss, art = {}, aus = [];
+  for (let k = 0; k < 4; k++) {
+    const s = g.neu(n, Math.random, [], ['dilek', 'emre', 'mira', 'kaan']), alle = s.sp.map((_, i) => i);
+    while (!g.ende(s)) { g.tick(s, 0.05, alle); JSON.stringify(g.sicht(s)); for (const e of s.ev) { if (e.e === 'josef') art[e.art] = (art[e.art] || 0) + 1; } s.ev = []; expect(Number.isFinite(s.boss.p[0])).toBe(true); }
+    aus.push(`${s.aus.sieger.length ? 'Sieg' : 'verloren'} ${Math.round(360 - s.zeit)}s ${s.boss.hp} [${s.sp.map(m => m.rest)}]`);
+  }
+  console.log(n, art, aus.join(' | '));
+  expect(art.wurf).toBeGreaterThan(5);
+}, 120000);
 test('schiffe: Aufstellung', () => { for (let i = 0; i < 200; i++) { const f = zufall(); expect(gueltig(f)).toBe(true); expect(new Set(f.flatMap(felder)).size).toBe(17); } });
 test('uno: fremde Handkarten bleiben geheim', () => {
   const g = SPIELE.uno, s = g.neu(2, Math.random);

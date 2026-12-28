@@ -12,9 +12,9 @@ function neuerCode() {
   do c = Array.from({ length: 4 }, () => ZEICHEN[Math.floor(Math.random() * ZEICHEN.length)]).join(''); while (raeume.has(c));
   return c;
 }
-function oeffnen(spiel, offen) {
+function oeffnen(spiel, offen, karte) {
   if (raeume.size >= 400) throw new Regel('Gerade ist zu viel los. Versuch es gleich noch einmal.');
-  const r = new Raum({ code: neuerCode(), spiel, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden });
+  const r = new Raum({ code: neuerCode(), spiel, karte, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden });
   raeume.set(r.code, r);
   return r;
 }
@@ -56,7 +56,7 @@ function bearbeiten(ws, m) {
   if (m.t === 'neu' || m.t === 'schnell') {
     if (!Object.hasOwn(SPIELE, m.spiel)) return;
     const r = m.t === 'schnell' && [...raeume.values()].find(x => x.offen && x.spiel === m.spiel && x.platzFrei() && x !== d.raum);
-    return betreten(ws, r || oeffnen(m.spiel, m.t === 'schnell'));
+    return betreten(ws, r || oeffnen(m.spiel, m.t === 'schnell', m.karte));
   }
   if (m.t === 'rein') {
     const r = raeume.get(sauber(m.code, 4).toUpperCase());

@@ -181,3 +181,4 @@ dialog::backdrop{background:#0b2a40a0}
 #raum:has(.leiste:not([hidden])) .kopfzeile h2{visibility:hidden}#meer{width:min(60cqw,calc(100cqh - 124px))}
 .wahl svg{width:44px}.wahl button{padding:6px}.brettspiel{gap:8px;padding:4px 10px 8px}
 }
+.anzahl.karten button{width:auto;padding:0 16px}

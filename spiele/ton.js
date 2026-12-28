@@ -24,6 +24,7 @@ const T = {
   sieg: () => [523, 659, 784, 1047].forEach((f, i) => pieps(f, i * 0.12, 0.25, 'triangle', 0.18)), verloren: () => [392, 330, 262].forEach((f, i) => pieps(f, i * 0.16, 0.25, 'triangle', 0.14)),
   flatter: () => pieps(420, 0, 0.09, 'sine', 0.1, 700), tor: () => pieps(900, 0, 0.1, 'sine', 0.1, 1300),
   w0: () => { pieps(900, 0, 0.08, 'square', 0.05, 200); rausch(0.06, 3000, 0.12); }, w1: () => rausch(0.28, 1500, 0.4), w2: () => { rausch(0.35, 2600, 0.35); pieps(300, 0, 0.25, 'sawtooth', 0.1, 50); },
+  tasten: () => { for (let i = 0; i < 5; i++) pieps(900 + Math.random() * 1400, i * 0.025, 0.03, 'square', 0.04); rausch(0.12, 2500, 0.16); }, schwung: () => rausch(0.22, 900, 0.25), warnung: () => { pieps(440, 0, 0.14, 'square', 0.07); pieps(330, 0.16, 0.18, 'square', 0.07); },
   fern: () => rausch(0.1, 900, 0.12), hit: () => pieps(1300, 0, 0.05, 'square', 0.06), aua: () => pieps(180, 0, 0.14, 'sawtooth', 0.12, 90), laden: () => { pieps(300, 0, 0.04, 'square', 0.05); pieps(420, 0.12, 0.04, 'square', 0.05); }, herz: () => { pieps(600, 0, 0.1); pieps(900, 0.08, 0.15); }
 };
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }

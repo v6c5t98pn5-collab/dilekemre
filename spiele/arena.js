@@ -1,9 +1,11 @@
-/* 3D-Arena: Darstellung, Steuerung, eigene Bewegung. Die Regeln stehen in regeln/arena.js. */
+/* Arena und Endboss: Darstellung, Steuerung, eigene Bewegung. Die Regeln stehen in regeln/arena.js und regeln/boss.js. */
 import * as T from '../vendor/three.js';
 import { FIG, kopf } from '../figuren.js';
-import { ARSENAL, AUGE, LEBEN, bewege, strahl, treffer, richtung } from '../regeln/arena.js';
-import { mensch, haende, vogel, waffe, flattern, MUENDUNG } from './modelle.js';
-import { welt, schein } from './welt.js';
+import { ARSENAL, LEBEN } from '../regeln/arena.js';
+import { KARTEN, AUGE, bewege, strahl, treffer, richtung } from '../regeln/karten.js';
+import { MASS, FALL } from '../regeln/boss.js';
+import { mensch, haende, vogel, waffe, flattern, josef, tastatur, MUENDUNG } from './modelle.js';
+import { welt, licht, schein } from './welt.js';
 import { VOEGEL } from '../figuren.js';
 if (!document.getElementById('arenacss')) { const l = document.createElement('link'); l.id = 'arenacss'; l.rel = 'stylesheet'; l.href = 'spiele/arena.css'; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
 
@@ -14,10 +16,10 @@ function schild(name) {
 }
 
 export default function (feld, api) {
-  const ich = api.ich, er = 1 - ich, pl = api.raum().plaetze, handy = matchMedia('(pointer:coarse)').matches;
-  const WAFFEN = ARSENAL[pl[ich].fig], GW = ARSENAL[pl[er].fig];
+  const ich = api.ich, er = 1 - ich, pl = api.raum().plaetze, mitBoss = api.raum().spiel === 'boss', K = KARTEN[api.raum().karte] || KARTEN.park, handy = matchMedia('(pointer:coarse)').matches;
+  const WA = pl.map(q => ARSENAL[q.fig]), WAFFEN = WA[ich];
   feld.innerHTML = `<div class="arena ${handy ? '' : 'maus'}"><canvas></canvas><div class="hud rot"></div><div class="hud kreuz"></div>
-  <div class="hud punkte">${kopf(pl[ich].fig)}<b id="p0">0</b><time></time><b id="p1">0</b>${kopf(pl[er].fig)}</div><div class="hud meldung"></div>
+  ${mitBoss ? `<div class="hud punkte">${kopf(pl[ich].fig)}<b id="p0"></b><time></time></div><div class="hud bossbalken">${kopf('josef')}<div><b>Endboss Josef</b><span><i></i></span></div></div>` : `<div class="hud punkte">${kopf(pl[ich].fig)}<b id="p0">0</b><time></time><b id="p1">0</b>${kopf(pl[er].fig)}</div>`}<div class="hud meldung"></div>
   <div class="hud leben"><div><i></i></div></div><div class="hud muni"></div>
   <div class="waffen">${WAFFEN.map((w, i) => `<button data-w="${i}" aria-pressed="${!i}"><img src="bilder/waffe-${pl[ich].fig}-${i}.webp" alt="">${w.name}</button>`).join('')}</div>
   <div class="stick"><i></i></div><button class="tast feuer" aria-label="Schießen"></button><button class="tast sprung">Sprung</button><button class="tast zoom">Zoom</button><button class="tast lad">Laden</button><div class="hud mitte" hidden></div></div>`;
@@ -27,23 +29,26 @@ export default function (feld, api) {
   catch { feld.innerHTML = '<div class="brettspiel"><p style="padding:20px;text-align:center">Dein Browser kann gerade kein 3D anzeigen. Schließ andere Apps oder probier einen anderen Browser.</p></div>'; return { neu() {}, weg() {} }; }
   let guete = Math.min(devicePixelRatio || 1, handy ? 1.6 : 2), schattenAn = true;
   r.setPixelRatio(guete); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NeutralToneMapping;
-  const sz = new T.Scene(); sz.fog = new T.Fog('#cfeaff', 30, 95);
-  const cam = new T.PerspectiveCamera(75, 1, 0.05, 120); cam.rotation.order = 'YXZ'; sz.add(cam);
-  sz.add(new T.HemisphereLight('#dff1ff', '#87a06a', 1.7));
-  const sonne = new T.DirectionalLight('#fff0cf', 2.9); sonne.position.set(16, 25, 10.4); sonne.castShadow = true; sonne.shadow.mapSize.setScalar(handy ? 1536 : 2048); Object.assign(sonne.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 70 }); sonne.shadow.bias = -0.0008; sonne.shadow.normalBias = 0.04; sz.add(sonne);
-  const park = welt(sz, handy), herzen = park.herzen;
-  const gegner = mensch(pl[er].fig); gegner.g.add(schild(pl[er].name)); sz.add(gegner.g);
+  const sz = new T.Scene(); licht(sz, handy, K, mitBoss);
+  const cam = new T.PerspectiveCamera(75, 1, 0.05, 160); cam.rotation.order = 'YXZ'; sz.add(cam);
+  const park = welt(sz, handy, K, mitBoss), herzen = park.herzen;
+  // Alle anderen Figuren; puffer = die letzten Stände, damit sie flüssig laufen
+  const andere = pl.map((q, i) => { if (i === ich) return null; const m = mensch(q.fig); m.g.add(schild(q.name)); sz.add(m.g); return { ...m, puffer: [], alt: [0, 0], lauf: 0, fallen: 0, blitzBis: 0 }; });
+  const gegner = mitBoss ? null : andere[er];
+  const B = mitBoss ? { ...josef(), puffer: [], alt: [0, 0], lauf: 0, fallen: 0, tut: null, seit: 0, wurf: 0, rot: 0 } : null, fliegt = new Map(), ringe = [];
+  if (B) { B.g.scale.setScalar(MASS); sz.add(B.g); }
+  const ziel = () => (B ? (v.boss.tot ? null : { p: B.g.position, m: MASS }) : gegner.g.visible ? { p: gegner.g.position, m: 1 } : null);
   // Eigene Hände mit Waffe; bei Dilek fliegen die Vögel links und rechts im Bild mit
   const hand = new T.Group(), waffen = WAFFEN.map((_, i) => waffe(pl[ich].fig, i));
   hand.add(haende(pl[ich].fig), ...waffen); hand.scale.setScalar(0.64); cam.add(hand);
   const meineV = pl[ich].fig === 'dilek' ? VOEGEL.map(vogel) : []; meineV.forEach(v => { v.scale.setScalar(0.5); cam.add(v); });
   const strahlen = schein('#ffffff'), glanz = (farbe, g) => { const q = new T.Sprite(new T.SpriteMaterial({ map: strahlen, color: farbe, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); q.scale.setScalar(g); return q; };
-  const blitz = glanz('#fff2a8', 0.42), blitzG = glanz('#fff2a8', 0.7); blitz.visible = blitzG.visible = false; hand.add(blitz); gegner.hand.add(blitzG);
+  const blitz = glanz('#fff2a8', 0.42); blitz.visible = false; hand.add(blitz); andere.forEach(g => { if (g) { g.blitz = glanz('#fff2a8', 0.7); g.blitz.visible = false; g.hand.add(g.blitz); } });
   cam.traverse(o => { o.castShadow = o.receiveShadow = false; });
-  const strich = new T.BoxGeometry(1, 1, 1), krume = new T.IcosahedronGeometry(0.045), stoffe = {}, stoffVon = (f, hell) => (stoffe[f + hell] ||= hell ? new T.MeshBasicMaterial({ color: f, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }) : new T.MeshLambertMaterial({ color: f, emissive: f, emissiveIntensity: 0.25 }));
+  const strich = new T.BoxGeometry(1, 1, 1), krume = new T.BoxGeometry(0.08, 0.08, 0.08), stoffe = {}, stoffVon = (f, hell) => (stoffe[f + hell] ||= hell ? new T.MeshBasicMaterial({ color: f, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }) : new T.MeshLambertMaterial({ color: f, emissive: f, emissiveIntensity: 0.25 }));
 
   const p = { x: 0, y: 0, z: 0, vy: 0, boden: true }; let yaw = 0, pitch = 0, leben = 0, w = 0, bereitAb = 0, ladenBis = 0, zoom = false, schritt = 0, rueck = 0, v = null, tot = false, hp = LEBEN, gesendet = 0, blitzBis = 0, meldBis = 0;
-  let hx = 0.2, zieh = 0, wippe = [0, 0], wAlt = [0, 0], fallen = 0, blitzGBis = 0, bilder = 0, summe = 0; const muni = WAFFEN.map(x => x.magazin), puffer = [], spuren = [], teile = [], tasten = new Set();
+  let hx = 0.2, zieh = 0, wippe = [0, 0], wAlt = [0, 0], bebt = 0, bilder = 0, summe = 0; const muni = WAFFEN.map(x => x.magazin), spuren = [], teile = [], tasten = new Set();
   let feuer = false, warFeuer = false, stick = null, blick = null, mx = 0, mz = 0, rf, vor = 0;
 
   const meld = (t, d = 2200) => { $('.meldung').textContent = t; meldBis = performance.now() + d; };
@@ -59,20 +64,23 @@ export default function (feld, api) {
   }
   function splitter(o, farbe, n, wucht = 4) { for (let i = 0; i < n; i++) { const m = new T.Mesh(krume, stoffVon(farbe, false)); m.position.set(...o); m.scale.setScalar(0.5 + Math.random()); sz.add(m); teile.push({ m, v: [(Math.random() - 0.5) * wucht, Math.random() * wucht, (Math.random() - 0.5) * wucht], t: 0.55 }); } }
 
+  /* Schadenszahl, die am Treffer aufsteigt */
+  function zahlZeigen(e) { const d = document.createElement('div'); d.className = 'hud schaden' + (e.kopf ? ' kopfschuss' : ''); d.textContent = e.menge; d.style.left = 50 + (Math.random() - 0.5) * 14 + '%'; box.append(d); setTimeout(() => d.remove(), 650); }
+
   function schiess(jetzt) {
     const a = WAFFEN[w];
     if (jetzt < bereitAb || ladenBis) return;
     if (!muni[w]) return lade();
     muni[w]--; bereitAb = jetzt + a.takt * 1000; rueck = 1; blitzBis = jetzt + 45; api.ton('w' + w); blitz.material.rotation = Math.random() * 6;
-    const o = [p.x, p.y + AUGE, p.z], ziel = gegner.g.position, geg = [ziel.x, ziel.y, ziel.z];
+    const o = [p.x, p.y + AUGE, p.z], Z = ziel(), geg = Z && Z.p.toArray();
     let ry = yaw, rp = pitch;
-    if (handy && !tot && gegner.g.visible) { // kleine Zielhilfe auf dem Handy
-      const d = [geg[0] - o[0], geg[1] + 1 - o[1], geg[2] - o[2]], ab = Math.hypot(...d), ty = Math.atan2(-d[0], -d[2]), tp = Math.asin(d[1] / ab), dy = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw)), dp = tp - pitch;
-      if (Math.hypot(dy, dp) < 0.09 && strahl(o, d.map(q => q / ab), ab) >= ab - 0.1) { ry += dy * 0.75; rp += dp * 0.75; }
+    if (handy && !tot && Z) { // kleine Zielhilfe auf dem Handy
+      const d = [geg[0] - o[0], geg[1] + Z.m - o[1], geg[2] - o[2]], ab = Math.hypot(...d), ty = Math.atan2(-d[0], -d[2]), tp = Math.asin(d[1] / ab), dy = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw)), dp = tp - pitch;
+      if (Math.hypot(dy, dp) < 0.09 && strahl(o, d.map(q => q / ab), K, ab) >= ab - 0.1) { ry += dy * 0.75; rp += dp * 0.75; }
     }
     let n = 0, kopfT = false; const start = blitz.getWorldPosition(new T.Vector3()).toArray();
     for (let i = 0; i < a.kugeln; i++) {
-      const st = a.streu * (zoom ? 0.4 : 1), ri = richtung(ry + (Math.random() - 0.5) * 2 * st, rp + (Math.random() - 0.5) * 2 * st), wand = strahl(o, ri), h = gegner.g.visible && treffer(o, ri, geg), t = h && h.t < wand;
+      const st = a.streu * (zoom ? 0.4 : 1), ri = richtung(ry + (Math.random() - 0.5) * 2 * st, rp + (Math.random() - 0.5) * 2 * st), wand = strahl(o, ri, K), h = Z && treffer(o, ri, geg, Z.m), t = h && h.t < wand;
       if (t) { n++; kopfT ||= h.kopf; }
       const e = o.map((q, k) => q + ri[k] * (t ? h.t : wand)), v = e.map((q, k) => q - start[k]), l = Math.hypot(...v) || 1; spur(start, v.map(q => q / l), l, a.farbe, w === 2 ? 0.045 : 0.02); splitter(e, t ? a.farbe : '#e9e2c8', t ? 4 : 2);
     }
@@ -118,7 +126,44 @@ export default function (feld, api) {
 
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.updateProjectionMatrix(); }
   const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); r.shadowMap.needsUpdate = true; hud();
-  let gAlt = [0, 0], lauf = 0;
+  /* Leicht verzögert zeichnen, damit alles flüssig läuft: Stand zwischen zwei Meldungen */
+  function mische(g, t, dt) {
+    const f = g.puffer, z = t - 110; while (f.length > 2 && f[1].t < z) f.shift();
+    if (!f.length) return null;
+    const a = f[0], b = f[1] || a, k = b.t > a.t ? Math.max(0, Math.min(1, (z - a.t) / (b.t - a.t))) : 1, q = a.l === b.l ? k : 1, m = i => a.p[i] + (b.p[i] - a.p[i]) * q;
+    const x = m(0), y = m(2); g.g.position.set(x, m(1), y); g.g.rotation.order = 'YXZ'; g.g.rotation.y = a.p[3] + Math.atan2(Math.sin(b.p[3] - a.p[3]), Math.cos(b.p[3] - a.p[3])) * q;
+    const v1 = Math.hypot(x - g.alt[0], y - g.alt[1]); g.alt = [x, y]; return { b, weg: v1 < 1 ? v1 : 0, laeuft: v1 < 1 && v1 / (dt || 1) > 0.4, neigung: m(4) };
+  }
+  function zeichne(g, i, t, s, dt) {
+    const q = mische(g, t, dt); if (!q) return;
+    const { b, neigung } = q; g.lauf += q.weg * 3.2; const sw = q.laeuft ? Math.sin(g.lauf) * 0.75 : 0; g.b[0].rotation.x = sw; g.b[1].rotation.x = -sw; g.k.rotation.x = neigung * 0.7;
+    g.oben.rotation.x = neigung; g.oben.position.y = 1.2 + Math.abs(sw) * 0.02; g.hand.children.forEach((c, k) => { if (k < 3) c.visible = k === b.w; }); g.blitz.visible = t < g.blitzBis; g.blitz.position.set(0, 0.03, MUENDUNG[pl[i].fig][b.w] || -0.4); g.blitz.material.color.set(WA[i][b.w].farbe);
+    g.fallen = b.tot ? Math.min(1, g.fallen + dt * 3.2) : 0; g.g.rotation.x = g.fallen * 1.5; g.g.visible = g.fallen < 1 && (!b.sch || Math.floor(s * 8) % 2 === 0); flattern(g.v, s, [[0.72, 1.55, -0.05], [-0.75, 1.85, 0.1], [-0.62, 1.2, 0.3]]);
+  }
+  function boss(t, s, dt) {
+    const q = mische(B, t, dt); if (!q) return;
+    B.lauf += q.weg * 1.3; B.seit += dt; const sw = q.laeuft ? Math.sin(B.lauf) * 0.6 : 0, zu = (o, w, k) => { o.rotation.x += (w - o.rotation.x) * Math.min(1, dt * k); };
+    B.b[0].rotation.x = sw; B.b[1].rotation.x = -sw; B.g.position.y += Math.abs(sw) * 0.08;
+    // Arme: ausholen, werfen, beide Hände hoch für Regen und Stampfen
+    const tut = v.boss.tut, hoch = tut === 'regen' || tut === 'stampf', wirft = t < B.wurf;
+    zu(B.arme[1], hoch ? 2.9 : tut ? -2.4 + 5.1 : wirft ? 0.9 : -sw * 0.8, wirft ? 26 : 9); zu(B.arme[0], hoch ? 2.9 : tut ? 0.7 : sw * 0.8, 9); B.tast.visible = !wirft;
+    if (tut === 'stampf') B.g.position.y += Math.sin(Math.min(1, B.seit / 0.85) * Math.PI) * 1.6;
+    B.k.rotation.set(tut ? 0.25 : 0, 0, Math.sin(s * 2) * 0.05); B.rot = Math.max(0, B.rot - dt * 6); B.g.traverse(o => { if (o.material?.emissive && o.material !== B.tast.children[0].material) o.material.emissive.setRGB(B.rot * 0.45 + (v.boss.phase === 2 ? 0.08 + Math.sin(s * 9) * 0.06 : 0), 0, 0); });
+    if (v.boss.tot) { B.fallen = Math.min(1, B.fallen + dt * 0.9); B.g.rotation.x = -B.fallen * B.fallen * 1.5; if (Math.random() < 0.4) splitter([B.alt[0] + (Math.random() - 0.5) * 3, 1 + Math.random() * 3, B.alt[1] + (Math.random() - 0.5) * 3], ['#ffd33d', '#ffffff', '#ff3b30'][Math.floor(Math.random() * 3)], 2, 6); }
+    for (const w of fliegt.values()) { w.v[1] -= FALL * dt; ['x', 'y', 'z'].forEach((a, i) => { w.p[i] += w.v[i] * dt; w.m.position[a] += (w.p[i] - w.m.position[a]) * Math.min(1, dt * 18); }); w.m.position.y = Math.max(0.1, w.m.position.y); w.m.rotation.x += dt * 9; w.m.rotation.y += dt * 5; if (w.kreis) w.kreis.scale.setScalar(Math.max(0.3, 1.25 - w.p[1] / 22)); }
+    for (let i = ringe.length; i--;) { const q = ringe[i]; q.t += dt; q.m.scale.set(1 + q.t * 13, 1, 1 + q.t * 13); q.m.material.opacity = Math.max(0, 0.8 - q.t * 1.7); if (q.t > 0.5) { sz.remove(q.m); q.m.material.dispose(); ringe.splice(i, 1); } }
+  }
+  const kreisForm = new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), kreisStoff = new T.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.45, depthWrite: false }), ringForm = T.mergeGeometries([[0, 1, 1], [0, -1, 1], [1, 0, 0], [-1, 0, 0]].map(([x, z, q]) => new T.BoxGeometry(q ? 0.86 : 0.14, 0.25, q ? 0.14 : 0.86).translate(x * 0.43, 0.1, z * 0.43)));
+  function wuerfe(liste) {
+    const da = new Set();
+    for (const [id, x, y, z, a, b, c, regen] of liste) {
+      da.add(id); let w = fliegt.get(id);
+      if (!w) { const m = tastatur(); m.scale.setScalar(1.35); m.position.set(x, y, z); sz.add(m); w = { m }; if (regen) { w.kreis = new T.Mesh(kreisForm, kreisStoff); w.kreis.position.set(x, boden(x, z) + 0.04, z); sz.add(w.kreis); } fliegt.set(id, w); }
+      w.p = [x, y, z]; w.v = [a, b, c];
+    }
+    for (const [id, w] of fliegt) if (!da.has(id)) { fliegt.delete(id); sz.remove(w.m); if (w.kreis) sz.remove(w.kreis); const o = w.m.position.toArray(); splitter(o, '#eef2f7', 7, 5); splitter(o, '#23262f', 4, 4); splitter(o, '#ff3b30', 1, 5); const n = Math.hypot(o[0] - p.x, o[2] - p.z); if (n < 14) api.ton('tasten'); }
+  }
+  const boden = (x, z) => K.boxen.reduce((h, b) => (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 < 4.5 ? Math.max(h, b.y1) : h), 0);
   function bild(t) {
     rf = requestAnimationFrame(bild);
     const dt = Math.min(0.05, (t - vor) / 1000 || 0), s = t / 1000; vor = t;
@@ -129,13 +174,13 @@ export default function (feld, api) {
       if (tasten.has('KeyW') || tasten.has('ArrowUp')) b--; if (tasten.has('KeyS') || tasten.has('ArrowDown')) b++; if (tasten.has('KeyA') || tasten.has('ArrowLeft')) a--; if (tasten.has('KeyD') || tasten.has('ArrowRight')) a++;
       const l = Math.hypot(a, b); if (l > 1) { a /= l; b /= l; }
       const tempo = zoom ? 3 : 5.6, sn = Math.sin(yaw), cs = Math.cos(yaw);
-      bewege(p, (a * cs + b * sn) * tempo * dt, (b * cs - a * sn) * tempo * dt, dt);
+      bewege(p, (a * cs + b * sn) * tempo * dt, (b * cs - a * sn) * tempo * dt, dt, K);
       if (p.boden) schritt += Math.min(1, l) * dt * 10;
       if (ladenBis && t > ladenBis) { muni[w] = WAFFEN[w].magazin; ladenBis = 0; hud(); }
       if (feuer && (WAFFEN[w].auto || !warFeuer || t > bereitAb + 60)) schiess(t); warFeuer = feuer;
       if (t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, w, p: [p.x, p.y, p.z, yaw, pitch].map(q => +q.toFixed(3)) }); }
     }
-    cam.position.set(p.x, p.y + (tot ? 0.4 : AUGE) + Math.sin(schritt * 1.6) * 0.03, p.z); cam.rotation.set(pitch, yaw, tot ? 0.5 : 0);
+    bebt = Math.max(0, bebt - dt * 1.6); cam.position.set(p.x + (Math.random() - 0.5) * bebt * 0.2, p.y + (tot ? 0.4 : AUGE) + Math.sin(schritt * 1.6) * 0.03 + (Math.random() - 0.5) * bebt * 0.25, p.z); cam.rotation.set(pitch, yaw, tot ? 0.5 : 0);
     const fov = (cam.aspect < 1 ? 88 : 72) / (zoom ? WAFFEN[w].zoom : 1); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 14); cam.updateProjectionMatrix(); }
     rueck = Math.max(0, rueck - dt * 7);
     const schmal = Math.min(1, cam.aspect * 0.75); hand.visible = !tot && !(zoom && w === 2);
@@ -143,16 +188,7 @@ export default function (feld, api) {
     const zx = zoom ? 0.05 : 0.235 * schmal; hx += (zx - hx) * Math.min(1, dt * 14);
     hand.position.set(hx + q0 + Math.cos(schritt * 0.8) * 0.006, -0.19 + Math.sin(schritt * 1.6) * 0.009 - lad * 0.1 - zieh * 0.3 - q1, -0.42 + rueck * [0.035, 0.1, 0.12][w]); hand.rotation.set(rueck * [0.05, 0.2, 0.16][w] - lad * 0.5 - zieh * 0.9, q0 * 0.8 + 0.04, lad * 0.6 - q0); blitz.visible = t < blitzBis;
     flattern(meineV, s, [[-0.68 * schmal, 0.32, -1.3], [0.7 * schmal, 0.43, -1.4], [-0.74 * schmal, -0.1, -1.25]]); meineV.forEach(q => { q.visible = !zoom && !tot; });
-    // Gegner leicht verzögert zeichnen, damit er flüssig läuft
-    const z = t - 110; while (puffer.length > 2 && puffer[1].t < z) puffer.shift();
-    if (puffer.length) {
-      const a = puffer[0], b = puffer[1] || a, k = b.t > a.t ? Math.max(0, Math.min(1, (z - a.t) / (b.t - a.t))) : 1, q = a.l === b.l ? k : 1, m = i => a.p[i] + (b.p[i] - a.p[i]) * q;
-      const x = m(0), y = m(1), zz = m(2), dw = Math.atan2(Math.sin(b.p[3] - a.p[3]), Math.cos(b.p[3] - a.p[3])), G = gegner.g; G.position.set(x, y, zz); G.rotation.y = a.p[3] + dw * q;
-      const v1 = Math.hypot(x - gAlt[0], zz - gAlt[1]); gAlt = [x, zz]; if (v1 < 1) lauf += v1 * 3.2; const sw = v1 / (dt || 1) > 0.4 ? Math.sin(lauf) * 0.75 : 0;
-      gegner.b[0].rotation.x = sw; gegner.b[1].rotation.x = -sw; const pi = m(4); gegner.k.rotation.x = pi * 0.7;
-      gegner.oben.rotation.x = pi; gegner.oben.position.y = 1.2 + Math.abs(sw) * 0.02; gegner.hand.children.forEach((c, i) => { if (i < 3) c.visible = i === b.w; }); blitzG.visible = t < blitzGBis; blitzG.position.set(0, 0.03, MUENDUNG[pl[er].fig][b.w] || -0.4); blitzG.material.color.set(GW[b.w].farbe);
-      fallen = b.tot ? Math.min(1, fallen + dt * 3.2) : 0; G.rotation.order = 'YXZ'; G.rotation.x = fallen * 1.5; G.visible = fallen < 1 && (!b.sch || Math.floor(s * 8) % 2 === 0); flattern(gegner.v, s, [[0.72, 1.55, -0.05], [-0.75, 1.85, 0.1], [-0.62, 1.2, 0.3]]);
-    }
+    andere.forEach((g, i) => { if (g) zeichne(g, i, t, s, dt); }); if (B) boss(t, s, dt);
     herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); park.beweg(s);
     for (let i = spuren.length; i--;) if ((spuren[i].t -= dt) <= 0) { const { m, glanz: g } = spuren[i]; sz.remove(m); if (g) m.material.dispose(); spuren.splice(i, 1); } else if (!spuren[i].glanz) spuren[i].m.scale.x = spuren[i].m.scale.y = spuren[i].d * spuren[i].t / 0.09;
     for (let i = teile.length; i--;) { const q = teile[i]; q.t -= dt; q.v[1] -= 12 * dt; q.m.position.x += q.v[0] * dt; q.m.position.y += q.v[1] * dt; q.m.position.z += q.v[2] * dt; if (q.m.position.y < 0.03) { q.m.position.y = 0.03; q.v = [0, 0, 0]; } if (q.t <= 0) { sz.remove(q.m); teile.splice(i, 1); } }
@@ -163,24 +199,32 @@ export default function (feld, api) {
     r.render(sz, cam);
   }
   rf = requestAnimationFrame(bild);
-  if (!v) meld(handy ? 'Links laufen, rechts zielen' : 'Klick ins Bild, dann WASD und Maus', 4500);
+  if (!v) meld((mitBoss ? 'Besiegt Josef! ' : '') + (handy ? 'Links laufen, rechts zielen' : 'Klick ins Bild, dann WASD und Maus'), 4500);
   return {
     ohneLeiste: true,
     neu(n) {
-      v = n; const m = v.sp[ich], g = v.sp[er], jetzt = performance.now();
+      v = n; const m = v.sp[ich], jetzt = performance.now();
       if (m.l !== leben) { leben = m.l; [p.x, p.y, p.z, yaw] = m.p; pitch = 0; p.vy = 0; p.boden = true; WAFFEN.forEach((x, i) => { muni[i] = x.magazin; }); ladenBis = 0; zoom = false; }
-      puffer.push({ t: jetzt, p: g.p, l: g.l, w: g.w, tot: g.tot > 0, sch: g.sch }); if (puffer.length > 30) puffer.shift();
+      andere.forEach((o, i) => { if (!o) return; const g = v.sp[i]; o.puffer.push({ t: jetzt, p: g.p, l: g.l, w: g.w, tot: g.tot > 0, sch: g.sch }); if (o.puffer.length > 30) o.puffer.shift(); });
+      if (B) { B.puffer.push({ t: jetzt, p: v.boss.p, l: 0 }); if (B.puffer.length > 30) B.puffer.shift(); wuerfe(v.wurf); $('.bossbalken i').style.width = v.boss.hp / v.boss.max * 100 + '%'; }
       tot = m.tot > 0; hp = m.hp;
-      const mi = $('.mitte'); mi.hidden = !tot; if (tot) mi.textContent = `Weiter in ${Math.ceil(m.tot)} …`;
-      $('#p0').textContent = m.k; $('#p1').textContent = g.k; $('time').textContent = `${Math.floor(v.zeit / 60)}:${String(v.zeit % 60).padStart(2, '0')}`;
+      const mi = $('.mitte'); mi.hidden = !tot; if (tot) mi.textContent = m.tot > 99 ? (pl.length > 1 ? 'Keine Leben mehr. Die anderen kämpfen weiter!' : 'Josef war stärker …') : `Weiter in ${Math.ceil(m.tot)} …`;
+      if (B) $('#p0').innerHTML = [0, 1, 2].map(i => `<span class="lp ${i < m.rest ? '' : 'leer'}"></span>`).join(''); else { $('#p0').textContent = m.k; $('#p1').textContent = v.sp[er].k; } $('time').textContent = `${Math.floor(v.zeit / 60)}:${String(v.zeit % 60).padStart(2, '0')}`;
       for (const e of v.ev) {
-        if (e.e === 'schuss' && e.i === er) { const [x, y, z] = [g.p[0], g.p[1] + 1.1, g.p[2]]; const G = GW[e.w]; for (let k = 0; k < Math.min(4, G.kugeln); k++) splitter(spur([x, y, z], k ? e.r.map(q => q + (Math.random() - 0.5) * G.streu * 2) : e.r, e.d, G.farbe, e.w === 2 ? 0.05 : 0.026), '#e9e2c8', 1); blitzGBis = performance.now() + 50; api.ton('fern'); }
-        if (e.e === 'treffer' && e.an === er) { $('.kreuz').classList.add('t'); setTimeout(() => $('.kreuz')?.classList.remove('t'), 110); api.ton('hit'); }
-        if (e.e === 'treffer' && e.an === ich) { $('.rot').classList.add('da'); setTimeout(() => $('.rot')?.classList.remove('da'), 90); api.ton('aua'); navigator.vibrate?.(40); }
-        if (e.e === 'tot') { meld(e.von === ich ? (e.kopf ? 'Kopftreffer! Punkt für dich' : 'Punkt für dich!') : `Punkt für ${pl[er].name}`); if (e.von === ich) api.ton('paar'); const o = e.an === er ? g.p : m.p; splitter([o[0], o[1] + 1, o[2]], FIG[pl[e.an].fig].top, 16, 6); splitter([o[0], o[1] + 1.2, o[2]], (e.von === ich ? WAFFEN : GW)[0].farbe, 12, 7); }
+        if (e.e === 'schuss' && e.i !== ich) { const q = v.sp[e.i].p, x = [q[0], q[1] + 1.1, q[2]], G = WA[e.i][e.w]; for (let k = 0; k < Math.min(4, G.kugeln); k++) splitter(spur(x, k ? e.r.map(q => q + (Math.random() - 0.5) * G.streu * 2) : e.r, e.d, G.farbe, e.w === 2 ? 0.05 : 0.026), '#e9e2c8', 1); andere[e.i].blitzBis = jetzt + 50; api.ton('fern'); }
+        if (e.e === 'treffer' && e.von === ich) { $('.kreuz').classList.add('t'); setTimeout(() => $('.kreuz')?.classList.remove('t'), 110); api.ton('hit'); zahlZeigen(e); }
+        if (e.e === 'treffer' && e.an === -1) B.rot = 1;
+        if (e.e === 'treffer' && e.an === ich) { $('.rot').classList.add('da'); setTimeout(() => $('.rot')?.classList.remove('da'), 90); api.ton('aua'); navigator.vibrate?.(40); if (B) bebt = 1; }
+        if (e.e === 'josef') { B.seit = 0; if (e.art === 'regen') { meld('Tastatur-Regen! Weg von den roten Feldern!'); api.ton('warnung'); } if (e.art === 'stampf') { meld('Josef stampft – spring!', 1200); api.ton('warnung'); } if (e.art === 'wurf' || e.art === 'faecher') setTimeout(() => { if (B) { B.wurf = performance.now() + 260; api.ton('schwung'); } }, e.art === 'wurf' ? 500 : 650); }
+        if (e.e === 'stampf') { const r1 = new T.Mesh(ringForm, new T.MeshBasicMaterial({ color: '#ffd33d', transparent: true })); r1.position.set(...e.p); sz.add(r1); ringe.push({ m: r1, t: 0 }); bebt = 1.6; api.ton('boom'); splitter([e.p[0], 0.3, e.p[2]], '#a7a9ae', 14, 8); }
+        if (e.e === 'tot') {
+          const wo = e.an === -1 ? v.boss.p : v.sp[e.an].p;
+          if (B) { if (e.an === -1) { meld('Josef ist besiegt!', 5000); api.ton('boom'); } else { meld(e.an === ich ? 'Autsch, eine Tastatur!' : `${pl[e.an].name} ist umgefallen`); } } else { meld(e.von === ich ? (e.kopf ? 'Kopftreffer! Punkt für dich' : 'Punkt für dich!') : `Punkt für ${pl[er].name}`); if (e.von === ich) api.ton('paar'); }
+          splitter([wo[0], wo[1] + 1, wo[2]], e.an === -1 ? '#ffd33d' : FIG[pl[e.an].fig].top, 16, 6); splitter([wo[0], wo[1] + 1.2, wo[2]], e.von < 0 ? '#eef2f7' : WA[e.von][0].farbe, 12, 7);
+        }
         if (e.e === 'herz' && e.i === ich) { api.ton('herz'); meld('+40 Leben'); }
       }
-      if (api.raum().status === 'ende' || v.sp.some(q => q.k >= 10)) { if (document.pointerLockElement === box) document.exitPointerLock(); }
+      if (api.raum().status === 'ende' || !B && v.sp.some(q => q.k >= 10)) { if (document.pointerLockElement === box) document.exitPointerLock(); }
       hud();
     },
     weg() {

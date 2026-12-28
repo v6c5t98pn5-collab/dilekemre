@@ -7,9 +7,10 @@ const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
 export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
 
 export class Raum {
-  constructor({ code, spiel, offen = false, leer = () => {}, geaendert = () => {} }) {
+  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {} }) {
     Object.assign(this, { code, spiel, offen, leer, geaendert });
     this.regeln = SPIELE[spiel];
+    const k = this.regeln.karten; this.karte = k?.includes(karte) ? karte : k?.[0];
     this.status = 'warten'; // warten | spiel | ende
     this.plaetze = [];      // { key, name, fig, bot, da, senden, siege, bereit }
     this.s = null; this.runde = 0; this.uhren = new Map();
@@ -95,7 +96,7 @@ export class Raum {
     while (this.plaetze.length < this.regeln.min) this.botDazu();
     this.plaetze.forEach(p => { p.bereit = false; });
     this.status = 'spiel'; this.runde++;
-    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig));
+    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte);
     if (this.regeln.takt) {
       let vor = Date.now();
       clearInterval(this.takt);
@@ -128,6 +129,10 @@ export class Raum {
         if (m.n > 0) this.botDazu();
         else { const b = this.plaetze.findLastIndex(x => x.bot); if (b >= 0) this.plaetze.splice(b, 1); }
         this.sammeln();
+        return this.allen();
+      case 'karte':
+        if (this.status !== 'warten' || i !== this.chef() || !this.regeln.karten?.includes(m.karte)) return;
+        this.karte = m.karte;
         return this.allen();
       case 'fig':
         if (this.status === 'spiel' || !FIGUREN[m.fig]) return;
@@ -196,7 +201,7 @@ export class Raum {
     const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit }));
     this.plaetze.forEach((p, i) => {
       if (p.da && p.senden) p.senden({
-        t: 'raum', code: this.code, spiel: this.spiel, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),
+        t: 'raum', code: this.code, spiel: this.spiel, karte: this.karte, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),
         min: this.regeln.min, max: this.regeln.max, sieger: this.status === 'ende' ? this.sieger : null, los: this.losUm ? this.losUm - Date.now() : 0
       });
     });

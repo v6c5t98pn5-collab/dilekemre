@@ -1,12 +1,14 @@
 # dilekemre – Spiele
 
-Spieleseite für https://www.dilekemre.de: zehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
+Spieleseite für https://www.dilekemre.de: elf Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Arena 3D (1 gegen 1), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Arena 3D (1 gegen 1), Endboss Josef (1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Mira, Leon, Aylin, Kaan
 
-In der Arena hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`).
+In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
+„Charlottenburg“ und „Park“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
+Alles 3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle.
 
 ## Aufbau
 
@@ -16,7 +18,7 @@ In der Arena hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`).
 | `figuren.js` | Aussehen der Figuren und Vögel |
 | `regeln/` | Spielregeln, Computergegner, Räume. Läuft auf dem Server und im Browser |
 | `spiele/` | Darstellung der einzelnen Spiele |
-| `spiele/modelle.js`, `spiele/welt.js` | 3D-Figuren, Waffen und die Welt der Arena |
+| `spiele/modelle.js`, `spiele/welt.js` | 3D-Figuren, Endboss, Waffen und die Welten |
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
