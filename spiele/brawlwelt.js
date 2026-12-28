@@ -1,6 +1,7 @@
 /* Bühnen des Federkampfs: gemalte Ebenen, die sich unterschiedlich schnell bewegen */
 import { BUEHNEN } from '../regeln/brawl.js';
 import { KONTUR } from './brawlfigur.js';
+import { aufbau, balkon, garten, insel, schloss, vordergrund, zuschauer } from './schlossgarten.js';
 
 const S = Math.sin, C = Math.cos;
 function zufall(a) { return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
@@ -66,13 +67,7 @@ function ferne(id) {
     for (const [n, f, k] of [[34, stadt[0], 0.8], [26, stadt[1], 1]]) for (let i = 0; i < n; i++) { const b = 50 + z() * 60, H = (90 + z() * 130) * k, a = i / n * w; R(x, f, a, h - H, b, H); vieleck(x, f, [a - 4, h - H, a + b / 2, h - H - 24, a + b + 4, h - H]); if (nacht) for (let j = 0; j < 8; j++) R(x, z() < 0.5 ? '#ffd98a' : '#ff9ad0', a + 6 + z() * (b - 14), h - H + 8 + z() * (H - 20), 5, 7); }
     // Fernsehturm
     const t = m + 640, q = stadt[2]; vieleck(x, q, [t - 9, h, t - 3, h - 470, t + 3, h - 470, t + 9, h]); x.fillStyle = q; x.beginPath(); x.arc(t, h - 400, 30, 0, 7); x.fill(); R(x, nacht ? '#ff5a5a' : '#d8ecf8', t - 28, h - 404, 56, 6); R(x, '#e5484d', t - 1.5, h - 560, 3, 92);
-    if (id === 'tor') brandenburg(x, m, h); else if (id === 'spree') bruecke(x, w, h); else if (id === 'schloss') { // Schloss Charlottenburg
-      const s = 1.5, X = a => m + a * s, Y = b => h - b * s, wand = '#f6dfa4', sch = '#d9b878', weiss = '#fff6df', dach = '#c0583e';
-      const fl = (a, b, H) => { R(x, wand, X(a), Y(H), b * s, H * s); R(x, sch, X(a), Y(H), b * s, 5 * s); R(x, weiss, X(a), Y(H * 0.52), b * s, 3 * s); for (let i = 0; i < b / 17; i++) { R(x, weiss, X(a + 2 + i * 17), Y(H - 8), 3 * s, (H - 8) * s); for (const u of [H - 16, H * 0.46]) { R(x, weiss, X(a + 7 + i * 17), Y(u + 1.5), 9 * s, 27 * s); R(x, '#4f7aa0', X(a + 8.500 + i * 17), Y(u), 6 * s, 24 * s); R(x, '#a9d2ea', X(a + 8.500 + i * 17), Y(u), 2 * s, 9 * s); } } };
-      vieleck(x, dach, [X(-260), Y(92), X(-245), Y(122), X(245), Y(122), X(260), Y(92)]); fl(-255, 510, 92); vieleck(x, dach, [X(-68), Y(112), X(-56), Y(134), X(56), Y(134), X(68), Y(112)]); fl(-64, 128, 112); vieleck(x, weiss, [X(-46), Y(112), X(0), Y(138), X(46), Y(112)]); vieleck(x, sch, [X(-36), Y(115), X(0), Y(133), X(36), Y(115)]);
-      R(x, wand, X(-34), Y(178), 68 * s, 48 * s); for (const a of [-24, -5, 14]) R(x, '#4f7aa0', X(a), Y(172), 10 * s, 34 * s); R(x, weiss, X(-38), Y(182), 76 * s, 6 * s); x.fillStyle = '#5fb59b'; x.beginPath(); x.ellipse(X(0), Y(182), 36 * s, 40 * s, 0, Math.PI, 0); x.fill(); x.fillStyle = '#86d2ba'; x.beginPath(); x.ellipse(X(-10), Y(182), 12 * s, 35 * s, 0, Math.PI, 0); x.fill(); R(x, wand, X(-8), Y(238), 16 * s, 20 * s); x.fillStyle = '#5fb59b'; x.beginPath(); x.ellipse(X(0), Y(238), 10 * s, 11 * s, 0, Math.PI, 0); x.fill(); vieleck(x, '#ffcf33', [X(-2), Y(248), X(-5), Y(268), X(8), Y(272), X(2), Y(262), X(3), Y(248)]);
-      R(x, verlauf(x, h - 60, h, '#7cc46a', '#4f9a4e'), 0, h - 34, w, 34); for (let i = 0; i < 46; i++) { x.fillStyle = i % 2 ? '#4f9a4e' : '#66b25a'; x.beginPath(); x.arc(i * 45, h - 30, 20 + z() * 12, 0, 7); x.fill(); }
-    }
+    if (id === 'tor') brandenburg(x, m, h); else if (id === 'spree') bruecke(x, w, h); else if (id === 'schloss') schloss(x, w, h);
   });
 }
 /* Felsblock mit Verzierung; Ursprung = Mitte der Oberkante */
@@ -84,17 +79,12 @@ function block(id) {
     else if (id === 'funkturm') { // Aussichtsplattform des Funkturms
       vieleck(x, '#3d3470', [-h * 0.55, y1, -h * 0.3, y1 + 170, h * 0.3, y1 + 170, h * 0.55, y1], 5); x.strokeStyle = '#6d5fb0'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { const a = h * (0.52 - i * 0.06), c = y1 + i * 45; x.beginPath(); x.moveTo(-a, c); x.lineTo(a - 14, c + 45); x.moveTo(a, c); x.lineTo(-a + 14, c + 45); x.stroke(); }
       vieleck(x, '#4a4088', [-h, 0, h, 0, h - 8, y1 - 26, h - 40, y1, -h + 40, y1, -h + 8, y1 - 26], 6); R(x, '#332b63', -h + 9, 62, b - 18, 50); for (let i = 0; i < b / 44 - 1; i++) { R(x, i % 3 ? '#ffd98a' : '#7fe8ff', -h + 24 + i * 44, 68, 32, 38); R(x, '#ffffff66', -h + 24 + i * 44, 68, 8, 38); } R(x, '#7466c4', -h + 3, 3, b - 6, 20); R(x, '#a99bf0', -h + 3, 3, b - 6, 6); for (let i = 0; i < b / 30; i++) vieleck(x, i % 2 ? '#ffd33d' : '#2a2352', [-h + 6 + i * 30, 26, -h + 24 + i * 30, 26, -h + 14 + i * 30, 42, -h - 4 + i * 30 + 6, 42]);
-    } else { // Schwebende Insel aus dem Schlossgarten
-      vieleck(x, '#8b7a90', [-h + 6, y1 - 60, -h * 0.72, y1 + 40, -h * 0.4, y1 + 60, -h * 0.2, y1 + 150, h * 0.08, y1 + 110, h * 0.35, y1 + 165, h * 0.55, y1 + 50, h * 0.8, y1 + 30, h - 6, y1 - 60], 6); vieleck(x, '#6f6078', [-h * 0.1, y1, -h * 0.2, y1 + 145, h * 0.04, y1 + 104, h * 0.35, y1 + 160, h * 0.5, y1]);
-      vieleck(x, '#d8c9a8', [-h, 0, h, 0, h - 4, y1 - 30, h - 30, y1, -h + 30, y1, -h + 4, y1 - 30], 6);
-      for (let r = 0; r < 3; r++) for (let i = 0; i < b / 74 + 1; i++) { const a = -h + 8 + i * 74 - (r % 2) * 37, l = Math.max(a, -h + 7), k = Math.min(a + 69, h - 7); if (k - l < 12) continue; const f = ['#cdbb95', '#e2d5b6', '#c2ae88'][Math.floor(z() * 3)]; R(x, f, l, 34 + r * 42, k - l, 37); R(x, '#fff4d855', l, 34 + r * 42, k - l, 5); R(x, '#6b532e44', l, 65 + r * 42, k - l, 6); }
-      for (const a of [-h * 0.62, 0, h * 0.62]) { x.fillStyle = KONTUR; x.beginPath(); x.arc(a, 88, 27, 0, 7); x.fill(); x.fillStyle = '#ffcf33'; x.beginPath(); x.arc(a, 88, 23, 0, 7); x.fill(); x.fillStyle = '#3f8f7a'; x.beginPath(); x.arc(a, 88, 17, 0, 7); x.fill(); vieleck(x, '#ffe79a', [a - 11, 88, a - 3, 80, a + 9, 78, a + 4, 86, a + 10, 92, a - 1, 93, a - 5, 99]); }
-      vieleck(x, '#4fae4c', [-h - 7, -3, h + 7, -3, h + 8, 14, ...Array.from({ length: 41 }, (_, i) => [h + 8 - i * (b + 16) / 40, i % 2 ? 36 - z() * 5 : 18]).flat(), -h - 8, 14], 5); R(x, '#8ee06c', -h - 5, -1, b + 10, 7); for (let i = 0; i < 26; i++) { const a = -h + z() * b; vieleck(x, '#6cc85a', [a, 1, a + 3, -9 - z() * 6, a + 7, 1]); if (i % 3 === 0) { x.fillStyle = ['#ff7fb8', '#fff', '#ffd33d'][i % 9 / 3]; x.beginPath(); x.arc(a + 16, -5, 4, 0, 7); x.fill(); } }
     }
   });
 }
 /* Eigene Blöcke der neuen Bühnen; h = halbe Breite, Ursprung Mitte der Oberkante */
 const BLOCK = {
+  schloss: insel,
   tor(x, h, b, y1, z) { // Mauerkrone aus Sandstein mit goldenem Fries
     vieleck(x, '#7a6650', [-h * 0.86, y1, -h * 0.7, y1 + 60, -h * 0.34, y1 + 78, -h * 0.12, y1 + 160, h * 0.16, y1 + 120, h * 0.42, y1 + 150, h * 0.66, y1 + 56, h * 0.86, y1], 6); vieleck(x, '#5f4e40', [-h * 0.2, y1, -h * 0.12, y1 + 154, h * 0.16, y1 + 114, h * 0.42, y1 + 144, h * 0.5, y1]);
     vieleck(x, '#e6cf9c', [-h, 0, h, 0, h, 30, h - 14, 42, h - 14, y1 - 14, h - 30, y1, -h + 30, y1, -h + 14, y1 - 14, -h + 14, 42, -h, 30], 6); R(x, '#fff2cc', -h + 4, 3, b - 8, 9); R(x, '#c2a56c', -h + 4, 24, b - 8, 6); R(x, '#274a78', -h + 18, 50, b - 36, 46);
@@ -132,17 +122,19 @@ function wasser(x) {
 }
 
 export function buehne(id) {
-  const Th = THEMA[id], H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => brett(b - a, Th.brett));
+  const Th = THEMA[id], H = himmel(id), F = ferne(id), B = block(id), K = BUEHNEN[id], br = K.weich.map(([a, b]) => (id === 'schloss' ? bild((b - a + 30) * 2, 120, x => { x.scale(2, 2); x.translate(15, 12); balkon(x, b - a); }) : brett(b - a, Th.brett))), G = id === 'schloss' && bild(2400, 520, garten);
   return {
-    hinten(x, W, h, cam, zeit) { // Ebenen bewegen sich unterschiedlich schnell
+    hinten(x, W, h, cam, zeit, jubel) { // Ebenen bewegen sich unterschiedlich schnell
       x.drawImage(H, -40 - cam.x * 0.02, -20 - cam.y * 0.02, W + 80, h + 60);
       if (id === 'uebung') { const s = Math.max((W + 120) / 2000, (h + 110) / 760); x.drawImage(F, W / 2 - 1000 * s - cam.x * 0.05, h / 2 - 380 * s - Math.max(-50, Math.min(50, cam.y * 0.06)), 2000 * s, 760 * s); return; }
       if (id === 'tor') LEBEN.tor(x, W, h, zeit);
       for (let i = 0; i < 5; i++) { const a = ((zeit * (9 + i * 4) + i * 397) % (W + 400)) - 200; x.globalAlpha = 0.75; wolke(x, a, h * (0.18 + i * 0.13), 0.6 + (i % 3) * 0.35, ...Th.wolke); x.globalAlpha = 1; }
       const s = Math.max(W / 1500, h / 900) * (0.7 + cam.s * 0.25), cx = W / 2 - cam.x * 0.16 * s, y0 = h + 60 * s - cam.y * 0.2 * s + 60 - (Th.hoch || 0) * s; if (id === 'spree') LEBEN.spree(x, W, h, zeit, s, y0, cx); x.drawImage(F, cx - 1000 * s, y0 - 760 * s, 2000 * s, 760 * s); if (Th.grund && y0 < h) { x.fillStyle = verlauf(x, y0 - 1, h, ...Th.grund); x.fillRect(0, y0 - 1, W, h - y0 + 1); }
+      if (G) { const t = s * 0.92, gx = W / 2 - cam.x * 0.3 * t, gy = h - 115 * t - (cam.s - 1) * 60 * t - cam.y * 0.34 * t; x.save(); x.translate(gx, gy); x.scale(t, t); zuschauer(x, zeit, jubel); x.drawImage(G, -1200, -520); x.restore(); if (gy < h) { x.fillStyle = verlauf(x, gy, h, '#3f9447', '#2c6f3c'); x.fillRect(0, gy - 1, W, h - gy + 1); const u = h - gy; vieleck(x, '#f0dcae', [gx - 420 * t, gy - 1, gx + 420 * t, gy - 1, gx + 420 * t + u * 1.76, h, gx - 420 * t - u * 1.76, h]); } return; }
       x.fillStyle = verlauf(x, h * 0.6, h, '#ffffff00', Th.dunst); x.fillRect(0, h * 0.6, W, h * 0.4);
     },
-    vorn(x) { if (id === 'spree') wasser(x); x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); }
+    vorn(x) { if (id === 'spree') wasser(x); if (id === 'schloss') aufbau(x, performance.now() / 1000, K.fest[1]); x.drawImage(B, K.fest[0] - 40, K.fest[2] - 40, B.width / 2, B.height / 2); K.weich.forEach(([a, , y], i) => x.drawImage(br[i], a - 15, y - 12, br[i].width / 2, 60)); },
+    davor(x, W, h, cam, zeit) { if (id === 'schloss') vordergrund(x, W, h, cam, zeit); }
   };
 }
 
