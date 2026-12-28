@@ -6,6 +6,8 @@ Spieleseite für https://www.dilekemre.de: zehn Spiele, online mit Freunden, mit
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Mira, Leon, Aylin, Kaan
 
+In der Arena hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`).
+
 ## Aufbau
 
 | Ordner / Datei | Inhalt |
@@ -14,6 +16,8 @@ Spieleseite für https://www.dilekemre.de: zehn Spiele, online mit Freunden, mit
 | `figuren.js` | Aussehen der Figuren und Vögel |
 | `regeln/` | Spielregeln, Computergegner, Räume. Läuft auf dem Server und im Browser |
 | `spiele/` | Darstellung der einzelnen Spiele |
+| `spiele/modelle.js`, `spiele/welt.js` | 3D-Figuren, Waffen und die Welt der Arena |
+| `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 

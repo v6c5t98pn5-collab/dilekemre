@@ -1,5 +1,5 @@
 import { FELD } from '../regeln/mensch.js';
-import { kopfTeile } from '../figuren.js';
+import { kopfFrei } from '../figuren.js';
 const dreh = ([x, y], n) => { for (; n > 0; n--) [x, y] = [10 - y, x]; return [x, y]; };
 const VIERTEL = [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0]];
 const WEG = [0, 1, 2, 3].flatMap(f => VIERTEL.map(p => dreh(p, f)));
@@ -19,7 +19,7 @@ export default function (feld, api) {
   function neu(n) {
     v = n;
     if (!g.childElementCount) {
-      g.innerHTML = v.fig.map((f, i) => f.map((_, k) => `<g class="fig" data-i="${i}" data-k="${k}"><circle class="ring" r=".47" fill="${F[v.farben[i]]}" stroke="#fff" stroke-width=".06"/><svg x="-.37" y="-.4" width=".74" height=".74" viewBox="8 -4 84 84">${kopfTeile(api.raum().plaetze[i].fig)}</svg><circle r=".62" fill="transparent"/></g>`).join('')).join('');
+      g.innerHTML = v.fig.map((f, i) => f.map((_, k) => `<g class="fig" data-i="${i}" data-k="${k}"><circle class="ring" r=".47" fill="${F[v.farben[i]]}" stroke="#fff" stroke-width=".06"/><image href="${kopfFrei(api.raum().plaetze[i].fig)}" x="-.45" y="-.52" width=".9" height=".9"/><circle r=".62" fill="transparent"/></g>`).join('')).join('');
       g.onclick = e => { const f = e.target.closest('.kann'); if (f) api.zug({ tu: 'zieh', k: +f.dataset.k }); };
     }
     for (const f of g.children) {

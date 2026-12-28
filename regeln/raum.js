@@ -95,7 +95,7 @@ export class Raum {
     while (this.plaetze.length < this.regeln.min) this.botDazu();
     this.plaetze.forEach(p => { p.bereit = false; });
     this.status = 'spiel'; this.runde++;
-    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name));
+    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig));
     if (this.regeln.takt) {
       let vor = Date.now();
       clearInterval(this.takt);

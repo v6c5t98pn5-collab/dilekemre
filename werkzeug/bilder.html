@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Bilder erzeugen</title>
+<!-- Rendert die 3D-Modelle zu den Bildern im Ordner bilder/. window.fertig enthält { name: Daten-URL }. -->
+<canvas id="c"></canvas><script type="module">
+import * as T from '../vendor/three.js';
+import { mensch, waffe, vogel, flattern } from '../spiele/modelle.js';
+import { welt } from '../spiele/welt.js';
+const F = ['dilek', 'emre', 'mira', 'leon', 'aylin', 'kaan'], aus = {}, r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.toneMapping = T.NeutralToneMapping; r.shadowMap.enabled = true;
+const klein = document.createElement('canvas');
+function foto(name, s, k, w, h, q = 0.86) { r.setSize(w * 2, h * 2, false); k.aspect = w / h; k.updateProjectionMatrix(); r.render(s, k); klein.width = w; klein.height = h; const x = klein.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, w, h); aus[name] = klein.toDataURL('image/webp', q); }
+function buehne() { const s = new T.Scene(); s.add(new T.HemisphereLight('#f2f9ff', '#c2ada0', 2.1)); const l = new T.DirectionalLight('#fff1da', 2.4); l.position.set(-3, 5, -6); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.02; Object.assign(l.shadow.camera, { left: -2, right: 2, top: 2.5, bottom: -1 }); s.add(l); const b = new T.DirectionalLight('#9fd0ff', 1.5); b.position.set(4, 3, 5); s.add(b); return s; }
+const kam = (f, p, z) => { const k = new T.PerspectiveCamera(f, 1, 0.05, 120); k.position.set(...p); k.lookAt(new T.Vector3(...z)); return k; };
+for (const id of F) {
+  const s = buehne(), m = mensch(id, false); m.v.forEach(v => { v.visible = false; }); m.g.rotation.y = 0.22; s.add(m.g);
+  foto('figur-' + id, s, kam(15.8, [0, 1.25, -8], [0, 1.05, 0]), 360, 630); foto('kopf-' + id, s, kam(8, [0, 1.6, -8], [0, 1.53, 0]), 200, 200);
+  const t = buehne(), n = mensch(id, false); n.g.children.forEach(c => { c.visible = c === n.k; }); n.k.rotation.y = 0.15; t.add(n.g); foto('frei-' + id, t, kam(7.6, [0, 1.6, -8], [0, 1.58, 0]), 200, 200);
+  for (let i = 0; i < 3; i++) { const u = buehne(), g = waffe(id, i), box = new T.Group(); g.position.z = [0.13, 0.13, 0.22][i]; box.add(g); box.rotation.y = -Math.PI / 2 + 0.4; u.add(box); foto(`waffe-${id}-${i}`, u, kam(i === 2 ? 6.6 : 4.9, [0, 0.35, -5], [0, 0.01, 0]), 260, 130); }
+}
+for (const a of ['gelb', 'weiss', 'hell']) for (const n of [0, 1]) { const s = buehne(), v = vogel(a); v.rotation.y = 1.15; v.fl.forEach(w => { w.rotation.z = w.s * (n ? 0.95 : -0.45); }); s.add(v); foto(`vogel-${a}-${n}`, s, kam(4.5, [0, 0.6, -8], [0, 0.03, 0]), 180, 158); }
+{ const s = new T.Scene(); s.fog = new T.Fog('#cfeaff', 30, 95); s.add(new T.HemisphereLight('#dff1ff', '#87a06a', 1.9)); const l = new T.DirectionalLight('#fff0cf', 2.9); l.position.set(-9, 25, -16); l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.04; Object.assign(l.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 }); s.add(l); welt(s, false);
+  const stell = (id, x, z, y, w) => { const m = mensch(id); m.g.position.set(x, 0, z); m.g.rotation.y = y; m.hand.children.forEach((q, i) => { q.visible = i === w; }); m.b[0].rotation.x = 0.35; m.b[1].rotation.x = -0.35; flattern(m.v, 1, [[0.68, 1.95, 0], [-0.3, 2.25, 0.2], [0.75, 1.35, -0.1]]); s.add(m.g); };
+  stell('dilek', 1.05, -12.6, 0.5, 0); stell('emre', -1.05, -12.6, -0.5, 1);
+  foto('arena', s, kam(34, [0, 1.75, -17.4], [0, 1.45, -12]), 900, 430, 0.82); }
+window.fertig = aus;
+</script>

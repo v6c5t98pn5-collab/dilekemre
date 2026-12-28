@@ -1,14 +1,14 @@
 /* Fliegen durch die Lücken; der Kopf der eigenen Figur sitzt auf dem Wellensittich */
-import { kopfFrei, vogel } from '../figuren.js';
+import { kopfFrei, vogelBild } from '../figuren.js';
 const B = 400, H = 640, AB = 210, LUECKE = 172;
-const bild = s => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(s.replace('<svg ', '<svg width="192" height="168" ')); return i; };
+const bild = q => { const i = new Image(); i.src = q; return i; };
 function wuerfel(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export default function (feld, api) {
   feld.innerHTML = '<div class="flug"><canvas></canvas></div>';
   const box = feld.firstElementChild, cv = box.firstElementChild, x = cv.getContext('2d');
   const id = api.raum().plaetze[api.ich].fig, dilek = id === 'dilek';
-  const kopf = new Image(); kopf.src = 'data:image/svg+xml,' + encodeURIComponent(kopfFrei(id));
-  const voegel = ['gelb', 'weiss', 'hell'].map(a => bild(vogel(a)));
+  const kopf = bild(kopfFrei(id));
+  const voegel = ['gelb', 'weiss', 'hell'].map(a => [0, 1].map(n => bild(vogelBild(a, n))));
   let v = null, tore = [], rnd, y = 280, vy = 0, weg = 0, tor = 0, tot = false, start = 0, vor = 0, rf, schweif = [];
   const lochBei = k => { while (tore.length <= k) tore.push(120 + rnd() * (H - 240 - LUECKE) + LUECKE / 2); return tore[k]; };
   const hoch = e => { e?.preventDefault?.(); if (!v || tot || performance.now() < start) return; vy = -395; api.ton('flatter'); };
@@ -43,11 +43,11 @@ export default function (feld, api) {
     }
     x.fillStyle = '#4f9d58'; x.fillRect(0, H - 34, breit, 34); x.fillStyle = '#6cb974'; x.fillRect(0, H - 34, breit, 7);
     schweif.unshift(y); schweif.length = Math.min(schweif.length, 40);
-    const vogelBei = (i, X, Y, g, w) => { if (!voegel[i].complete) return; x.save(); x.translate(X, Y); x.rotate(w); x.scale(1, 1 + Math.sin(t / 45 + i) * 0.06); x.drawImage(voegel[i], -g / 2, -g * 0.44, g, g * 0.875); x.restore(); };
+    const vogelBei = (i, X, Y, g, w) => { const b = voegel[i][Math.floor(t / 90 + i) % 2]; if (!b.complete || !b.width) return; x.save(); x.translate(X, Y); x.rotate(w); x.drawImage(b, -g / 2, -g * 0.44, g, g * 0.875); x.restore(); };
     const w0 = Math.max(-0.4, Math.min(1, vy / 700));
     if (dilek) { vogelBei(1, px - 44, (schweif[12] ?? y) - 22, 34, w0 / 2); vogelBei(2, px - 52, (schweif[20] ?? y) + 16, 34, w0 / 2); }
-    vogelBei(dilek ? 0 : { emre: 2, mira: 1, leon: 0, aylin: 1, kaan: 2 }[id], px, y + 8, 62, w0);
-    if (kopf.complete) { x.save(); x.translate(px - 4, y + 6); x.rotate(w0); x.drawImage(kopf, -21, -45, 42, 42); x.restore(); }
+    vogelBei(dilek ? 0 : { emre: 2, mira: 1, leon: 0, aylin: 1, kaan: 2 }[id], px, y + 8, 72, w0);
+    if (kopf.complete && kopf.width) { x.save(); x.translate(px - 4, y + 6); x.rotate(w0); x.drawImage(kopf, -27, -56, 52, 52); x.restore(); }
     x.fillStyle = '#17324a'; x.textAlign = 'center';
     x.font = '700 54px Fredoka'; if (v) x.fillText(t < start ? Math.ceil((start - t) / 1000) : tor, breit / 2, 74);
     x.font = '600 21px Fredoka';

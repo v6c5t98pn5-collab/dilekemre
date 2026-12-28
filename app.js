@@ -2,11 +2,12 @@
 import { FIG, kopf, figur } from './figuren.js';
 import { BILD } from './spiele/bilder.js';
 import { SPIELE } from './regeln/alle.js';
+import { ARSENAL } from './regeln/arena.js';
 import { Raum, Regel } from './regeln/raum.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
 
 export const INFO = {
-  arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Wer zuerst 10 Punkte hat, gewinnt.' },
+  arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Jede Figur hat eigene Waffen. Wer zuerst 10 Punkte hat, gewinnt.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten.' },
   mensch: { name: 'Mensch ärgere dich nicht', f: '#ff9f68', hilfe: 'Mit einer 6 kommt eine Figur heraus und du darfst noch einmal würfeln. Wer zuerst alle vier Figuren im Ziel hat, gewinnt.' },
   okey: { name: 'Okey', f: '#2a7a5c', hilfe: 'Ziehen, ordnen, ablegen. Ziel sind Reihen und Gruppen aus 14 Steinen oder sieben Paare.' },
@@ -153,6 +154,7 @@ function spielWahl(k) {
   let n = g.id === 'flug' ? 3 : g.max;
   const zahlen = Array.from({ length: g.max - Math.max(2, g.min) + 1 }, (_, i) => Math.max(2, g.min) + i);
   const i = zeige(`<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
+  ${k === 'arena' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
   <button class="knopf haupt" data-netz id="wZufall">Online gegen irgendwen</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
   <button class="knopf" id="wPc">Gegen den Computer</button>

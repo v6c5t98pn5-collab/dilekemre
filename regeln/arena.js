@@ -3,11 +3,16 @@
 import { nein } from './hilfe.js';
 
 export const GROESSE = 18, RADIUS = 0.35, HOEHE = 1.75, AUGE = 1.5, LEBEN = 100, ZIEL = 10, DAUER = 300;
-export const WAFFEN = [
-  { name: 'Blaster', schaden: 11, takt: 0.13, magazin: 30, laden: 1.5, kugeln: 1, streu: 0.018, auto: true, zoom: 1.25 },
-  { name: 'Schrotflinte', schaden: 13, takt: 0.8, magazin: 6, laden: 2, kugeln: 7, streu: 0.075, auto: false, zoom: 1.15 },
-  { name: 'Scharfschütze', schaden: 75, takt: 1.3, magazin: 5, laden: 2.2, kugeln: 1, streu: 0.002, auto: false, zoom: 3.2 }
-];
+/* Jede Figur hat drei eigene Waffen: 0 schnell, 1 nah, 2 weit. Der Schaden pro Sekunde ist ähnlich, das Gefühl verschieden. */
+const w = (name, schaden, takt, magazin, laden, kugeln, streu, zoom, farbe, auto = false) => ({ name, schaden, takt, magazin, laden, kugeln, streu, zoom, farbe, auto });
+export const ARSENAL = {
+  dilek: [w('Federsturm', 9, 0.095, 36, 1.4, 1, 0.022, 1.25, '#ffd93b', true), w('Körnerflinte', 13, 0.8, 6, 1.9, 7, 0.075, 1.15, '#ffb84a'), w('Himmelsbogen', 62, 1.05, 6, 2, 1, 0.002, 2.8, '#6fe3ff')],
+  emre: [w('Waldläufer', 13, 0.15, 28, 1.6, 1, 0.015, 1.4, '#7dff9b', true), w('Donnerbüchse', 19, 1, 4, 2.1, 6, 0.09, 1.1, '#ff9d2e'), w('Falkenauge', 80, 1.4, 5, 2.3, 1, 0.0015, 3.6, '#5dff8f')],
+  mira: [w('Rubinlaser', 6, 0.07, 50, 1.7, 1, 0.012, 1.3, '#ff4d6d', true), w('Kirschkracher', 9, 0.6, 8, 1.8, 8, 0.08, 1.15, '#ff6a7a'), w('Skorpion', 70, 1.2, 5, 2.1, 1, 0.002, 3.2, '#ff3d5e')],
+  leon: [w('Frostgewehr', 17, 0.2, 22, 1.5, 1, 0.01, 1.5, '#8fe3ff', true), w('Schneekanone', 11, 0.7, 7, 1.9, 7, 0.07, 1.15, '#e2f8ff'), w('Eiszapfen', 88, 1.6, 4, 2.4, 1, 0.0015, 3.4, '#a8ecff')],
+  aylin: [w('Zauberstab', 21, 0.26, 18, 1.3, 1, 0.006, 1.4, '#c79bff', true), w('Sternenregen', 8, 0.75, 6, 1.8, 11, 0.095, 1.1, '#ffe56b'), w('Mondstrahl', 55, 0.9, 7, 2, 1, 0.003, 2.6, '#cfd9ff')],
+  kaan: [w('Turbo-Dreher', 7, 0.08, 45, 1.9, 1, 0.028, 1.2, '#5dffe6', true), w('Bassbox', 15, 0.9, 5, 2, 7, 0.085, 1.1, '#ffd33d'), w('Hai-Harpune', 75, 1.3, 5, 2.2, 1, 0.002, 3, '#7fd0ff')]
+};
 
 // [x, Unterkante, z, Breite, Höhe, Tiefe, Muster]; die Karte ist punktsymmetrisch.
 const halb = [
@@ -131,8 +136,8 @@ const zahl = (x, m = 1000) => (Number.isFinite(x) && Math.abs(x) <= m ? x : nein
 
 export default {
   id: 'arena', min: 2, max: 2, takt: 50,
-  neu() {
-    const s = { zeit: DAUER, sp: [], ev: [], herz: HERZEN.map(() => 0), aus: null };
+  neu(n, rnd, namen, figs = ['dilek', 'emre']) {
+    const s = { waffen: figs.map(f => ARSENAL[f] || ARSENAL.emre), zeit: DAUER, sp: [], ev: [], herz: HERZEN.map(() => 0), aus: null };
     for (let i = 0; i < 2; i++) s.sp.push({ p: [...START[i], 0], hp: LEBEN, w: 0, k: 0, t: 0, tot: 0, schutz: 0, leben: 0, schuss: 0 });
     s.sp.forEach((_, i) => geboren(s, i));
     s.sp.forEach(m => { m.schutz = 4; });
@@ -147,11 +152,11 @@ export default {
       if (m.tot > 0 || z.l !== m.leben || !Array.isArray(z.p)) return;
       const p = [0, 1, 2, 3, 4].map(k => zahl(z.p[k]));
       p[0] = Math.max(-GROESSE, Math.min(GROESSE, p[0])); p[2] = Math.max(-GROESSE, Math.min(GROESSE, p[2])); p[1] = Math.max(0, Math.min(8, p[1]));
-      m.p = p; m.w = WAFFEN[z.w] ? z.w : 0;
+      m.p = p; m.w = s.waffen[i][z.w] ? z.w : 0;
       return;
     }
     if (z.tu !== 'schuss' || m.tot > 0) return;
-    const w = WAFFEN[z.w];
+    const w = s.waffen[i][z.w];
     if (!w || m.schuss > w.takt * 0.35) return;
     m.schuss = Math.max(0, m.schuss) + w.takt * 0.9; m.schutz = 0;
     const r = [0, 1, 2].map(k => zahl(z.r?.[k], 1.01)), l = Math.hypot(...r) || 1, o = auge(m);
@@ -219,12 +224,12 @@ export default {
     bewege(k, vx * 4.2 * dt, vz * 4.2 * dt, dt);
     m.p = [k.x, k.y, k.z, k.yaw, pitch];
     if (da && k.seit > 0.55 && Math.abs(dreh) < 0.25 && m.schuss <= 0) {
-      const w = WAFFEN[m.w], quote = Math.max(0.12, 0.5 - ab * 0.017);
+      const w = s.waffen[i][m.w], quote = Math.max(0.12, 0.5 - ab * 0.017);
       m.schuss = w.takt * (w.auto ? 1.7 : 1.5); m.schutz = 0;
       const hit = Math.random() < quote, st = hit ? 0.01 : 0.07;
       const r = richtung(k.yaw + dreh + (Math.random() - 0.5) * st, pitch + (Math.random() - 0.5) * st);
       s.ev.push({ e: 'schuss', i, w: m.w, r, d: strahl(auge(m), r) });
-      if (hit) schaden(s, i, 1 - i, Math.round(w.schaden * (w.kugeln > 1 ? 1 + Math.floor(Math.random() * 3) : m.w === 2 ? 0.6 : 0.8)), false);
+      if (hit) schaden(s, i, 1 - i, Math.round(w.schaden * (w.kugeln > 1 ? 1 + Math.floor(Math.random() * w.kugeln * 0.45) : m.w === 2 ? 0.6 : 0.8)), false);
     }
   },
   ende: s => s.aus,

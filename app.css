@@ -14,17 +14,15 @@ button:disabled{cursor:default}
 .knopf{min-height:52px;padding:0 20px;border-radius:16px;background:var(--weiss);font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;line-height:1.15}
 .knopf.haupt{background:var(--blau);color:#fff}.knopf.gelb{background:var(--gelb)}
 .knopf:active{transform:scale(.97)}.knopf:disabled{opacity:.45;transform:none}
-.kopf{display:block;border-radius:50%;width:100%;height:auto}
+.kopf{display:block;object-fit:cover;border-radius:50%;width:100%;height:auto}
 
 /* Figuren */
-.figur{position:relative;width:100%}.figur>svg:first-child{display:block;width:100%;height:auto}
-.vogel{overflow:visible}.figur .vogel{position:absolute;width:30%;height:auto}
+.figur{position:relative;width:100%}.figur>img{display:block;width:100%;height:auto}
+.vogel{display:block;position:relative}.vogel img{display:block;width:100%;height:auto}.vogel img+img{position:absolute;inset:0;animation:schlag .24s steps(1) infinite}@keyframes schlag{50%{opacity:0}}.vogel img:first-child{animation:schlag .24s -.12s steps(1) infinite}.figur .vogel{position:absolute;width:34%}
 .v-gelb{left:-14%;top:22%;animation:schweb 2.3s ease-in-out infinite}
 .v-weiss{right:-16%;top:8%;animation:schweb 2.7s -1s ease-in-out infinite;--sx:-1}
 .v-hell{right:-18%;top:44%;animation:schweb 2.1s -.5s ease-in-out infinite;--sx:-1}
 @keyframes schweb{0%,100%{transform:translateY(0) scaleX(var(--sx,1))}50%{transform:translateY(-12%) scaleX(var(--sx,1))}}
-.vogel .fl{transform-origin:36px 25px;animation:flatter .28s ease-in-out infinite alternate}
-@keyframes flatter{from{transform:rotate(16deg)}to{transform:rotate(-14deg) scaleY(.75)}}
 .jubel{animation:huepf .6s ease-in-out infinite alternate}@keyframes huepf{to{transform:translateY(-7%)}}
 
 /* Startseite */
@@ -44,11 +42,12 @@ button:disabled{cursor:default}
 .kacheln{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:620px){.kacheln{grid-template-columns:repeat(3,1fr)}}
 .kachel{border-radius:22px;overflow:hidden;text-align:left;background:var(--f);display:flex;flex-direction:column;position:relative}
-.kachel svg{display:block;width:100%;height:auto}
+.waffenreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:14px;font-weight:600;line-height:1.15}.waffenreihe div{background:#fff;border-radius:14px;padding:8px 4px}.waffenreihe img{width:100%;height:auto;display:block}
+.kachel svg,.kachel>img{display:block;width:100%;height:auto}
 .kachel span{background:var(--weiss);padding:9px 14px 11px;font-weight:600;line-height:1.15;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:62px}
 .kachel small{font-weight:500;color:var(--leise);font-size:14px}
 .kachel:active{transform:scale(.98)}
-.kachel.breit{grid-column:1/-1}.kachel.breit svg{height:150px}
+.kachel.breit{grid-column:1/-1}.kachel.breit>img{aspect-ratio:900/430}
 .kachel em{position:absolute;right:8px;top:8px;background:var(--tinte);color:#fff;font-style:normal;font-size:13px;border-radius:99px;padding:3px 10px}
 .fuss{margin-top:22px;display:flex;justify-content:space-between;color:var(--leise);font-size:15px}.fuss button{min-height:44px;text-decoration:underline}
 
