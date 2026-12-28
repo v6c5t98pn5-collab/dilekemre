@@ -16,7 +16,7 @@ K spezial, L ausweichen, H werfen. Ein Gamepad geht auch.
 
 Jede Figur hat eigene Spezialattacken, zwei Waffen und einen eigenen Finisher (`spiele/brawlkino.js`). Vögel
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
-Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`).
+Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
 **Am Fernseher spielen:** Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen
 und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.

@@ -69,8 +69,8 @@ export default function (feld, api) {
   function ansage(t, unter = '', farbe = '#ffffff') { const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t; d.lastChild.textContent = unter; d.style.setProperty('--f', farbe); $('.ansage').replaceChildren(d); setTimeout(() => d.remove(), 1900); }
   /* Abschussmeldung: wer, womit, wen */
   function eintrag(von, an, waffe, kopfT) { const d = document.createElement('div'), bild = i => kopf(i < 0 ? 'josef' : pl[i].fig); d.className = von === ich ? 'gut' : an === ich ? 'schlecht' : ''; d.innerHTML = `${bild(von)}${waffe == null ? '<em>Tastatur</em>' : `<img src="bilder/waffe-${pl[von].fig}-${waffe}.webp" alt="">`}${kopfT ? '<em>Kopf</em>' : ''}${bild(an)}`; const l = $('.verlauf'); l.append(d); while (l.children.length > 3) l.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
-  const nimm = i => { if (i === w) return; w = i; ladenBis = 0; zoom = false; zieh = 1; bereitAb = Math.max(bereitAb, performance.now() + 250); hud(); };
-  const lade = () => { if (!ladenBis && muni[w] < WAFFEN[w].magazin) { ladenBis = performance.now() + WAFFEN[w].laden * 1000; api.ton('laden'); hud(); const l = $('.laedt'); l.hidden = false; l.innerHTML = `<i style="animation-duration:${WAFFEN[w].laden}s"></i>`; } };
+  const nimm = i => { if (i === w) return; w = i; if (ladenBis) Ton.waffe('halt'); ladenBis = 0; Ton.waffe('wechsel'); zoom = false; zieh = 1; bereitAb = Math.max(bereitAb, performance.now() + 250); hud(); };
+  const lade = () => { if (!ladenBis && muni[w] < WAFFEN[w].magazin) { ladenBis = performance.now() + WAFFEN[w].laden * 1000; Ton.waffe('nachladen', pl[ich].fig, w, WAFFEN[w].laden); hud(); const l = $('.laedt'); l.hidden = false; l.innerHTML = `<i style="animation-duration:${WAFFEN[w].laden}s"></i>`; } };
   const knoepfe = [...box.querySelectorAll('[data-w]')];
   function hud() {
     const m = $('.muni'), a = WAFFEN[w], f = hp > 50 ? '#4fe07a' : hp > 25 ? '#ffd33d' : '#ff5a5f'; m.children[0].textContent = a.name; m.children[1].textContent = ladenBis ? 'lädt' : muni[w]; m.children[2].textContent = ladenBis ? '' : '/' + a.magazin; m.classList.toggle('knapp', !ladenBis && muni[w] <= a.magazin * 0.25);
@@ -83,11 +83,17 @@ export default function (feld, api) {
   /* Trefferkreuz: weiß, rot beim Kopf, groß beim Abschuss */
   let trefUhr = 0; function trefferkreuz(art) { const t = $('.tref'); clearTimeout(trefUhr); t.className = 'hud tref'; void t.offsetWidth; t.classList.add('da', art); trefUhr = setTimeout(() => { t.className = 'hud tref'; }, art === 'aus' ? 420 : 200); }
 
+  /* Fremder Schuss: von welcher Seite, wie weit weg, und ob die Kugel knapp vorbeizischt */
+  function hoere(e, von, r) {
+    const dx = von[0] - p.x, dz = von[2] - p.z, weit = Math.max(1, Math.hypot(dx, dz)), pan = Math.max(-0.85, Math.min(0.85, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / weit));
+    Ton.waffe('schuss', pl[e.i].fig, e.w, pan, weit);
+    const l = Math.hypot(...r) || 1, t = -(dx * r[0] + dz * r[2]) / l; if (e.i !== ich && t > 2 && t < e.d) { const q = Math.hypot(von[0] + r[0] / l * t - p.x, von[1] + r[1] / l * t - p.y - AUGE, von[2] + r[2] / l * t - p.z); if (q < 1.6) Ton.waffe('vorbei', pan || 0.4); }
+  }
   function schiess(jetzt) {
     const a = WAFFEN[w];
     if (jetzt < bereitAb || ladenBis) return;
     if (!muni[w]) return lade();
-    muni[w]--; bereitAb = jetzt + a.takt * 1000; rueck = 1; blitzBis = jetzt + 50; api.ton('w' + w); blitz.material.rotation = Math.random() * 6; blitz.scale.setScalar([0.34, 0.62, 0.55][w] * (0.8 + Math.random() * 0.4));
+    muni[w]--; bereitAb = jetzt + a.takt * 1000; rueck = 1; blitzBis = jetzt + 50; Ton.waffe('schuss', pl[ich].fig, w); blitz.material.rotation = Math.random() * 6; blitz.scale.setScalar([0.34, 0.62, 0.55][w] * (0.8 + Math.random() * 0.4));
     const o = [p.x, p.y + AUGE, p.z], Z = ziel(), geg = Z && Z.p.toArray();
     let ry = yaw, rp = pitch;
     if (handy && !tot && Z) { // kleine Zielhilfe auf dem Handy
@@ -249,8 +255,8 @@ export default function (feld, api) {
       if (B) { if ($('#p0').dataset.n !== '' + m.rest) { $('#p0').dataset.n = m.rest; $('#p0').innerHTML = [0, 1, 2].map(i => `<span class="lp ${i < m.rest ? '' : 'leer'}"></span>`).join(''); } }
       else { const k = [m.k, v.sp[er].k]; k.forEach((q, i) => { const el = $('#p' + i); if (el.textContent !== '' + q) { el.textContent = q; $('#z' + i).style.width = q / ZIEL * 100 + '%'; el.classList.remove('neu'); void el.offsetWidth; if (q) el.classList.add('neu'); } }); if (!matchball && Math.max(...k) === ZIEL - 1) { matchball = true; setTimeout(() => { if (musik) ansage('Matchball', k[0] === k[1] ? 'Der nächste Punkt gewinnt' : k[0] > k[1] ? 'Dir fehlt noch ein Punkt' : `${pl[er].name} fehlt noch ein Punkt`, '#ffd33d'); }, 1500); } }
       for (const e of v.ev) {
-        if (e.e === 'schuss' && e.i !== ich) { const q = v.sp[e.i].p, x = [q[0], q[1] + 1.1, q[2]], G = WA[e.i][e.w]; for (let k = 0; k < Math.min(4, G.kugeln); k++) { const r = k ? e.r.map(q => q + (Math.random() - 0.5) * G.streu * 2) : e.r, z = x.map((q, j) => q + r[j] * e.d); fx.strahl(x, z, G.farbe, e.w === 2 ? 0.08 : 0.034, e.w === 2 ? 0.22 : 0.1); fx.einschlag(z, G.farbe, 0.6); } andere[e.i].blitzBis = jetzt + 50; api.ton('fern'); }
-        if (e.e === 'treffer' && e.von === ich) { trefferkreuz(e.kopf ? 'kopf' : 'hit'); api.ton('hit'); zahlZeigen(e); }
+        if (e.e === 'schuss' && e.i !== ich) { const q = v.sp[e.i].p, x = [q[0], q[1] + 1.1, q[2]], G = WA[e.i][e.w]; for (let k = 0; k < Math.min(4, G.kugeln); k++) { const r = k ? e.r.map(q => q + (Math.random() - 0.5) * G.streu * 2) : e.r, z = x.map((q, j) => q + r[j] * e.d); fx.strahl(x, z, G.farbe, e.w === 2 ? 0.08 : 0.034, e.w === 2 ? 0.22 : 0.1); fx.einschlag(z, G.farbe, 0.6); } andere[e.i].blitzBis = jetzt + 50; hoere(e, x, e.r); }
+        if (e.e === 'treffer' && e.von === ich) { trefferkreuz(e.kopf ? 'kopf' : 'hit'); Ton.waffe(e.kopf ? 'kopf' : 'treffer'); zahlZeigen(e); }
         if (e.e === 'treffer' && e.an >= 0 && andere[e.an]) andere[e.an].rot = 1;
         if (e.e === 'treffer' && e.an === -1) B.rot = 1;
         if (e.e === 'treffer' && e.an === ich) { $('.rot').classList.add('da'); setTimeout(() => $('.rot')?.classList.remove('da'), 90); schaeden.unshift({ p: e.von < 0 ? v.boss.p : v.sp[e.von].p, bis: jetzt + 1300 }); schaeden.length = Math.min(3, schaeden.length); api.ton('aua'); navigator.vibrate?.(40); if (B) bebt = 1; }
@@ -261,7 +267,7 @@ export default function (feld, api) {
           eintrag(e.von, e.an, e.von < 0 ? null : v.sp[e.von].w, e.kopf);
           if (e.an === -1) { ansage('Josef ist besiegt!', 'Charlottenburg ist gerettet', '#ffd33d'); api.ton('boom'); bebt = 1.4; }
           else if (e.an === ich) serie = 0;
-          else if (e.von === ich) { serie++; trefferkreuz('aus'); api.ton('paar'); const q = SERIE[Math.min(serie, SERIE.length - 1)]; if (q) ansage(q[0], `${serie} Punkte am Stück`, q[1]); else ansage(e.kopf ? 'Kopftreffer' : 'Treffer', '+1 Punkt', '#7dff9b'); }
+          else if (e.von === ich) { serie++; trefferkreuz('aus'); Ton.waffe('aus1'); const q = SERIE[Math.min(serie, SERIE.length - 1)]; if (q) ansage(q[0], `${serie} Punkte am Stück`, q[1]); else ansage(e.kopf ? 'Kopftreffer' : 'Treffer', '+1 Punkt', '#7dff9b'); }
           else if (B) meld(`${pl[e.an].name} ist umgefallen`);
           if (e.an !== ich) fx.abschuss(wo, e.an === -1 ? ['#ffd33d', '#ff3b30', '#ffffff'] : [e.von < 0 ? '#eef2f7' : WA[e.von][0].farbe, FIG[pl[e.an].fig].top, FIG[pl[e.an].fig].hose]);
         }
@@ -272,7 +278,7 @@ export default function (feld, api) {
       hud();
     },
     weg() {
-      cancelAnimationFrame(rf); musik = null; Ton.musik?.(null); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
+      cancelAnimationFrame(rf); musik = null; Ton.musik?.(null); Ton.waffe('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
       removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', los);
       sz.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss();
     }

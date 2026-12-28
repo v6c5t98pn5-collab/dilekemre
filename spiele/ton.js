@@ -1,4 +1,5 @@
 /* Kurze Töne ohne Dateien */
+import * as W from './waffenton.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
@@ -71,11 +72,14 @@ const T = {
   },
   fern: () => rausch(0.1, 900, 0.12), hit: () => pieps(1300, 0, 0.05, 'square', 0.06), aua: () => pieps(180, 0, 0.14, 'sawtooth', 0.12, 90), laden: () => { pieps(300, 0, 0.04, 'square', 0.05); pieps(420, 0.12, 0.04, 'square', 0.05); }, herz: () => { pieps(600, 0, 0.1); pieps(900, 0.08, 0.15); }
 };
+/* Waffen der Arena: was = 'schuss', 'nachladen', 'halt', 'wechsel', 'treffer', 'kopf', 'aus1', 'vorbei' */
+export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }
 
 /* ---- Musik: eigene Stücke, die im Browser entstehen, ohne Dateien. Je Takt acht Achtel.
    Episch (ep): akk = [Halbtöne über dem Grundton, Tongeschlecht] je Takt, mel = Halbtöne über dem Grundton (null = Ton klingt weiter).
    Aufbau in vier Runden: Streicher und Pauken, dann Bläser, dann mit Chor, dann ruhiger Anlauf.
+   Die Arena hat ein eigenes, düsteres Stück (du), siehe duester().
    Die Übung hat ein ruhiges Stück: akk mit MIDI-Grundton, dazu bass und trom */
 const _ = null;
 const STUECKE = {
@@ -89,8 +93,7 @@ const STUECKE = {
     mel: [[0, _, 3, _, 7, _, _, 7], [10, _, 9, _, 5, _, 2, _], [3, _, 7, _, 12, _, _, 10], [7, _, 5, _, 2, _, _, _], [10, _, 7, _, 3, _, 7, _], [5, _, 2, _, 10, _, _, _], [9, _, 12, _, 9, _, 5, _], [7, _, _, _, 0, _, _, _]] },
   muenchen: { ep: 1, bpm: 140, ton: 53, akk: [[0, 'd'], [5, 'd'], [7, 'd'], [0, 'd'], [9, 'm'], [5, 'd'], [7, 'd'], [0, 'd']],
     mel: [[0, _, 0, 4, 7, _, _, _], [9, _, 12, _, 9, _, 5, _], [7, _, 11, _, 14, _, 11, _], [12, _, _, 7, 4, _, _, _], [12, _, _, 9, 4, _, _, _], [5, _, 9, _, 12, _, 14, _], [14, _, 12, _, 11, _, 7, _], [12, _, _, _, _, _, _, _]] },
-  arena: { ep: 1, bpm: 150, ton: 48, akk: [[0, 'm'], [0, 'm'], [8, 'd'], [10, 'd'], [0, 'm'], [3, 'd'], [8, 'd'], [7, 'd']],
-    mel: [[0, _, _, 3, _, _, 7, _], [8, _, 7, _, 3, _, 2, _], [0, _, _, 3, _, _, 8, _], [10, _, _, 5, _, _, 2, _], [12, _, _, 7, _, _, 12, _], [15, _, 14, _, 10, _, 7, _], [12, _, _, 8, _, _, 12, _], [11, _, _, _, 14, _, _, _]] },
+  arena: { du: 1, bpm: 140, ton: 37, akk: [0, 0, -4, -2, 0, 0, 1, -2] },
   boss: { ep: 1, bpm: 158, ton: 50, akk: [[0, 'm'], [1, 'd'], [0, 'm'], [10, 'd'], [8, 'd'], [1, 'd'], [7, 'd'], [7, 'd']],
     mel: [[0, _, 0, _, 1, _, 0, _], [8, _, _, _, 5, _, 1, _], [0, _, 0, _, 3, _, 7, _], [5, _, _, _, 2, _, -2, _], [12, _, _, 8, _, _, 3, _], [13, _, _, 8, _, _, 5, _], [11, _, _, _, 7, _, _, _], [14, _, 11, _, 7, _, 2, _]] },
   uebung: { bpm: 84, ton: 77, akk: [[41, 'd7'], [38, 'm7'], [43, 'm7'], [36, 'd']], bass: [0, _, _, 0, _, 7, _, _], trom: 'b.h.s.hb', art: 'sine', laut: 0.06, zupf: 'sine',
@@ -137,10 +140,37 @@ function episch(m, n, t, d) {
   if (n % (L * 8) === 0 && takt) becken(t, 2.2, 0.13); if (T === L - 1 && i === 0) becken(t, d * 8, ruhig ? 0.1 : 0.05, true);
   if (T === L - 1 && i >= 4) for (const h of [0, 0.5]) pauke(t + h * d, 0.1 + (i - 4 + h) * 0.055, 135); // Wirbel in die nächste Runde
 }
+/* ---- Arena: düster und treibend, wie in modernen Shootern. Verzerrter Bass in Sechzehnteln, der sich bei jeder Bassdrum duckt,
+   schwere Schläge im halben Tempo, tiefe Gitarren, Alarmton, Metall. Vier Runden zu acht Takten: Anspannung, Angriff, volle Kraft, Stille vor dem Sturm ---- */
+function maschine() {
+  const w = ctx.createWaveShaper(), k = new Float32Array(1024), f = ctx.createBiquadFilter(), p = ctx.createGain(), e = ctx.createGain(), l = ctx.createGain(); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; k[i] = Math.tanh(x * 7) * 0.9; }
+  w.curve = k; f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 5; e.gain.value = 0.34; e.connect(w).connect(f).connect(p).connect(l).connect(spur); l.gain.value = 0.26; return { rein: e, filter: f, pump: p };
+}
+const BASS = ['x..x..x.x..x..xx', 'x.x..xx.x.x..x.x', 'xx.xx.xxx.xx.x.x', 'x...............'], KICK = ['x.........x.....', 'x......x..x.....', 'x..x..x...x..x..', 'x...............'], HUT = ['..x...x...x...x.', 'x.x.x.x.x.x.x.xx', 'xxx.xxx.xxx.xxxx', '................'];
+function duester(m, n, t, d) {
+  const takt = Math.floor(n / 8), T = takt % 8, runde = Math.floor(takt / 8) % 4, G = m.ton + m.akk[T], M = hall.m ||= maschine(), still = runde === 3, voll = runde === 2, d2 = d / 2;
+  for (const h of [0, 1]) { const s = (n % 8) * 2 + h, z = t + h * d2;
+    if (KICK[runde][s] === 'x') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(165, z); o.frequency.exponentialRampToValueAtTime(38, z + 0.11); g.gain.setValueAtTime(0.4, z); g.gain.exponentialRampToValueAtTime(0.0008, z + 0.36); o.connect(g).connect(spur); o.start(z); o.stop(z + 0.37); tupf(z, 0.02, 3200, 0.22); M.pump.gain.cancelScheduledValues(z); M.pump.gain.setValueAtTime(0.12, z); M.pump.gain.linearRampToValueAtTime(1, z + 0.17); }
+    if (BASS[runde][s] === 'x') { const hoch = s % 8 === 6 ? 12 : s === 15 ? 7 : 0, dauer = still ? d * 7.5 : d2 * 0.92; for (const v of [-9, 9]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(G + hoch); o.detune.value = v; g.gain.setValueAtTime(0.5, z); g.gain.setValueAtTime(0.5, z + dauer * 0.8); g.gain.linearRampToValueAtTime(0.0001, z + dauer); o.connect(g).connect(M.rein); o.start(z); o.stop(z + dauer + 0.01); } note(hz(G), z, dauer, 'sine', still ? 0.09 : 0.06); M.filter.frequency.setValueAtTime(still ? 200 : [340, 620, 900][runde] * (1 + (s % 4) * 0.22 + T * 0.05), z); if (still) M.filter.frequency.linearRampToValueAtTime(1500, z + dauer); }
+    if (HUT[runde][s] === 'x') tupf(z, s % 4 === 2 ? 0.09 : 0.025, 9000, s % 4 === 2 ? 0.05 : 0.032, true);
+    if (runde && !still && s === 8) { tupf(z, 0.24, 1500, 0.34); tupf(z, 0.09, 4200, 0.2, true); note(182, z, 0.13, 'triangle', 0.26); note(118, z, 0.18, 'sine', 0.2); const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = puffer; g.gain.setValueAtTime(0.1, z); g.gain.exponentialRampToValueAtTime(0.0008, z + 0.08); q.connect(g).connect(hall); q.start(z); q.stop(z + 0.08); }
+    if (voll && (s === 7 || s === 11) && T % 2) tupf(z, 0.07, 2100, 0.12); // Geisterschläge
+    if (!still && (s === 5 || s === 13) && T % 2 === runde % 2) for (const f of [2310, 3470, 5120]) gruppe(f, z, 0.07, 0.012, { von: 6000, bis: 6000, art: 'square', n: 1, wo: s === 5 ? 0.6 : -0.6, raum: 0.9 }); // Metall
+    if (runde === 1 && s % 4 === 0 || voll && 'x..x..x...x.x...'[s] === 'x') for (const q of [12, 19]) gruppe(hz(G + q), z, voll ? d2 * 2.2 : d * 1.6, 0.05, { an: 0.004, von: 420, bis: 2000, n: 2, breit: 14, wo: q === 19 ? 0.45 : -0.45, raum: 0.12 }); // tiefe Gitarren
+    if (still && s % 4 === 0) { const f = [12, 24, 27, 31, 24, 32, 31, 27][(T * 4 + s / 4) % 8]; note(hz(m.ton + f + 12), z, d * 3, 'triangle', 0.075); note(hz(m.ton + f + 24), z, d * 1.6, 'sine', 0.03); } // einsames Klavier
+    if (!still && 'x.x.xx.x'[s % 8] === 'x') gruppe(hz(m.ton + 36 + [0, 0, 1, 0, 3, 0, 1, -2][(s + T) % 8]), z, d2 * 0.7, runde ? 0.018 : 0.026, { von: 700 + T * 160, bis: 1500 + T * 260, art: 'square', n: 1, wo: s % 2 ? 0.5 : -0.5, raum: 0.35 }); // tickende Spannung
+  }
+  const i = n % 8;
+  if (i === 0 && T % 4 === 0) { for (const q of [0, 12, 13]) gruppe(hz(G + q), t, d * 7, q === 13 ? 0.03 : 0.085, { an: 0.03, von: 130, bis: 1100, n: 3, breit: 24, raum: 0.9 }); } // Donnerhorn
+  if (voll && i === 0) gruppe(hz(m.ton + 36 + [0, 3, 1, -2, 0, 7, 8, 6][T]), t, d * 7.6, 0.05, { an: 0.05, von: 900, bis: 3000, n: 3, breit: 18, wo: 0.1, raum: 0.8 }); // Alarm-Melodie
+  if (runde && i === 0) for (const q of [24, 27, 31]) gruppe(hz(G + q), t, d * 8.1, 0.016, { an: d * 2, von: 500, bis: 950, n: 2, breit: 15, raum: 1 });
+  if (T === 0 && i === 0 && takt) { becken(t, 1.8, 0.12); pauke(t, 0.5, 80); } if (T === 7 && i === 0) becken(t, d * 8, still ? 0.16 : 0.07, true);
+  if (T === 7 && i >= 4 && still) for (const h of [0, 0.5]) tupf(t + h * d, 0.08, 1700, 0.06 + (i - 4 + h) * 0.05);
+}
 function weiter() { // plant immer ein kurzes Stück voraus
-  if (!stueck || !ctx || ctx.state !== 'running') return; if (!spur) { if (!puffer) rausch(0.01, 100, 0.0001); spur = ctx.createGain(); spur.gain.value = 0.0001; const k = ctx.createDynamicsCompressor(); k.threshold.value = -20; k.ratio.value = 5; k.attack.value = 0.006; k.release.value = 0.2; spur.connect(k).connect(ctx.destination); hall = STUECKE[stueck].ep ? saal() : null; laut(); }
+  if (!stueck || !ctx || ctx.state !== 'running') return; if (!spur) { if (!puffer) rausch(0.01, 100, 0.0001); spur = ctx.createGain(); spur.gain.value = 0.0001; const k = ctx.createDynamicsCompressor(); k.threshold.value = -20; k.ratio.value = 5; k.attack.value = 0.006; k.release.value = 0.2; spur.connect(k).connect(ctx.destination); hall = STUECKE[stueck].ep || STUECKE[stueck].du ? saal() : null; laut(); }
   const m = STUECKE[stueck], d = 30 / m.bpm; if (naechste < ctx.currentTime) naechste = ctx.currentTime + 0.05; if (document.hidden || !an) return;
-  while (naechste < ctx.currentTime + 0.6) { (m.ep ? episch : achtel)(m, stelle++, naechste, d); naechste += d; }
+  while (naechste < ctx.currentTime + 0.6) { (m.du ? duester : m.ep ? episch : achtel)(m, stelle++, naechste, d); naechste += d; }
 }
 /* Startet das Stück der Bühne, wechselt es oder stoppt mit null. Ohne Fingertipp wartet es, bis der Browser Ton erlaubt */
 export function musik(id) {
