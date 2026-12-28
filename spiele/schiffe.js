@@ -5,7 +5,7 @@ export default function (feld, api) {
   function aufstellen() {
     feld.innerHTML = `<div class="brettspiel"><div class="ansage"></div><div class="see gross" id="meer"></div><div class="reihe" style="width:min(94cqw,440px)"><button class="knopf" id="misch">Neu mischen</button><button class="knopf haupt" id="fertig">Fertig</button></div></div>`;
     const m = feld.querySelector('#meer');
-    const mal = () => { m.innerHTML = [...Array(N * N)].map((_, x) => { const k = fl.findIndex(s => felder(s).includes(x)); return `<i ${k >= 0 ? `class="s" style="background:${['#3d4c63', '#6a4a7c', '#35706b', '#8a5a34', '#59657a'][k]}"` : ''}></i>`; }).join(''); };
+    const mal = () => { m.innerHTML = [...Array(N * N)].map((_, x) => { const k = fl.findIndex(s => felder(s).includes(x)); return `<i ${k >= 0 ? `class="s" style="background:${['#ff8fa8', '#b79bff', '#7fe0c8', '#ffcf7a', '#a9c7ff'][k]}"` : ''}></i>`; }).join(''); };
     let z = null;
     const bei = e => { const r = m.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * N), Math.floor((e.clientY - r.top) / r.height * N)]; };
     m.onpointerdown = e => {

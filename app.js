@@ -1,5 +1,5 @@
 /* Startseite, Räume, Verbindung */
-import { FIG, kopf, figur } from './figuren.js';
+import { FIG, kopf, kopfFrei, figur } from './figuren.js';
 import { BILD } from './spiele/bilder.js';
 import { SPIELE } from './regeln/alle.js';
 import { ARSENAL } from './regeln/arena.js';
@@ -103,7 +103,7 @@ function verlassen() {
 function heim() {
   verlassen(); ansicht?.weg?.(); ansicht = null; schliess();
   $('raum').hidden = true; $('raum').replaceChildren(); $('start').hidden = false;
-  history.replaceState(null, '', location.pathname); startseite();
+  history.replaceState(null, '', location.pathname); startseite(); scrollTo(0, 0);
 }
 function beitreten(code) {
   if (!online) { will = code; hinweis('Verbinde …'); return; }
@@ -122,18 +122,40 @@ function netz() {
   }
   for (const b of blatt.querySelectorAll('[data-netz]')) b.disabled = !online;
 }
+const HERZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>';
+const HELDEN = ['brawl', 'arena', 'boss'];
+const REGALE = [['Action', HELDEN], ['Karten und Brettspiele', ['uno', 'okey', 'mensch', 'viergewinnt']], ['Schnelle Runden', ['flug', 'schere', 'tictactoe', 'memory', 'schiffe']]];
+const WER = { uno: 'emre', okey: 'kaan', mensch: 'aylin', viergewinnt: 'mira', flug: 'dilek', schere: 'leon', tictactoe: 'emre', memory: 'dilek', schiffe: 'kaan' };
+const kachel = k => (HELDEN.includes(k) ? `<button class="kachel breit" data-s="${k}">${BILD[k]}<span>${INFO[k].name}<small>${INFO[k].kurz}</small></span></button>`
+  : `<button class="kachel" data-s="${k}" style="--f:${INFO[k].f}"><img class="wer" src="${kopfFrei(WER[k])}" width="200" height="200" alt=""><div class="zeug">${BILD[k]}</div><span>${INFO[k].name}<small>${spieler(k)}</small></span></button>`);
+const gespielt = () => { try { const g = JSON.parse(lager.get('gespielt')) || {}; return Object.fromEntries(Object.entries(g).filter(([k, v]) => INFO[k] && v?.n)); } catch { return {}; } };
+function merken(k) { const g = gespielt(); g[k] = { n: (g[k]?.n || 0) + 1, t: Date.now() }; lager.set('gespielt', JSON.stringify(g)); }
+let heldUhr, heldNr = 0;
 function startseite() {
-  const siege = +(lager.get('siege') || 0);
-  $('start').innerHTML = `<section class="ich">${figur(profil.fig)}<div><h1>${esc(profil.name || 'Hallo!')}</h1><p>${siege ? `${siege} ${siege === 1 ? 'Sieg' : 'Siege'} bisher` : 'Such dir ein Spiel aus.'}</p><button class="knopf gelb" id="kProfil">Figur wählen</button></div></section>
-  <form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode" aria-label="Raumcode"><button class="knopf haupt">Beitreten</button></form>
-  ${tvSpiele().length ? '<button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#17324a"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#ff8fb8"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#17324a" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button>' : ''}
-  <p id="netz"></p>
-  <div class="kacheln">${Object.entries(INFO).map(([k, s]) => `<button class="kachel ${['arena', 'boss', 'brawl'].includes(k) ? 'breit' : ''}" data-s="${k}" style="--f:${s.f}">${BILD[k] || ''}<span>${s.name}<small>${s.kurz || spieler(k)}</small></span></button>`).join('')}</div>
-  <div class="fuss"><button id="kTon"></button><span>dilekemre.de</span></div>`;
-  const t = () => { $('kTon').textContent = tonAn() ? 'Ton ausschalten' : 'Ton einschalten'; };
+  const siege = +(lager.get('siege') || 0), g = gespielt(), alle = Object.keys(g), zuletzt = alle.slice().sort((a, b) => g[b].t - g[a].t).slice(0, 6), top = alle.length > 4 ? alle.slice().sort((a, b) => g[b].n - g[a].n).slice(0, 5) : [];
+  const regal = (t, l, f = kachel) => `<section class="regal"><h2>${t}</h2><div class="band">${l.map(f).join('')}</div></section>`;
+  $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
+  <section class="held">${HELDEN.map(k => `<div class="bild"><picture><source media="(max-aspect-ratio:1/1)" srcset="bilder/hoch-${k}.webp"><img src="bilder/held-${k}.webp" alt=""></picture></div>`).join('')}<div><h1></h1><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></section>
+  <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
+  ${tvSpiele().length ? '<button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#fff"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#f0183f"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button>' : ''}<p id="netz"></p></div>
+  ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : ''}
+  ${REGALE.map(([t, l]) => regal(t, l)).join('')}
+  ${top.length ? regal('Deine Top 5', top, (k, i) => `<div class="platz"><b aria-hidden="true">${i + 1}</b>${kachel(k)}</div>`) : ''}
+  <div class="fuss"><span>${siege ? `${siege} ${siege === 1 ? 'Sieg' : 'Siege'} bisher` : ''}</span><span>dilekemre.de</span></div>`;
+  const t = () => { $('kTon').setAttribute('aria-label', tonAn() ? 'Ton ausschalten' : 'Ton einschalten'); $('kTon').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4z"/><path d="${tonAn() ? 'M16.500 9a4.200 4.200 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11' : 'M16.500 9.500l5 5M21.500 9.500l-5 5'}"/></svg>`; };
   t(); $('kTon').onclick = () => { tonUm(); t(); };
   $('kProfil').onclick = () => profilWahl();
   if ($('kTv')) $('kTv').onclick = () => tvWahl(tvSpiele()[0]);
+  const held = n => {
+    heldNr = (n + HELDEN.length) % HELDEN.length; const k = HELDEN[heldNr], h = $('start').querySelector('.held');
+    h.querySelectorAll('.bild').forEach((b, i) => b.classList.toggle('da', i === heldNr)); h.querySelectorAll('[data-h]').forEach((b, i) => b.setAttribute('aria-current', i === heldNr));
+    h.querySelector('h1').textContent = INFO[k].name; h.querySelector('p').textContent = INFO[k].kurz;
+    $('hSpiel').onclick = () => spielWahl(k); $('hFreund').onclick = () => (online ? mitName(() => { lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte: SPIELE[k].karten?.[0] }); }) : hinweis('Online-Spielen ist gerade nicht erreichbar.'));
+  };
+  const lauf = () => { clearInterval(heldUhr); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) heldUhr = setInterval(() => { if (!$('start').hidden && !blatt.open && !document.hidden && scrollY < 300) held(heldNr + 1); }, 7000); };
+  held(heldNr); lauf();
+  for (const b of $('start').querySelectorAll('[data-h]')) b.onclick = () => { held(+b.dataset.h); lauf(); };
+  const hd = $('start').querySelector('.held'); let wisch = null; hd.onpointerdown = e => { wisch = e.clientX; }; hd.onpointerup = hd.onpointercancel = e => { const d = e.clientX - (wisch ?? e.clientX); wisch = null; if (Math.abs(d) > 45) { held(heldNr + (d < 0 ? 1 : -1)); lauf(); } }; hd.style.touchAction = 'pan-y';
   $('start').querySelector('form').onsubmit = e => {
     e.preventDefault();
     const c = $('codefeld').value.trim().toUpperCase();
@@ -141,9 +163,11 @@ function startseite() {
     if (!online) return hinweis('Online-Spielen ist gerade nicht erreichbar.');
     mitName(() => beitreten(c));
   };
-  for (const k of document.querySelectorAll('.kachel')) k.onclick = () => spielWahl(k.dataset.s);
+  for (const k of $('start').querySelectorAll('.kachel')) k.onclick = () => spielWahl(k.dataset.s);
   netz();
 }
+addEventListener('scroll', () => $('start').querySelector('.oben-leiste')?.classList.toggle('zu', scrollY > 60), { passive: true });
+$('herzen').innerHTML = Array.from({ length: 16 }, (_, i) => HERZ.replace('<svg', `<svg style="--x:${(i * 37 + 4) % 97}%;--g:${14 + (i * 29) % 46}px;--o:${(0.09 + (i * 7 % 10) / 55).toFixed(2)};--d:${15 + (i * 11) % 17}s;--v:-${(i * 13) % 31}s"`)).join('');
 const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${max} Spieler` : `${min} bis ${max} Spieler`; };
 function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
 function profilWahl(danach) {
@@ -173,7 +197,7 @@ function spielWahl(k) {
   const g = SPIELE[k], wahl = g.max > g.min && g.max > 2, ab = k === 'boss' ? 1 : Math.max(2, g.min);
   let n = g.id === 'flug' ? 3 : k === 'boss' ? 1 : g.max, karte = g.karten?.[0];
   const zahlen = Array.from({ length: g.max - ab + 1 }, (_, i) => ab + i);
-  const i = zeige(`<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
+  const i = zeige(`${HELDEN.includes(k) ? `<div class="banner">${BILD[k]}</div>` : kachel(k).replace('<button class="kachel"', '<div class="kachel schau"').replace('</button>', '</div>').replace(/data-s="\w+"/, '')}<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
   ${k === 'arena' || k === 'boss' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
   ${kartenWahl(g, karte)}
   <button class="knopf haupt" data-netz id="wZufall">Online gegen irgendwen</button>
@@ -284,6 +308,7 @@ const LADEN = {
 async function spielStart() {
   ansicht?.weg?.();
   const meins = ansicht = { runde: raum.runde, bereit: false };
+  if (!istTv()) merken(raum.spiel);
   $('koerper').innerHTML = '<div class="leiste"></div><div id="feld"></div>';
   $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten);
   let modul;

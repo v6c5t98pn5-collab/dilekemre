@@ -32,32 +32,40 @@ export default function (feld, api) {
     } else if (tot && y < H + 80) { vy += 1250 * dt; y += vy * dt; }
     else if (v && !tot) y = 280 + Math.sin(t / 260) * 9;
     x.setTransform(s, 0, 0, s, 0, 0);
-    x.fillStyle = '#a7dcf7'; x.fillRect(0, 0, breit, H);
-    x.fillStyle = '#d3eefb'; for (let i = 0; i < breit / 150 + 2; i++) { const X = i * 150 - (weg * 0.25) % 150, Y = 90 + ((i + Math.floor(weg * 0.25 / 150)) * 73) % 150; x.beginPath(); x.ellipse(X, Y, 42, 15, 0, 0, 7); x.ellipse(X + 18, Y - 12, 24, 16, 0, 0, 7); x.fill(); }
-    x.fillStyle = '#7cc48a'; for (let i = 0; i < breit / 120 + 2; i++) { const X = i * 120 - (weg * 0.5) % 120; x.beginPath(); x.ellipse(X, H - 34, 90, 60, 0, 0, 7); x.fill(); }
+    // Abendhimmel über Berlin, drei Ebenen in verschiedenem Tempo
+    const lauf = (tempo, abst, fn) => { const w = weg * tempo, n = Math.floor(w / abst); for (let i = -1; i < breit / abst + 2; i++) fn(i * abst - w % abst, i + n); };
+    const g = (y0, y1, ...f) => { const v = x.createLinearGradient(0, y0, 0, y1); f.forEach((c, i) => v.addColorStop(i / (f.length - 1), c)); return v; };
+    x.fillStyle = g(0, H, '#2b1a63', '#8a2f8f', '#ff6f7d', '#ffc27a'); x.fillRect(0, 0, breit, H);
+    x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(breit * 0.72, 400, 62, 0, 7); x.fill(); x.fillStyle = '#fff3cf40'; x.beginPath(); x.arc(breit * 0.72, 400, 92, 0, 7); x.fill();
+    x.fillStyle = '#ffffffb0'; lauf(0.05, 47, (X, n) => { const r = (n * 7919 % 97 + 97) % 97; x.fillRect(X, 14 + r * 2.200, 2 + r % 2, 2 + r % 2); });
+    lauf(0.12, 190, (X, n) => { const Y = 110 + ((n * 73 % 150) + 150) % 150; x.fillStyle = '#ffb3c94d'; x.beginPath(); for (const [a, b, r] of [[0, 0, 24], [28, -12, 30], [60, 0, 24], [30, 6, 28]]) { x.moveTo(X + a + r, Y + b); x.arc(X + a, Y + b, r, 0, 7); } x.fill(); });
+    lauf(0.25, 92, (X, n) => { const r = ((n * 53 % 100) + 100) % 100, h = 90 + r * 1.300; x.fillStyle = '#7a2a78'; x.fillRect(X, H - 34 - h, 74, h); if (r > 62) { x.fillRect(X + 34, H - 34 - h - 70, 5, 70); x.beginPath(); x.arc(X + 36.5, H - 34 - h - 34, 12, 0, 7); x.fill(); } x.fillStyle = '#ffcf7a80'; for (let a = 0; a < 3; a++) for (let b = 0; b < h / 26 - 1; b++) if ((n + a * 3 + b * 5) % 4) x.fillRect(X + 11 + a * 20, H - 34 - h + 14 + b * 26, 10, 12); });
+    lauf(0.5, 78, (X, n) => { x.fillStyle = '#451a5c'; x.beginPath(); for (const [a, b, r] of [[0, 0, 34], [30, -16 - ((n * 31 % 14) + 14) % 14, 32], [58, 0, 34]]) { x.moveTo(X + a + r, H - 38 + b); x.arc(X + a, H - 38 + b, r, 0, 7); } x.fill(); });
     if (v) for (let k = Math.max(0, Math.floor((weg - 200) / AB) - 1); ; k++) {
       const X = (k + 1) * AB - weg + px; if (X > breit + 60) break;
-      const L = lochBei(k), o = L - LUECKE / 2, u = L + LUECKE / 2;
-      for (const [a, b] of [[-20, o + 20], [u, H - u]]) { x.fillStyle = '#2fa65a'; x.beginPath(); x.roundRect(X - 28, a, 56, b, 10); x.fill(); x.fillStyle = '#ffffff33'; x.fillRect(X - 20, a, 9, b); }
-      x.fillStyle = '#23864a'; x.beginPath(); x.roundRect(X - 34, o - 20, 68, 20, 7); x.roundRect(X - 34, u, 68, 20, 7); x.fill();
+      const L = lochBei(k), o = L - LUECKE / 2, u = L + LUECKE / 2, fs = x.createLinearGradient(X - 28, 0, X + 28, 0); fs.addColorStop(0, '#1a7f6c'); fs.addColorStop(0.3, '#5fe0bd'); fs.addColorStop(1, '#0f5a55');
+      x.strokeStyle = '#1a1033'; x.lineWidth = 4;
+      for (const [a, b] of [[-20, o + 20], [u, H - u]]) { x.fillStyle = fs; x.beginPath(); x.rect(X - 28, a, 56, b); x.fill(); x.stroke(); }
+      x.fillStyle = fs; for (const y0 of [o - 24, u]) { x.beginPath(); x.roundRect(X - 35, y0, 70, 24, 8); x.fill(); x.stroke(); }
+      x.fillStyle = k < tor ? '#ffffff' : '#ffffff70'; x.beginPath(); x.moveTo(X, u + 19); x.bezierCurveTo(X - 14, u + 8, X - 6, u, X, u + 7); x.bezierCurveTo(X + 6, u, X + 14, u + 8, X, u + 19); x.fill();
     }
-    x.fillStyle = '#4f9d58'; x.fillRect(0, H - 34, breit, 34); x.fillStyle = '#6cb974'; x.fillRect(0, H - 34, breit, 7);
+    x.fillStyle = '#2a1145'; x.fillRect(0, H - 34, breit, 34); x.fillStyle = '#ff7fae'; x.fillRect(0, H - 34, breit, 5);
     schweif.unshift(y); schweif.length = Math.min(schweif.length, 40);
     const vogelBei = (i, X, Y, g, w) => { const b = voegel[i][Math.floor(t / 90 + i) % 2]; if (!b.complete || !b.width) return; x.save(); x.translate(X, Y); x.rotate(w); x.drawImage(b, -g / 2, -g * 0.44, g, g * 0.875); x.restore(); };
     const w0 = Math.max(-0.4, Math.min(1, vy / 700));
     if (dilek) { vogelBei(1, px - 44, (schweif[12] ?? y) - 22, 34, w0 / 2); vogelBei(2, px - 52, (schweif[20] ?? y) + 16, 34, w0 / 2); }
     vogelBei(dilek ? 0 : { emre: 2, mira: 1, leon: 0, aylin: 1, kaan: 2 }[id], px, y + 8, 72, w0);
     if (kopf.complete && kopf.width) { x.save(); x.translate(px - 4, y + 6); x.rotate(w0); x.drawImage(kopf, -27, -56, 52, 52); x.restore(); }
-    x.fillStyle = '#17324a'; x.textAlign = 'center';
-    x.font = '700 54px Fredoka'; if (v) x.fillText(t < start ? Math.ceil((start - t) / 1000) : tor, breit / 2, 74);
+    x.fillStyle = '#fff'; x.strokeStyle = '#1a1033'; x.lineWidth = 9; x.lineJoin = 'round'; x.textAlign = 'center'; const text = (s, X, Y) => { x.strokeText(s, X, Y); x.fillText(s, X, Y); };
+    x.font = '700 54px Fredoka'; if (v) text(t < start ? Math.ceil((start - t) / 1000) : tor, breit / 2, 74);
     x.font = '600 21px Fredoka';
-    if (t < start) x.fillText('Tippen zum Fliegen', breit / 2, 110);
-    else if (tot && v.weg.includes(false)) x.fillText('Gelandet! Die anderen fliegen noch …', breit / 2, 110);
+    if (t < start) text('Tippen zum Fliegen', breit / 2, 110);
+    else if (tot && v.weg.includes(false)) text('Gelandet! Die anderen fliegen noch …', breit / 2, 110);
   }
   rf = requestAnimationFrame(male);
   return {
     neu(n) { if (!v) { rnd = wuerfel(n.seed); start = performance.now() + 3000; if (n.weg[api.ich]) tot = true; } v = n; },
-    leiste: v => v.pkt.map((p, i) => ({ text: `${p} Tore${v.weg[i] ? ' · gelandet' : ''}`, an: !v.weg[i] })),
+    leiste: v => v.pkt.map((p, i) => ({ text: `${p} ${p === 1 ? 'Tor' : 'Tore'}${v.weg[i] ? ' · gelandet' : ''}`, an: !v.weg[i] })),
     weg() { cancelAnimationFrame(rf); removeEventListener('keydown', taste); }
   };
 }

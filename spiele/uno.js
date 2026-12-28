@@ -1,13 +1,13 @@
 import { passt } from '../regeln/uno.js';
 const Z = {
   aus: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>',
-  dreh: '<svg viewBox="0 0 24 24"><path d="M7 20V6M3 10l4-5 4 5M17 4v14M13 14l4 5 4-5"/></svg>', wahl: '★'
+  dreh: '<svg viewBox="0 0 24 24"><path d="M7 20V6M3 10l4-5 4 5M17 4v14M13 14l4 5 4-5"/></svg>', wahl: '<svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200-5.600-3.200L6.400 20l1.300-6.200L3 9.500l6.300-.7z"/></svg>'
 };
 const FARBEN = ['Rot', 'Blau', 'Gelb', 'Grün'];
 const name = k => (k.f < 4 ? FARBEN[k.f] + ' ' : '') + ({ aus: 'Aussetzen', dreh: 'Richtungswechsel', wahl: 'Farbwahl', '+4': 'Farbwahl plus 4', '+2': 'plus 2' }[k.w] || k.w);
 const innen = k => `<u>${/^[\d+]/.test(k.w) ? k.w : ''}</u><b>${Z[k.w] || k.w}</b>`;
 export default function (feld, api) {
-  let v, uno = false, altOben = null, altDran = null;
+  let v, uno = false, altOben = null, altDran = null, vorher = null, jetzt = null;
   feld.innerHTML = '<div class="uno"><div class="ansage" style="padding-top:10px"></div><div class="mitte"></div><div class="tasten"></div><div class="hand"></div></div>';
   const [ansage, mitte, tasten, hand] = feld.firstElementChild.children;
   const lege = (k, farbe) => { api.zug({ tu: 'legen', id: k.id, farbe, uno }); uno = false; };
@@ -33,7 +33,8 @@ export default function (feld, api) {
       else if (l.tu === 'zieht' && !du) t = `${w} zieht. ${t}`;
     }
     ansage.textContent = t;
-    mitte.innerHTML = `<button class="karte rueck" aria-label="Karte ziehen"><b>Uno</b></button><div><div class="karte k${v.oben.f} ${v.oben.id !== altOben ? 'oben' : ''}" role="img" aria-label="${name(v.oben)}">${innen(v.oben)}</div><div class="farbe k${v.farbe}" role="img" aria-label="Farbe ${FARBEN[v.farbe]}"></div></div>`;
+    const passtWas = v.hand.some(k => passt(k, v)); feld.firstElementChild.className = `uno k${v.farbe}`; if (v.oben.id !== altOben) { vorher = jetzt; jetzt = v.oben; }
+    mitte.innerHTML = `<button class="stapel ${dran && v.gezogen === null && !passtWas ? 'ruf' : ''}" aria-label="Karte ziehen"><div class="karte rueck"><b>Uno</b></div>Ziehen</button><div><div class="wurf">${vorher ? `<div class="karte alt k${vorher.f}">${innen(vorher)}</div>` : ''}<div class="karte k${v.oben.f} ${v.oben.id !== altOben ? 'oben' : ''}" role="img" aria-label="${name(v.oben)}">${innen(v.oben)}</div></div><div class="farbe k${v.farbe}">${FARBEN[v.farbe]}</div></div>`;
     altOben = v.oben.id;
     mitte.firstElementChild.onclick = () => { api.ton('zieh'); api.zug({ tu: 'ziehen' }); };
     const h = v.hand.slice().sort((a, b) => a.f - b.f || a.w.localeCompare(b.w));
