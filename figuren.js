@@ -5,10 +5,10 @@ export const FIG = {
   mira: { name: 'Ayla', haut: '#d79f74', haar: '#1d1a26', haar2: '#373146', auge: '#5b3a22', auge2: '#7a5232', brau: '#1d1a26', top: '#e5484d', hose: '#2a2a3a', schuh: '#ffd33d', bg: '#ffc9c4', stil: 'bob', frau: true },
   leon: { name: 'Leon', haut: '#fbdcc0', haar: '#e3b04b', haar2: '#f2cb74', auge: '#3a7fd0', auge2: '#6aa7ea', brau: '#b98a32', top: '#f07f2e', hose: '#4c5a70', schuh: '#2b2b38', bg: '#cde3ff', stil: 'kurz' },
   aylin: { name: 'Gül', haut: '#f9d3b7', haar: '#b5432a', haar2: '#d0603f', auge: '#7d6a28', auge2: '#a58d3c', brau: '#8c3320', top: '#1f8fb0', hose: '#6a3f6b', schuh: '#ffffff', bg: '#d8ccff', stil: 'dutt', frau: true, brille: true },
-  kaan: { name: 'Mustafa', haut: '#c98d61', haar: '#17151b', haar2: '#2d2933', auge: '#4a3020', auge2: '#6b4a33', brau: '#17151b', top: '#22304a', hose: '#6b7280', schuh: '#e5484d', bg: '#a9e4de', stil: 'kappe', bart: 'kurz', kappe: '#12a594' }
+  kaan: { name: 'Josef', haut: '#c98d61', haar: '#17151b', haar2: '#2d2933', auge: '#4a3020', auge2: '#6b4a33', brau: '#17151b', top: '#22304a', hose: '#6b7280', schuh: '#e5484d', bg: '#a9e4de', stil: 'kappe', kappe: '#12a594' }
 };
 /* Der Endboss: nicht wählbar */
-export const JOSEF = { name: 'Josef', haut: '#e9b993', haar: '#3b2a20', haar2: '#523c2e', auge: '#ff3b30', auge2: '#ff8a3d', brau: '#2a1c14', top: '#23262f', hose: '#3a4256', schuh: '#e8edf3', bg: '#ffb38a', stil: 'boss', brille: true };
+export const LAIDA = { name: 'Laida', haut: '#f6efec', haar: '#8f8894', haar2: '#c9c3cc', auge: '#ff3b30', auge2: '#ff8a3d', brau: '#5a5260', top: '#7a1f3d', hose: '#2c2233', schuh: '#1b151f', bg: '#c98aa0', stil: 'laida', frau: true, brille: true };
 export const VOGEL = {
   gelb: { kopf: '#ffe14d', bauch: '#ffd21f', fluegel: '#f3b400', streif: '#c98a00', backe: '#ff9d2e', schwanz: '#e8a800' },
   weiss: { kopf: '#ffffff', bauch: '#f4f9ff', fluegel: '#dcecfb', streif: '#3d92ea', backe: '#3d92ea', schwanz: '#3d92ea' },
@@ -19,7 +19,7 @@ export const VOEGEL = ['gelb', 'weiss', 'hell'];
 /* Die Bilder entstehen aus den 3D-Modellen, siehe werkzeug/bilder.html */
 const B = 'bilder/';
 /* Rundes Porträt */
-export const kopf = id => `<img class="kopf" src="${B}kopf-${id}.webp" width="200" height="200" alt="${(FIG[id] || JOSEF).name}" style="background:${(FIG[id] || JOSEF).bg}">`;
+export const kopf = id => `<img class="kopf" src="${B}kopf-${id}.webp" width="200" height="200" alt="${(FIG[id] || LAIDA).name}" style="background:${(FIG[id] || LAIDA).bg}">`;
 /* Nur der Kopf, ohne Hintergrund */
 export const kopfFrei = id => `${B}frei-${id}.webp`;
 export const vogelBild = (art, n = 0) => `${B}vogel-${art}-${n}.webp`;

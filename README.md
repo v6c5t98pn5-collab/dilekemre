@@ -2,9 +2,9 @@
 
 Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss Josef (1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss Laida (1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
-**Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Mustafa
+**Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Josef
 
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
 „Charlottenburg“, „Park“, „München“ und „Berlin“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.

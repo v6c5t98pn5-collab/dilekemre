@@ -37,12 +37,12 @@ test('karten: Startplätze und Herzen sind frei und erreichbar', () => {
     expect(weg(o, K.start[o === K.start[0] ? 1 : 0], K)).not.toBeNull();
   }
 });
-for (let n = 1; n <= 4; n++) test(`boss: ${n} Computer gegen Josef`, () => {
+for (let n = 1; n <= 4; n++) test(`boss: ${n} Computer gegen Laida`, () => {
   const g = SPIELE.boss, art = {}, aus = [];
   for (let k = 0; k < 4; k++) {
     const s = g.neu(n, Math.random, [], ['dilek', 'emre', 'mira', 'kaan']), alle = s.sp.map((_, i) => i);
-    while (!g.ende(s)) { g.tick(s, 0.05, alle); JSON.stringify(g.sicht(s)); for (const e of s.ev) { if (e.e === 'josef') art[e.art] = (art[e.art] || 0) + 1; } s.ev = []; expect(Number.isFinite(s.boss.p[0])).toBe(true); }
-    aus.push(`${s.aus.sieger.length ? 'Sieg' : 'verloren'} ${Math.round(360 - s.zeit)}s ${s.boss.hp} [${s.sp.map(m => m.rest)}]`);
+    while (!g.ende(s)) { g.tick(s, 0.05, alle); JSON.stringify(g.sicht(s)); for (const e of s.ev) { if (e.e === 'laida') art[e.art] = (art[e.art] || 0) + 1; } s.ev = []; expect(Number.isFinite(s.boss.p[0])).toBe(true); }
+    aus.push(`${s.aus.sieger.length ? 'Sieg' : 'verloren'} ${Math.round(420 - s.zeit)}s ${s.boss.hp} [${s.sp.map(m => m.rest)}]`);
   }
   console.log(n, art, aus.join(' | '));
   expect(art.wurf).toBeGreaterThan(5);

@@ -6,11 +6,12 @@ import { ARSENAL } from './regeln/arena.js';
 import { KARTEN } from './regeln/karten.js';
 import { Raum, Regel } from './regeln/raum.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
+import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
 
 export const INFO = {
   arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Jede Figur hat eigene Waffen. Wer zuerst 10 Punkte hat, gewinnt.' },
-  boss: { name: 'Endboss Josef', kurz: 'Allein oder bis zu 4 zusammen gegen den Tastatur-Werfer', f: '#ffb38a', hilfe: 'Besiegt Josef vor dem Schloss Charlottenburg! Weich seinen Tastaturen aus, lauf bei Tastatur-Regen von den roten Feldern weg und spring, wenn er stampft. Jeder hat drei Leben. Treffer am Kopf zählen mehr.', ende: s => (s.length ? 'Josef ist besiegt!' : 'Josef hat gewonnen!') },
+  boss: { name: 'Endboss Laida', kurz: 'Allein oder bis zu 4 zusammen gegen die Schokoladen-Werferin', f: '#ffb38a', hilfe: 'Besiegt Laida vor dem Schloss Charlottenburg! Weicht ihrer Schokolade aus, lauft bei Schokoladen-Regen von den roten Feldern weg und springt, wenn sie stampft. Wenn sie nascht, schießt sofort, sonst heilt sie sich. Jeder hat drei Leben. Treffer am Kopf zählen mehr.', ende: s => (s.length ? 'Laida ist besiegt!' : 'Laida hat gewonnen!') },
   brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Heb Waffen mit „Leicht“ auf, jede Figur hat zwei eigene. „Spezial“ sieht mit Richtung hoch, zur Seite und runter immer anders aus, und wer damit rauswirft, löst seinen Finisher aus. Zum Ausprobieren gibt es die Map „Übung“. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten.' },
   mensch: { name: 'Mensch ärgere dich nicht', f: '#ff9f68', hilfe: 'Mit einer 6 kommt eine Figur heraus und du darfst noch einmal würfeln. Wer zuerst alle vier Figuren im Ziel hat, gewinnt.' },
@@ -346,7 +347,7 @@ function blase(i, text) {
 }
 function ende(alt) {
   const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && raum.spiel !== 'boss';
-  if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); }
+  if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); if (s.length && !allein && (ich || schirm)) konfetti($('raum'), 7); }
   const text = INFO[raum.spiel].ende ? INFO[raum.spiel].ende(s) : allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`;
   const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm;
   const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : ''}"><div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => figur(raum.plaetze[i].fig, s.length ? 'jubel' : '')).join('')}</div><h2>${text}</h2>
