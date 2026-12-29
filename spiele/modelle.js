@@ -119,10 +119,10 @@ function kopf(h, id, krone = true, zopf = true) {
   const haar = (u, v) => ((u * 7 + v * 3) % 5 === 0 ? B : (u * 3 + v) % 7 === 0 ? C : A);
   h.q(16, 16, 16, gesicht(f, id), 0, 0, 0);
   // Schale um den Kopf: vorn der Pony, seitlich und hinten je nach Frisur
-  const pony = { lang: (m, v) => v < 3 || v < 5 && m < 5 || m < 2, locken: (m, v) => v < 4 && !(v === 3 && m % 3 === 1) || m < 1 && v < 8, bob: (m, v) => v < 5 || m < 2 && v < 15, dutt: (m, v) => v < 3 || v < 4 && m < 6 || v < 6 && m < 3 || m < 1 && v < 11, zoepfe: (m, v) => v < 3 || v === 3 && m < 7 || v === 4 && m < 5 || v < 7 && m < 3 || m < 2, kappe: (m, v) => v < 5, laida: (m, v) => v < 3 || v < 5 && m < 5 || m < 2 && v < 14 }[st];
-  const lang = { lang: 18, bob: 18, locken: 13, dutt: 12, zoepfe: 18, kappe: 9, laida: 15 }[st];
+  const pony = { lang: (m, v) => v < 3 || v < 5 && m < 5 || m < 2, locken: (m, v) => v < 4 && !(v === 3 && m % 3 === 1) || m < 1 && v < 8, bob: (m, v) => v < 5 || m < 2 && v < 15, dutt: (m, v) => v < 3 || v < 4 && m < 6 || v < 6 && m < 3 || m < 1 && v < 11, zoepfe: (m, v) => v < 3 || v === 3 && m < 7 || v === 4 && m < 5 || v < 7 && m < 3 || m < 2, scheitel: (m, v) => v < 2 || v < 3 && m < 8 || v < 4 && m < 6 || v < 5 && m < 4 || v < 7 && m < 3 || m < 2 && v < 9, laida: (m, v) => v < 3 || v < 5 && m < 5 || m < 2 && v < 14 }[st];
+  const lang = { lang: 18, bob: 18, locken: 13, dutt: 12, zoepfe: 18, scheitel: 11, laida: 15 }[st];
   h.q(18, 18, 18, (s, u, v) => {
-    if (st === 'kappe' && (s === 'o' || s !== 'u' && v < 6)) return s === 'v' && v > 1 && v < 5 && u > 6 && u < 11 ? '#ffd33d' : v === 5 && s !== 'o' ? dunkel(f.kappe, 0.7) : f.kappe;
+    if (st === 'scheitel' && (u === 8 || u === 9) && (s === 'o' && v < 13 || s === 'v' && v < 2)) return dunkel(f.haut, 0.86); // die Scheitellinie
     if (s === 'o') return haar(u, v);
     if (s === 'u') return null;
     if (s === 'v') return pony(Math.min(u, 17 - u), v) ? haar(u, v) : null;
@@ -145,7 +145,10 @@ function kopf(h, id, krone = true, zopf = true) {
     if (Q < -0.4 && y < 0.5 || y < 0.1 && Q < 0) continue;
     const n = 3 + (i % 3), F = [A, B, A, C][i % 4]; h.q(n, n, n, (s, u, v) => (u === 0 || v === n - 1 ? C : u === n - 1 && v === 0 ? B : F), X / M * 9.4 * PX, (y / M * 9.4 + z()) * PX, Q / M * 9.4 * PX);
   }
-  if (st === 'kappe') { h.q(14, 1, 7, dunkel(f.kappe, 0.75), 0, 4 * PX, -12 * PX); h.q(16, 4, 16, f.kappe, 0, 10 * PX, 0); h.q(2, 1, 2, '#fff', 0, 12.5 * PX, 0); }
+  if (st === 'scheitel') for (const s of [-1, 1]) { // Mittelscheitel: von der Mitte fallen die Strähnen nach beiden Seiten
+    const str = (w, k, d, x, y, q, o) => h.q(w, k, d, (t, u, v) => ((t === 'v' || t === 'o') && (u * 3 + (s > 0 ? 1 : 2)) % 5 === 0 ? B : v === k - 1 && t === 'v' ? C : (u + v) % 4 === 0 ? C : A), s * x * PX, y * PX, q * PX, o);
+    str(8, 2, 14, 5, 9.7, 1.2, { quat: [0, 0, -s * 0.16] }); str(7, 3, 3, 4.5, 8.3, -8.9, { quat: [0, 0, -s * 0.42] }); str(4, 5, 3, 7.7, 5.2, -8.8, { quat: [0, 0, -s * 0.24] }); str(3, 4, 3, 9, 1.6, -7.8, { quat: [0, 0, s * 0.08] }); str(3, 8, 9, 9, 4.4, -1.5); str(3, 6, 6, 8.9, 0.6, 5); str(8, 9, 3, 4.6, 2.6, 8.8);
+  }
   if (st === 'laida') { // graue Haare mit Dutt, Schleife in Schokobraun
     H(8, 7, 8, 0, 11, 6.5); H(5, 3, 5, 0, 15.5, 6.5); h.q(10, 2, 10, '#5a2f1c', 0, 8.6 * PX, 6.5 * PX); for (const s of [-1, 1]) { H(3, 11, 6, s * 8.8, -2.5, 0); H(2, 8, 2, s * 8.8, -4, -7.5); h.q(2, 3, 2, '#fff3d6', s * 9.3 * PX, -5 * PX, -3 * PX); } H(15, 3, 2, 0, 7.4, -9.3);
   }
@@ -171,7 +174,7 @@ function kopf(h, id, krone = true, zopf = true) {
 // ---- Körper: 16 × 17 × 8 Pixel ----
 const VOGELBILD = ['..yyy...', '.yyky...', 'oyyyy...', '.yyyyyg.', '..yyygg.', '..yyyggg', '...yy..g'];
 function hemd(id) {
-  const f = D(id), t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#b83a72', '#ffd33d'], emre: ['#5c0f1b', '#5c0f1b'], mira: ['#1d1a26', '#d9dee6'], leon: ['#ffd98a', '#ff8a2a'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#111111', '#ffd33d'], laida: ['#2c1420', '#ffd33d'] }[id];
+  const f = D(id), t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#b83a72', '#ffd33d'], emre: ['#5c0f1b', '#5c0f1b'], mira: ['#1d1a26', '#d9dee6'], leon: ['#ffd98a', '#ff8a2a'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#4a3324', '#c9d0da'], laida: ['#2c1420', '#ffd33d'] }[id];
   return (s, u, v) => {
     if (s === 'o') return u > 5 && u < 10 && v > 2 && v < 7 ? f.haut : l; if (s === 'u') return f.hose;
     const m = u < 8 ? u : 15 - u, vorn = s === 'v';
@@ -185,7 +188,7 @@ function hemd(id) {
       if (vorn && m > 5) return v % 2 ? '#ffcf33' : '#fff1d8'; if (vorn && m === 5) return v % 3 === 0 ? '#e8edf3' : dunkel(t, 0.66); return v === 14 || v === (vorn ? 4 : 2) ? dunkel(t, 0.74) : (u * 3 + v * 5) % 11 === 0 ? '#ffa75a' : t;
     }
     if (id === 'aylin') { if (v === 8 && u % 3 === 1 || (v === 7 || v === 9) && u % 6 === 1) return '#ffd33d'; if (v === 0) return l; }
-    if (id === 'kaan') { if (vorn && m > 4) { const k = 7 - m + Math.min(v, 5); return v < 6 && Math.abs(v - (m - 3)) < 1 || v === 5 && m === 7 || v === 6 && m > 5 ? '#ffd33d' : k < 0 ? t : t; } return vorn && m === 4 ? '#0c7a6e' : v === 12 ? '#ffffff' : '#12a594'; }
+    if (id === 'kaan') return vorn && m > 4 ? (v === 1 && m > 5 ? '#cfcac0' : (u + v * 3) % 9 === 0 ? '#ddd8ce' : '#f1ede4') : v % 4 === 3 ? '#0d0e12' : t; // helles Oberteil unter der Pufferjacke
     if (id === 'laida') { if (vorn) { if (v < 3 && m > 4 - v * 0.6) return m === 7 && v ? '#ffffff' : v === 2 ? '#fff3d6' : '#efe6ea'; if (m === 7) return v % 3 === 0 ? '#ffd33d' : dunkel(t, 0.6); if (v > 9 && v < 13 && m > 1 && m < 6) return v === 10 ? '#4f1127' : d; } if (v === 14 || m === 0 && v > 2) return dunkel(t, 0.62); if ((u + v * 2) % 7 === 0) return l; }
     return v === 14 ? d : t;
   };
@@ -193,6 +196,11 @@ function hemd(id) {
 const JEANS = (f, q, u, v) => (q === 'v' && v === 6 && u > 1 && u < 6 ? hell(f, 0.07) : (q === 'r' || q === 'l') && u === 4 ? hell(f, 0.05) : v === 2 && q === 'v' && u > 4 ? hell(f, 0.05) : f);
 /* Bein mit Schuh; u, v zählen von links und oben */
 const SCHUHE = {
+  kaan(h, f, x) { // Jeans mit Umschlag, hohe Leinenschuhe: schwarzer Stoff, weiße Senkel, Kappe und Sohle
+    const S = '#f6f4ee', D = '#15151b';
+    h.q(8, 17, 8, (q, u, v) => (q === 'u' ? '#b98a5a' : v === 16 ? S : v === 15 ? (q === 'v' ? S : '#e6e3da') : v > 10 ? (q === 'v' && u > 1 && u < 6 ? (v % 2 ? S : u === 3 || u === 4 ? '#3a3a46' : f.schuh) : q === 'h' && u > 2 && u < 5 ? '#e6e3da' : v === 11 ? '#34343f' : f.schuh) : v > 8 ? (v === 9 ? '#9cc0ea' : '#7fa8dc') : (q === 'r' || q === 'l') && u === 4 ? dunkel(f.hose, 0.72) : JEANS(f.hose, q, u, v)), 0, -8.5 * x, 0);
+    h.q(8, 4, 5, (q, u, v) => { const vorn = q === 'o' ? v > 2 : q === 'v' || u === (q === 'r' ? 4 : 0) || u === (q === 'r' ? 3 : 1); return q === 'u' ? '#b98a5a' : q === 'o' ? (u > 1 && u < 6 && v < 3 ? (v % 2 ? S : D) : vorn ? S : f.schuh) : v === 3 ? S : v === 2 ? D : vorn ? '#e9e6dd' : f.schuh; }, 0, -15 * x, -6.5 * x);
+  },
   leon(h, f, x) { // Kniebund aus Leder, weiße Strümpfe, Haferlschuhe
     h.q(8, 17, 8, (q, u, v) => (q === 'u' || v === 16 ? '#2b1a10' : v > 12 ? f.schuh : v > 8 ? (v === 9 ? f.top : v === 10 ? '#d9d2c6' : '#fffaf2') : v > 6 ? f.haut : v === 6 ? '#4f2d16' : '#7a4a26'), 0, -8.5 * x, 0);
     h.q(8, 4, 3, (q, u, v) => (q === 'u' || q !== 'o' && v === 3 ? '#2b1a10' : f.schuh), 0, -15 * x, -5.2 * x); h.q(4, 2, 1, (q, u, v) => (q === 'v' && u % 3 && v ? '#8a5a34' : '#dfe4ea'), 0, -13.8 * x, -6.6 * x);
@@ -208,6 +216,8 @@ const SCHUHE = {
     h.q(8, 4, 4, (q, u, v) => (q === 'u' || q !== 'o' && v === 3 ? S : q === 'o' ? (u > 2 && u < 5 ? (v % 2 ? R : '#ffffff') : f.schuh) : q === 'v' && v === 2 ? '#ffffff' : q !== 'v' && v === 1 ? R : f.schuh), 0, -15 * x, -6 * x);
   }
 };
+/* Pufferjacke: ein Wulst mit Glanzkante oben und dunkler Naht unten */
+const wulst = (v, k, u = 0) => (v === 0 ? ((u * 7) % 5 === 0 ? '#737889' : '#4d515f') : v === k - 1 ? '#0c0d11' : v === 1 ? ((u * 3) % 7 === 0 ? '#444855' : '#31343f') : '#23252e');
 function bein(h, id, s) {
   const f = D(id), nackt = id === 'aylin', sohle = f.schuh === '#ffffff' || f.schuh === '#e8edf3' ? '#aebccb' : '#f4f4f4';
   if (SCHUHE[id]) SCHUHE[id](h, f, PX);
@@ -217,14 +227,27 @@ function bein(h, id, s) {
   }
   const g = new T.Group(); g.add(h.netz()); g.position.set(s * 4 * PX, 17 * PX, 0); return g;
 }
+/* Kleiner Laptop: k = 0 zugeklappt … 1 offen. Ursprung am Scharnier, die Tastatur liegt nach vorn (-z) */
+const ZEILEN = [[1, 5, '#ff7fae'], [2, 8, '#7fe8ff'], [2, 6, '#b8ff8a'], [3, 9, '#ffe08a'], [2, 7, '#7fe8ff'], [1, 4, '#ff7fae']];
+export function laptop(auf = 1.9) {
+  const g = new T.Group(), b = new Bau(0.02), d = new Bau(0.02), l = new Bau(), a = '#c3cad5', k = '#2a2d38'; b.b(0.46, 0.026, 0.31, a, 0, 0, -0.155).b(0.4, 0.008, 0.14, k, 0, 0.014, -0.115).b(0.14, 0.006, 0.075, '#9aa3b2', 0, 0.014, -0.245);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) b.b(0.03, 0.008, 0.024, (r * 3 + c) % 11 === 0 ? '#14e0c8' : '#5a6072', (c - 4.5) * 0.038, 0.02, -0.062 - r * 0.034);
+  d.b(0.46, 0.022, 0.31, a, 0, 0.004, -0.155).b(0.09, 0.006, 0.09, '#e9eef5', 0, 0.017, -0.155); g.add(b.netz()); const o = new T.Group(); o.position.y = 0.018; // Deckel klappt um das Scharnier
+  l.b(0.42, 0.004, 0.265, '#0d2a4a', 0, -0.01, -0.158); ZEILEN.forEach(([x, w, f], i) => l.b(w * 0.034, 0.004, 0.017, f, 0.19 - x * 0.02 - w * 0.017, -0.0125, -0.262 + i * 0.038)); const n = l.netz(STOFF.licht); n.castShadow = n.receiveShadow = false; o.add(d.netz(), n); o.rotation.x = auf; g.add(o); g.deckel = o; return g;
+}
 const LANG = { laida: 1, emre: 1, aylin: 1, mira: 1, kaan: 1 };
 /* Arm von der Schulter bis zur Hand */
 function arm(h, id, von, nach, px = PX) {
-  const f = D(id), d = V(...von).sub(V(...nach)), n = Math.max(10, Math.round(d.length() / px) + 3), ae = id === 'kaan' ? '#12a594' : id === 'leon' ? '#fffaf2' : f.top, m = V(...von).add(V(...nach)).multiplyScalar(0.5);
+  const f = D(id), d = V(...von).sub(V(...nach)), n = Math.max(10, Math.round(d.length() / px) + 3), ae = id === 'leon' ? '#fffaf2' : f.top, m = V(...von).add(V(...nach)).multiplyScalar(0.5);
   h.q(6, n, 6, (s, u, v) => (s === 'o' ? ae : s === 'u' || v >= n - 4 ? f.haut : LANG[id] || v < 6 ? (v === n - 5 || !LANG[id] && v === 5 ? (id === 'leon' ? f.top : dunkel(ae, 0.72)) : ae) : id === 'leon' && v === n - 5 ? '#ffcf33' : f.haut), m.x, m.y, m.z, { px, dreh: d.toArray() });
   if (id === 'leon' && px === PX) { const p = V(...von).sub(d.normalize().multiplyScalar(2.2 * px)); h.q(7, 5, 7, (s, u, v) => (v === 4 && s !== 'o' ? '#e6dcd0' : u % 3 === 1 && s !== 'o' ? '#efe6da' : ae), p.x, p.y, p.z, { px, dreh: d.toArray() }); } // Puffärmel
+  if (id === 'kaan') { const r = d.normalize(), l = (n - 6) * px, k = Math.max(3, Math.round(l / px / 4.2)); for (let i = 0; i < k; i++) { const p = V(...von).sub(r.clone().multiplyScalar(px * -1.4 + (i + 0.5) * l / k)); h.q(8, 4, 8, (s, u, v) => (s === 'o' ? '#31343f' : s === 'u' ? '#101116' : wulst(v, 4, u + i)), p.x, p.y, p.z, { px: px * (1 - i * 0.02), dreh: r.toArray() }); } } // gesteppte Ärmel
 }
 const rumpfform = (h, id) => {
+  if (id === 'kaan') { // offene Pufferjacke: vier Wülste je Seite, runder Rücken, dicker Kragen
+    for (let i = 0; i < 4; i++) { const y = (31.9 - i * 4.15) * PX, b = i === 3 ? 0 : 1; for (const s of [-1, 1]) h.q(7, 4, 10 + b, (q, u, v) => (q === 'o' ? '#31343f' : q === 'u' ? '#101116' : (q === 'v' && u === (s > 0 ? 6 : 0)) ? '#8a91a2' : wulst(v, 4, u + i)), s * 5.5 * PX, y, 0); h.q(5, 4, 2, (q, u, v) => wulst(v, 4, u + i), 0, y, (4.2 + b / 2) * PX); }
+    for (const s of [-1, 1]) { h.q(5, 3, 11, (q, u, v) => wulst(v, 3, u), s * 6 * PX, 35 * PX, 0.3 * PX, { quat: [0, 0, -s * 0.14] }); } h.q(11, 3, 3, (q, u, v) => wulst(v, 3, u), 0, 35.2 * PX, 5.6 * PX);
+  }
   h.q(16, 17, 8, hemd(id), 0, 25.5 * PX, 0); if (id === 'aylin') { h.q(17, 4, 9, D(id).hose, 0, 17.5 * PX, 0); h.q(19, 4, 11, (s, u) => (u % 4 ? '#6a3f6b' : '#55305a'), 0, 14.5 * PX, 0); } if (id === 'emre') h.q(12, 4, 3, dunkel(D(id).top, 0.8), 0, 33 * PX, 5 * PX);
   if (id === 'leon') { // Dirndlrock in Falten, davor die goldene Schürze mit Schleife
     const R = D(id).hose, falte = b => (s, u, v) => (v === 2 && b ? '#ffcf33' : u % 4 === 0 ? dunkel(R, 0.72) : u % 4 === 2 ? '#cf5a24' : R);
@@ -239,7 +262,7 @@ export function mensch(id, waffen = true) {
   if (waffen) { // Arme und Waffe drehen sich gemeinsam um die Schultern
     arm(h, id, [0.385, -0.07, 0.02], [0.17, -0.21, -0.36]); arm(h, id, [-0.385, -0.07, 0.02], [0.05, -0.19, -0.5]);
     hand = new T.Group(); hand.position.set(0.14, -0.1, -0.4); hand.scale.setScalar(1.25); [0, 1, 2].forEach(i => hand.add(waffe(id, i))); oben.add(hand);
-  } else { arm(h, id, [0.4, 0.02, 0], [0.43, -0.52, -0.02]); arm(h, id, [-0.4, 0.02, 0], [-0.43, -0.52, -0.02]); }
+  } else { arm(h, id, [0.4, 0.02, 0], id === 'kaan' ? [0.36, -0.42, -0.4] : [0.43, -0.52, -0.02]); arm(h, id, [-0.4, 0.02, 0], [-0.43, -0.52, -0.02]); if (id === 'kaan') { const l = laptop(); l.position.set(0.34, -0.35, -0.55); l.rotation.set(0.12, 0.12, 0); oben.add(l); } }
   oben.add(h.netz()); oben.position.y = 1.2; let leib = null;
   if (waffen) { const innen = new T.Group(); innen.position.y = -17 * PX; innen.add(rumpf, k, oben); leib = new T.Group(); leib.position.y = 17 * PX; leib.add(innen); g.add(leib, ...beine); } else g.add(rumpf, k, oben, ...beine); // leib beugt sich an der Hüfte
   const v = id === 'dilek' ? VOEGEL.map(vogel) : []; if (v.length) g.add(...v);

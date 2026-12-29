@@ -1,7 +1,7 @@
 /* Die große Figur auf der Startseite: steht auf ihrem Podest und bewegt sich. Vorn ist -z, wie in modelle.js. */
 import * as T from '../vendor/three.js';
 import { LICHT } from '../figuren.js';
-import { Bau, STOFF, flattern, lobbymensch } from './modelle.js';
+import { Bau, STOFF, flattern, laptop, lobbymensch } from './modelle.js';
 import { loewe } from './bossmodelle.js';
 
 export const FORMAT = 10 / 11; // Breite : Höhe, genauso sind die Standbilder lobby-*.webp
@@ -18,7 +18,6 @@ function podest(id) {
 const handschuh = () => new Bau(0.02).b(0.27, 0.29, 0.29, '#ff3428', 0, -0.13, 0).b(0.29, 0.14, 0.25, '#ff4a3c', 0, -0.21, -0.01).b(0.1, 0.18, 0.14, '#e0241c', 0.14, -0.08, -0.09).b(0.26, 0.09, 0.26, '#ffffff', 0, 0.06, 0).b(0.265, 0.03, 0.265, '#ffb52e', 0, 0.06, 0).netz();
 const mond = () => { const b = new Bau(0.03), p = 0.05; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) < 6.4 && Math.hypot(x + 3, y - 1.6) > 5) b.b(p, p, 0.1, (x * 7 + y * 13) % 5 ? '#ffe9a8' : '#ffd56a', x * p, y * p, 0); const n = b.netz(STOFF.licht); n.castShadow = n.receiveShadow = false; return n; };
 const rose = () => { const b = new Bau(0.02); b.b(0.028, 0.5, 0.028, '#2f8f45', 0, 0.05, 0).b(0.11, 0.02, 0.06, '#3fae58', 0.06, 0.1, 0, 0, 0, 0.5).b(0.11, 0.02, 0.06, '#3fae58', -0.06, 0.19, 0, 0, 0, -0.5); return b.b(0.15, 0.1, 0.15, '#c4164a', 0, 0.34, 0).b(0.2, 0.08, 0.1, '#e8265e', 0, 0.37, 0).b(0.1, 0.08, 0.2, '#e8265e', 0, 0.37, 0).b(0.11, 0.07, 0.11, '#ff5a86', 0, 0.41, 0).b(0.05, 0.03, 0.05, '#8f0f3a', 0, 0.45, 0).netz(); };
-const korb = () => { const b = new Bau(0.02), o = '#f08030', d = '#4a2210'; b.b(0.3, 0.2, 0.2, o, 0, 0, 0).b(0.2, 0.3, 0.2, o, 0, 0, 0).b(0.2, 0.2, 0.3, o, 0, 0, 0).b(0.26, 0.26, 0.26, o, 0, 0, 0); return b.b(0.31, 0.024, 0.21, d, 0, 0, 0).b(0.21, 0.024, 0.31, d, 0, 0, 0).b(0.27, 0.024, 0.27, d, 0, 0, 0).b(0.024, 0.31, 0.21, d, 0, 0, 0).b(0.024, 0.21, 0.31, d, 0, 0, 0).b(0.024, 0.27, 0.27, d, 0, 0, 0).netz(); };
 
 /* Was jede Figur bei sich hat und tut: gibt eine Funktion zurück, die sie zur Zeit t stellt */
 const ART = {
@@ -50,8 +49,11 @@ const ART = {
     return t => { const w = huegel(t % 8, 3, 5.6); m.arme[0].rotation.set(1.15 + w * 0.42 + S(t * 1.3) * 0.03, 0, 0.12 - w * 0.4); m.arme[1].rotation.set(0, 0, -0.1 - S(t * 1.3) * 0.02); m.k.rotation.x = -w * 0.14; m.k.rotation.z = -w * 0.07; };
   },
   kaan(m, g) {
-    const b = korb(); g.add(b);
-    return t => { const h = Math.abs(S(t * 4.4 + 1.2)); b.position.set(0.62, 0.17 + h * 0.62, -0.42); b.rotation.set(t * 2.2, 0, t * 0.7); m.arme[0].rotation.set(0.62 + h * 0.42, 0, 0.32); m.arme[1].rotation.set(S(t * 2.2) * 0.12, 0, -0.1); m.k.rotation.x = 0.03; };
+    const l = laptop(); m.leib.add(l);
+    return t => { // zeigt den offenen Laptop, tippt darauf und hält ihn ab und zu hoch
+      const w = huegel(t % 8, 4.6, 7.2), tippt = (1 - w) * weich(S(t * 0.9) * 3 + 1.6); m.arme[0].rotation.set(0.82 + w * 0.5 + S(t * 1.3) * 0.02, 0, -0.1); l.position.set(0.33, 0.87 + w * 0.27 + S(t * 1.3) * 0.01, -0.54 - w * 0.08); l.rotation.set(0.14 - w * 0.1, 0.1, 0); l.deckel.rotation.x = 1.92 - w * 0.2;
+      m.arme[1].rotation.set(tippt * (0.95 + S(t * 15) * 0.05), 0, tippt * 0.62 - 0.08 * (1 - tippt)); m.k.rotation.x = -0.04 * (1 - w); m.k.rotation.y = m.k.rotation.y * 0.5 - 0.16 * tippt;
+    };
   }
 };
 
