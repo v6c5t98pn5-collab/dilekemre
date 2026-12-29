@@ -2,7 +2,7 @@
 
 Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss Laida (1 bis 4 zusammen), Laidas Wald (Horror, 1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Josef
 
@@ -35,6 +35,8 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karte, Darstellung, Geräusche und Schreckmomente |
+| `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
+| `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
 | `regeln/hasen*.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, Tiere, Boss, Szenen und Geräusche |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 

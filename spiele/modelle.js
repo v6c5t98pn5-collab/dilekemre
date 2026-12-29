@@ -51,8 +51,8 @@ export const dunkel = (f, m) => '#' + new T.Color(f).multiplyScalar(m).getHexStr
 const hell = (f, m = 0.35) => '#' + new T.Color(f).lerp(new T.Color('#fff'), m).getHexString();
 
 // ---- Haut: jeder Klotz bekommt echte Pixel, alle Klötze teilen sich ein Bild ----
-const PX = 0.036, SEITEN = ['r', 'l', 'o', 'u', 'h', 'v']; // rechts, links, oben, unten, hinten, vorn
-class Haut {
+export const PX = 0.036; const SEITEN = ['r', 'l', 'o', 'u', 'h', 'v']; // rechts, links, oben, unten, hinten, vorn
+export class Haut {
   constructor(saat) { this.c = document.createElement('canvas'); this.c.width = this.c.height = 256; this.x = this.c.getContext('2d'); this.a = this.b = this.h = 0; this.g = []; this.z = zufall(saat); }
   /* w, h, d in Pixeln; mal(Seite, u, v) liefert die Farbe eines Pixels oder null (Loch) */
   q(w, h, d, mal, x = 0, y = 0, z = 0, { px = PX, dreh = null, quat = null } = {}) {

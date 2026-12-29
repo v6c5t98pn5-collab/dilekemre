@@ -60,3 +60,6 @@
 @keyframes tref{0%{opacity:1;transform:scale(1.25)}60%{opacity:1;transform:none}100%{opacity:0}}@keyframes trefaus{0%{opacity:1;transform:scale(2)}40%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.5)}}
 @keyframes laedt{from{transform:scaleX(0)}}@keyframes frisch{from{opacity:.75}}@keyframes hoch{to{transform:translateY(-56px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.arena .ansage div,.arena .rot.wenig,.arena .punkte b.neu{animation-duration:.01s;animation-iteration-count:1}.arena .ansage div{animation:none}}
+/* Torte im Gesicht: Sahne läuft langsam herunter */
+.arena .sahne{position:absolute;inset:0;pointer-events:none;overflow:hidden;animation:sahne 1.7s ease-in forwards}.arena .sahne i{position:absolute;width:calc(17vmin*var(--g));height:calc(14vmin*var(--g));margin:-7vmin;background:#fff6ea;box-shadow:0 calc(4vmin*var(--g)) 0 calc(-2vmin*var(--g)) #fff6ea,calc(5vmin*var(--g)) calc(-3vmin*var(--g)) 0 calc(-3vmin*var(--g)) #ffd3e2,inset 0 -1.4vmin 0 #f1dcc8}
+@keyframes sahne{0%{opacity:0;transform:scale(1.5)}8%,55%{opacity:.94;transform:none}100%{opacity:0;transform:translateY(16%)}}

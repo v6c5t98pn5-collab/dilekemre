@@ -4,6 +4,7 @@
 const schrift = new FontFace('Fredoka', 'url(../schrift/fredoka.woff2)', { weight: '300 700' }); document.fonts.add(await schrift.load());
 import * as T from '../vendor/three.js';
 import { mensch, waffe, vogel, flattern, laida, fratze, schokolade } from '../spiele/modelle.js';
+import { clown, loewe } from '../spiele/bossmodelle.js';
 import { KARTEN } from '../regeln/karten.js';
 import { welt, licht } from '../spiele/welt.js';
 import { wald } from '../spiele/waldwelt.js';
@@ -25,6 +26,8 @@ for (const id of F) {
 }
 for (const a of ['gelb', 'weiss', 'hell']) for (const n of [0, 1]) { const s = buehne(), v = vogel(a); v.rotation.y = 1.15; v.fl.forEach(w => { w.rotation.z = w.s * (n ? 0.95 : -0.45); }); s.add(v); foto(`vogel-${a}-${n}`, s, kam(4.5, [0, 0.6, -8], [0, 0.03, 0]), 180, 158); }
 { const s = buehne(), m = laida(); s.add(m.g); m.tafel.visible = false; m.g.rotation.y = 0.15; foto('kopf-laida', s, kam(8.6, [0, 1.6, -8], [0, 1.62, 0]), 200, 200); }
+{ const s = buehne(), m = clown(); m.hammer.visible = m.kuchen.visible = false; m.g.rotation.y = 0.15; s.add(m.g); foto('kopf-clown', s, kam(10, [0, 1.75, -8], [0, 1.72, 0]), 200, 200); }
+{ const s = buehne(), m = loewe(); m.g.rotation.y = 0.18; s.add(m.g); foto('kopf-loewe', s, kam(11, [0, 1.6, -9], [0, 1.36, 0]), 200, 200); }
 const held = (s, id, x, z, y, w, hoehe = 0) => { const m = mensch(id); m.g.position.set(x, hoehe, z); m.g.rotation.y = y; m.hand.children.forEach((q, i) => { q.visible = i === w; }); m.b[0].rotation.x = 0.35; m.b[1].rotation.x = -0.35; flattern(m.v, 1, [[0.78, 1.95, 0], [-0.3, 2.35, 0.2], [0.85, 1.3, -0.1]]); m.g.userData.held = true; s.add(m.g); return m; };
 { const s = new T.Scene(), K = { ...KARTEN.berlin, dinge: KARTEN.berlin.dinge.filter(d => d[0] !== 'bank') }; licht(s, false, K); welt(s, false, K); held(s, 'dilek', -1.15, 4.4, Math.PI + 0.45, 0); held(s, 'emre', 1.15, 4.4, Math.PI - 0.45, 1); foto('arena', s, kam(44, [0, 1.5, 8.6], [0, 2.5, 0]), 900, 430, 0.82); foto('held-arena', s, kam(50, [0, 1.5, 9.4], [0, 2.3, 0]), 1300, 1000, 0.8); s.children.filter(c => c.userData.held).forEach(c => { c.position.x *= 0.72; }); foto('hoch-arena', s, kam(56, [0, 1.6, 9.2], [0, 1.35, 0]), 800, 1300, 0.8); }
 { const s = new T.Scene(), K = { ...KARTEN.charlottenburg, dinge: KARTEN.charlottenburg.dinge.filter(d => d[0] !== 'auto') }; licht(s, false, K, true); welt(s, false, K, true); const J = laida(); J.g.scale.setScalar(2.2); J.g.position.set(2.2, 0, 3.4); J.g.rotation.y = Math.PI + 0.3; J.arme[1].rotation.x = 2.5; J.arme[0].rotation.x = 0.8; s.add(J.g);

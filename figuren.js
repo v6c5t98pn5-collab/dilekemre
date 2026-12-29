@@ -19,7 +19,8 @@ export const VOEGEL = ['gelb', 'weiss', 'hell'];
 /* Die Bilder entstehen aus den 3D-Modellen, siehe werkzeug/bilder.html */
 const B = 'bilder/';
 /* Rundes Porträt */
-export const kopf = id => `<img class="kopf" src="${B}kopf-${id}.webp" width="200" height="200" alt="${(FIG[id] || LAIDA).name}" style="background:${(FIG[id] || LAIDA).bg}">`;
+const BOSS = { clown: { name: 'Clown', bg: '#8fc7f0' }, loewe: { name: 'Löwe', bg: '#f0c878' } };
+export const kopf = id => { const f = FIG[id] || BOSS[id] || LAIDA; return `<img class="kopf" src="${B}kopf-${id}.webp" width="200" height="200" alt="${f.name}" style="background:${f.bg}">`; };
 /* Nur der Kopf, ohne Hintergrund */
 export const kopfFrei = id => `${B}frei-${id}.webp`;
 export const vogelBild = (art, n = 0) => `${B}vogel-${art}-${n}.webp`;

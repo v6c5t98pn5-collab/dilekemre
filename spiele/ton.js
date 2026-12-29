@@ -3,6 +3,7 @@ import * as W from './waffenton.js';
 import * as G from './waldton.js';
 import kinotoene from './kinotoene.js';
 import * as H from './hasenton.js';
+import bosstoene from './bosston.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
@@ -77,7 +78,7 @@ const T = {
 };
 /* Waffen der Arena: was = 'schuss', 'nachladen', 'halt', 'wechsel', 'treffer', 'kopf', 'aus1', 'vorbei' */
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
-Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }));
+Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }));
 /* Geräusche aus dem Wald (spiele/waldton.js) */
 /* Töne von „Hasen retten“ */
 export function tier(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return H[was](ctx, ...a); }
