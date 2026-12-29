@@ -231,3 +231,7 @@ dialog::backdrop{background:#000000b8}
 #raum.tv .anzahl.karten:has(button:nth-of-type(4)) span{flex:none}
 .tvlobby .anzahl.karten button{min-height:calc(var(--e)*3.5);font-size:calc(var(--e)*1.6);padding:0 calc(var(--e)*1.4)}
 .tvlobby:has(.karten button:nth-of-type(4)) h1{font-size:calc(var(--e)*4);line-height:1}.tvlobby:has(.karten button:nth-of-type(4)) .tvbuehne :is(.figur,.platzhalter){width:calc(var(--e)*6.4)}
+/* Hasen retten verloren */
+#ende.over{background:radial-gradient(circle at 50% 35%,#3d0508,#050306 72%)}#ende.over h2{font-size:19px;font-weight:500;color:var(--leise)}#ende.over .sieger .figur{width:min(18vw,13vh)}#ende.over .sieger{gap:16px}
+.gameover{display:grid;gap:2px;animation:gameover .6s 1s both cubic-bezier(.2,1.6,.4,1)}.gameover b{font-size:clamp(48px,15vmin,120px);line-height:1;color:#ff2b2b;text-shadow:0 5px 0 #5c0509,0 0 34px #ff2b2b90}.gameover span{font-size:clamp(26px,8vmin,60px);font-weight:700;color:#fff}
+@keyframes gameover{from{opacity:0;transform:scale(2.4)}}
