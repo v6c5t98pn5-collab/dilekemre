@@ -8,6 +8,9 @@ laida*, schweig*, klara, emre, leon, kaan, dilek, mira, aylin, haut-*, haar-*, a
   Figuren aus MakeHuman (http://www.makehumancommunity.org), Grundmodell und Zubehör CC0 1.0 (gemeinfrei).
   Verändert, verkleinert und in ein eigenes Format umgewandelt.
 
+haar-josef, k-leinenschuh, Jacke auf k-josef und k-josef-n
+  Selbst berechnet, ohne fremde Vorlagen (Schnitt und Jeans aus MakeHuman, CC0 1.0).
+
 blut.webp und das Blut auf schweig-haut.webp und schweig-hemd.webp
   Selbst berechnet, ohne fremde Vorlagen.
 
