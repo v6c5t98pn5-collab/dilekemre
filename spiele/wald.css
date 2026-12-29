@@ -20,7 +20,7 @@
 /* Atem auf der Scheibe und die Augenlider beim Aufwachen */
 .wald .hauch{inset:0;opacity:0;background:radial-gradient(ellipse 75% 60% at 50% 118%,#c9d6e29c,#c9d6e200 70%),radial-gradient(ellipse 40% 55% at -6% 60%,#c9d6e25c,#c9d6e200 70%),radial-gradient(ellipse 40% 55% at 106% 50%,#c9d6e25c,#c9d6e200 70%)}.wald .hauch.da{animation:hauch 3.4s both}
 .wald .lider{inset:0;overflow:hidden;z-index:6}.wald .lider::before,.wald .lider::after{content:"";position:absolute;left:-10%;right:-10%;height:62%;background:#000;box-shadow:0 0 40px 26px #000;opacity:0}.wald .lider::before{top:0;border-radius:0 0 50% 50%/0 0 18% 18%}.wald .lider::after{bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0}.wald .lider.da::before,.wald .lider.da::after{animation:lid 2.5s both;opacity:1}.wald .lider.da::before{--z:-120%}.wald .lider.da::after{--z:120%}
-.arena.wald .meldung{top:auto;bottom:calc(104px + var(--b0));font-size:17px;z-index:3}
+.arena.wald .meldung{top:auto;bottom:calc(188px + var(--b0));font-size:17px;z-index:3}
 .arena.wald .ansage{top:22%}
 @keyframes lock{to{box-shadow:0 0 0 8px #f0183f30}}@keyframes seite{from{transform:rotate(9deg) scale(.4);opacity:0}}@keyframes klecks{0%{transform:scale(1.7) rotate(var(--w));opacity:0}3%,60%{opacity:.95;transform:rotate(var(--w))}100%{opacity:0;transform:translateY(40px) rotate(var(--w))}}
 @media(orientation:landscape) and (max-height:520px){.wald .anfang{gap:9px;padding-top:14px}.wald .anfang p{max-width:600px;font-size:15px}.arena .rennen{bottom:calc(50px + var(--b0))}.arena .lampe{bottom:calc(42px + var(--b0))}.arena .nimm{bottom:calc(18px + var(--b0))}.arena.wald .meldung{bottom:calc(80px + var(--b0))}}

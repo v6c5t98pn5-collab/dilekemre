@@ -81,11 +81,11 @@ const T = {
 /* Waffen der Arena: was = 'schuss', 'nachladen', 'halt', 'wechsel', 'treffer', 'kopf', 'aus1', 'vorbei' */
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
 Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }));
-/* Geräusche aus dem Wald (spiele/waldton.js) */
 /* Geräusche im Hotel Nachtruh: eigene aus spiele/hotelton.js, den Rest aus dem Wald */
 export function haus(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return (N[was] || G[was])(ctx, ...a); }
 /* Töne von „Hasen retten“ */
 export function tier(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return H[was](ctx, ...a); }
+/* Geräusche aus dem Wald (spiele/waldton.js) */
 export function grusel(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return G[was](ctx, ...a); }
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }
 
