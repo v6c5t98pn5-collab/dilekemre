@@ -1,5 +1,5 @@
 /* Startseite, Räume, Verbindung */
-import { FIG, kopf, kopfFrei, figur } from './figuren.js';
+import { FIG, LICHT, kopf, kopfFrei, figur } from './figuren.js';
 import { BILD } from './spiele/bilder.js';
 import { SPIELE } from './regeln/alle.js';
 import { ARSENAL } from './regeln/arena.js';
@@ -56,6 +56,7 @@ function zeige(html, zu) {
 }
 const schliess = () => { if (blatt.open) blatt.close(); };
 blatt.addEventListener('click', e => { if (e.target === blatt) schliess(); });
+blatt.addEventListener('close', () => halle?.weiter());
 
 // ---- Verbindung ----
 function verbinden() {
@@ -133,26 +134,30 @@ const kachel = k => (HELDEN.includes(k) ? `<button class="kachel breit" data-s="
   : `<button class="kachel" data-s="${k}" style="--f:${INFO[k].f}"><img class="wer" src="${kopfFrei(WER[k])}" width="200" height="200" alt=""><div class="zeug">${BILD[k]}</div><span>${INFO[k].name}<small>${spieler(k)}</small></span></button>`);
 const gespielt = () => { try { const g = JSON.parse(lager.get('gespielt')) || {}; return Object.fromEntries(Object.entries(g).filter(([k, v]) => INFO[k] && v?.n)); } catch { return {}; } };
 function merken(k) { const g = gespielt(); g[k] = { n: (g[k]?.n || 0) + 1, t: Date.now() }; lager.set('gespielt', JSON.stringify(g)); }
-let heldUhr, heldNr = 0;
+let heldUhr, heldNr = 1;
 function startseite() {
   const siege = +(lager.get('siege') || 0), g = gespielt(), alle = Object.keys(g), zuletzt = alle.slice().sort((a, b) => g[b].t - g[a].t).slice(0, 6), top = alle.length > 4 ? alle.slice().sort((a, b) => g[b].n - g[a].n).slice(0, 5) : [];
   const regal = (t, l, f = kachel) => `<section class="regal"><h2>${t}</h2><div class="band">${l.map(f).join('')}</div></section>`;
   $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
-  <section class="held">${HELDEN.map(k => `<div class="bild"><picture><source media="(max-aspect-ratio:1/1)" srcset="bilder/hoch-${k}.webp"><img src="bilder/held-${k}.webp" alt=""></picture></div>`).join('')}<div><h1></h1><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></section>
+  <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" src="bilder/lobby-${profil.fig}.webp" width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+  <div class="werda"><div><h1></h1><p></p></div><button class="knopf" id="kWechsel">Figur wechseln</button></div>
+  <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
+  ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : regal(...REGALE[0])}
   <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
   ${tvSpiele().length ? '<button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#fff"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#f0183f"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button>' : ''}<p id="netz"></p></div>
-  ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : ''}
-  ${REGALE.map(([t, l]) => regal(t, l)).join('')}
+  ${REGALE.slice(zuletzt.length ? 0 : 1).map(([t, l]) => regal(t, l)).join('')}
   ${top.length ? regal('Deine Top 5', top, (k, i) => `<div class="platz"><b aria-hidden="true">${i + 1}</b>${kachel(k)}</div>`) : ''}
   <div class="fuss"><span>${siege ? `${siege} ${siege === 1 ? 'Sieg' : 'Siege'} bisher` : ''}</span><span>dilekemre.de</span></div>`;
   const t = () => { $('kTon').setAttribute('aria-label', tonAn() ? 'Ton ausschalten' : 'Ton einschalten'); $('kTon').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4z"/><path d="${tonAn() ? 'M16.500 9a4.200 4.200 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11' : 'M16.500 9.500l5 5M21.500 9.500l-5 5'}"/></svg>`; };
   t(); $('kTon').onclick = () => { tonUm(); t(); };
-  $('kProfil').onclick = () => profilWahl();
+  $('kProfil').onclick = $('kFigur').onclick = $('kWechsel').onclick = () => profilWahl();
+  for (const b of $('start').querySelectorAll('[data-w]')) b.onclick = () => { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + +b.dataset.w + f.length) % f.length]); };
+  halleText(); halleAn();
   if ($('kTv')) $('kTv').onclick = () => tvWahl(tvSpiele()[0]);
   const held = n => {
     heldNr = (n + HELDEN.length) % HELDEN.length; const k = HELDEN[heldNr], h = $('start').querySelector('.held');
     h.querySelectorAll('.bild').forEach((b, i) => b.classList.toggle('da', i === heldNr)); h.querySelectorAll('[data-h]').forEach((b, i) => b.setAttribute('aria-current', i === heldNr));
-    h.querySelector('h1').textContent = INFO[k].name; h.querySelector('p').textContent = INFO[k].kurz;
+    h.querySelector('h2').textContent = INFO[k].name; h.querySelector('p').textContent = INFO[k].kurz;
     $('hSpiel').onclick = () => spielWahl(k); $('hFreund').onclick = () => (online ? mitName(() => { lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte: SPIELE[k].karten?.[0] }); }) : hinweis('Online-Spielen ist gerade nicht erreichbar.'));
   };
   const lauf = () => { clearInterval(heldUhr); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) heldUhr = setInterval(() => { if (!$('start').hidden && !blatt.open && !document.hidden && scrollY < 300) held(heldNr + 1); }, 7000); };
@@ -169,6 +174,34 @@ function startseite() {
   for (const k of $('start').querySelectorAll('.kachel')) k.onclick = () => spielWahl(k.dataset.s);
   netz();
 }
+/* Die große Figur vorn: erst ein Standbild, dann nachgeladen in echtem 3D (spiele/lobbyfigur.js) */
+let halle = null, halleGeht = !IST_FERNSEHER && !navigator.connection?.saveData, halleUhr = 0;
+const RUHIG = matchMedia('(prefers-reduced-motion:reduce)');
+function halleText() {
+  const f = FIG[profil.fig], w = $('start').querySelector('.werda'), v = $('start').querySelector('.vorn');
+  w.querySelector('h1').textContent = profil.name || f.name; w.querySelector('p').textContent = !profil.name ? 'Such dir deine Figur aus' : profil.name === f.name ? '' : `spielt als ${f.name}`;
+  $('kFigur').setAttribute('aria-label', `${f.name}, Figur wechseln`); LICHT[profil.fig].forEach((x, i) => v.style.setProperty('--l' + i, x));
+}
+function halleAn() {
+  if (halle) { halle.an($('kFigur')); return halle.zeige(profil.fig); }
+  if (!halleGeht || RUHIG.matches || halleUhr) return;
+  halleUhr = setTimeout(async () => {
+    try {
+      const m = await import('./spiele/lobbyfigur.js'); if ($('start').hidden) return;
+      halle = m.halle(profil.fig, () => !$('start').hidden && !blatt.open, () => { halleGeht = false; halleWeg(); }); halle.an($('kFigur'));
+    } catch { halleGeht = false; halleWeg(); } finally { halleUhr = 0; } // dann bleibt das Standbild
+  }, 300);
+}
+function halleWeg() { halle?.weg(); halle = null; }
+/* Figur wechseln, während die Startseite zu sehen ist */
+function figurNehmen(id) {
+  if (id === profil.fig) return;
+  profil.fig = id; lager.set('fig', id); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...profil }));
+  halleText(); $('kProfil').innerHTML = kopf(id); ton('flatter'); halle?.zeige(id);
+  const st = $('kFigur').querySelector('.stand'), neu = st.cloneNode(); neu.src = `bilder/lobby-${id}.webp`; neu.classList.add('neu'); st.replaceWith(neu);
+  const h = $('start').querySelector('.hinten'), b = el(`<img src="bilder/halle-${id}.webp" alt="" style="opacity:0">`); h.append(b);
+  b.decode().catch(() => {}).then(() => { b.style.opacity = 1; setTimeout(() => { while (h.firstElementChild !== b && b.isConnected) h.firstElementChild.remove(); }, 500); });
+}
 addEventListener('scroll', () => $('start').querySelector('.oben-leiste')?.classList.toggle('zu', scrollY > 60), { passive: true });
 $('herzen').innerHTML = Array.from({ length: 16 }, (_, i) => HERZ.replace('<svg', `<svg style="--x:${(i * 37 + 4) % 97}%;--g:${14 + (i * 29) % 46}px;--o:${(0.09 + (i * 7 % 10) / 55).toFixed(2)};--d:${15 + (i * 11) % 17}s;--v:-${(i * 13) % 31}s"`)).join('');
 const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${max} Spieler` : `${min} bis ${max} Spieler`; };
@@ -176,7 +209,7 @@ function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
 function profilWahl(danach) {
   const i = zeige(`<h2>Wer bist du?</h2><input type="text" id="pname" maxlength="14" placeholder="Dein Name" autocomplete="nickname" aria-label="Dein Name" value="${esc(profil.name)}">
   <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}</button>`).join('')}</div><button class="knopf haupt" id="pok">Fertig</button>`);
-  for (const b of i.querySelectorAll('[data-f]')) b.onclick = () => { profil.fig = b.dataset.f; for (const x of i.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); };
+  for (const b of i.querySelectorAll('[data-f]')) b.onclick = () => { if (raum) profil.fig = b.dataset.f; else figurNehmen(b.dataset.f); for (const x of i.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); };
   $('pok').onclick = () => {
     const alt = FIG[profil.fig].name;
     profil.name = $('pname').value.trim() || profil.name || alt;
@@ -224,7 +257,7 @@ function raumZeigen(alt) {
   const neu = $('raum').hidden || alt?.spiel !== raum.spiel;
   if (neu) {
     ansicht?.weg?.(); ansicht = null;
-    $('start').hidden = true; $('raum').hidden = false; schliess(); scrollTo(0, 0);
+    halleWeg(); $('start').hidden = true; $('raum').hidden = false; schliess(); scrollTo(0, 0);
     if (!lokal && !istTv()) history.replaceState(null, '', '?raum=' + raum.code);
     $('raum').innerHTML = `<div id="getrennt" hidden>Verbindung weg. Ich verbinde neu …</div><header class="kopfzeile">${rund('kRaus', 'zurueck', 'Verlassen')}<h2></h2>${rund('kHilfe', 'hilfe', 'So geht es')}${lokal || istTv() ? '' : rund('kChat', 'chat', 'Chat')}</header><div id="koerper" style="display:contents"></div>`;
     $('kRaus').onclick = () => {

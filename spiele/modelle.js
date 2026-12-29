@@ -203,9 +203,12 @@ function arm(h, id, von, nach, px = PX) {
   const f = D(id), d = V(...von).sub(V(...nach)), n = Math.max(10, Math.round(d.length() / px) + 3), ae = id === 'kaan' ? '#12a594' : f.top, m = V(...von).add(V(...nach)).multiplyScalar(0.5);
   h.q(6, n, 6, (s, u, v) => (s === 'o' ? ae : s === 'u' || v >= n - 4 ? f.haut : LANG[id] || v < 6 ? (v === n - 5 || !LANG[id] && v === 5 ? dunkel(ae, 0.72) : id === 'leon' && v === 3 ? '#ffffff' : ae) : f.haut), m.x, m.y, m.z, { px, dreh: d.toArray() });
 }
+const rumpfform = (h, id) => {
+  h.q(16, 17, 8, hemd(id), 0, 25.5 * PX, 0); if (id === 'aylin') { h.q(17, 4, 9, D(id).hose, 0, 17.5 * PX, 0); h.q(19, 4, 11, (s, u) => (u % 4 ? '#6a3f6b' : '#55305a'), 0, 14.5 * PX, 0); } if (id === 'emre') h.q(12, 4, 3, dunkel(D(id).top, 0.8), 0, 33 * PX, 5 * PX);
+};
 export function mensch(id, waffen = true) {
   const h = new Haut(id.charCodeAt(0) * 91 + id.length), g = new T.Group(), k = kopf(h, id), oben = new T.Group();
-  h.q(16, 17, 8, hemd(id), 0, 25.5 * PX, 0); if (id === 'aylin') { h.q(17, 4, 9, D(id).hose, 0, 17.5 * PX, 0); h.q(19, 4, 11, (s, u) => (u % 4 ? '#6a3f6b' : '#55305a'), 0, 14.5 * PX, 0); } if (id === 'emre') h.q(12, 4, 3, dunkel(D(id).top, 0.8), 0, 33 * PX, 5 * PX);
+  rumpfform(h, id);
   const rumpf = h.netz(), beine = [bein(h, id, -1), bein(h, id, 1)]; let hand = null;
   if (waffen) { // Arme und Waffe drehen sich gemeinsam um die Schultern
     arm(h, id, [0.385, -0.07, 0.02], [0.17, -0.21, -0.36]); arm(h, id, [-0.385, -0.07, 0.02], [0.05, -0.19, -0.5]);
@@ -214,6 +217,14 @@ export function mensch(id, waffen = true) {
   oben.add(h.netz()); oben.position.y = 1.2; g.add(rumpf, k, oben, ...beine);
   const v = id === 'dilek' ? VOEGEL.map(vogel) : []; if (v.length) g.add(...v);
   return { g, k, oben, hand, b: beine, v };
+}
+/* Für die Startseite: ohne Waffe, Arme einzeln an den Schultern beweglich (0 = links im Bild) */
+export function lobbymensch(id) {
+  const h = new Haut(id.charCodeAt(0) * 91 + id.length), g = new T.Group(), k = kopf(h, id); rumpfform(h, id);
+  const rumpf = h.netz(), b = [bein(h, id, -1), bein(h, id, 1)];
+  const arme = [1, -1].map(s => { const a = new T.Group(); arm(h, id, [0, 0.02, 0], [0, -0.52, 0]); a.add(h.netz()); a.position.set(s * 0.405, 1.21, 0); return a; });
+  const v = id === 'dilek' ? VOEGEL.map(vogel) : [], leib = new T.Group(); leib.add(rumpf, k, ...arme); g.add(leib, ...b, ...v);
+  return { g, leib, k, arme, b, v };
 }
 /* Laida: Arme einzeln beweglich, in der rechten Hand eine Tafel Schokolade; ohne Krone für den Wald */
 export function laida(krone = true) {

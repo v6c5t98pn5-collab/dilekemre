@@ -33,6 +33,7 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `spiele/arenawelt-*.js`, `spiele/arenaeffekte.js` | Arena-Maps München und Berlin, Effekte |
 | `spiele/schlossgarten.js`, `spiele/buehnendeko.js`, `spiele/buehne-muenchen.js` | Ausstattung der Federkampf-Bühnen |
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
+| `spiele/lobbyfigur.js`, `werkzeug/lobby.html` | Große, bewegte Figur auf der Startseite; das Werkzeug rendert ihr Standbild (`lobby-*.webp`) und den Hintergrund (`halle-*.webp`) |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche und Schreckmomente |
 | `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald |
