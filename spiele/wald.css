@@ -1,6 +1,6 @@
 .arena.wald{background:#04060b}
 .wald .koernung{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.05;mix-blend-mode:screen}
-.wald .rand{inset:0;background:radial-gradient(ellipse at 50% 50%,#0000 48%,#00000090 100%)}
+.wald .rand{inset:0;background:radial-gradient(ellipse at 50% 50%,#0000 calc(48% - var(--n,0)*1.6%),#00000098 100%)}
 .wald .angst{inset:0;box-shadow:inset 0 0 110px 30px #7a0010;opacity:0}
 .wald .oben{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:38px;padding:0 13px;border-radius:12px;background:#0a0a10b8;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wald .oben svg{width:19px;height:24px}.wald .oben time{font-size:16px;color:#ff8f8f}.wald .oben .lp.leer{background:#ffffff30}
@@ -17,7 +17,9 @@
 .wald .klecks{position:absolute;width:44vmin;height:52vmin;pointer-events:none;animation:klecks 5s both;z-index:5}
 .wald .schwarz{inset:0;background:#000;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;opacity:0;transition:opacity .25s;z-index:7;padding:0 24px}.wald .schwarz.da{opacity:1}.wald .schwarz.weiss{background:#f5efe0;color:#20160f}.wald .schwarz b{font-size:clamp(26px,7.5vmin,42px);line-height:1.1}.wald .schwarz span{font-size:17px;opacity:.85}
 .wald .anfang{position:absolute;inset:0;z-index:16;background:linear-gradient(#04060bd0,#04060bf5);display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:calc(54px + env(safe-area-inset-top,0px)) 26px 18px;overflow:auto}.wald .anfang[hidden]{display:none}.wald .anfang h2{font-size:clamp(30px,9vmin,50px);line-height:1;color:#fff;margin:0}.wald .anfang p{max-width:440px;margin:0;font-size:16px;line-height:1.45;color:#ffffffd0}.wald .anfang small{max-width:420px;font-size:13.5px;color:#ffffff90}.wald .anfang .knopf{min-width:220px}
-.wald .blitz{inset:0;background:#fff;opacity:0;z-index:4}
+/* Atem auf der Scheibe und die Augenlider beim Aufwachen */
+.wald .hauch{inset:0;opacity:0;background:radial-gradient(ellipse 75% 60% at 50% 118%,#c9d6e29c,#c9d6e200 70%),radial-gradient(ellipse 40% 55% at -6% 60%,#c9d6e25c,#c9d6e200 70%),radial-gradient(ellipse 40% 55% at 106% 50%,#c9d6e25c,#c9d6e200 70%)}.wald .hauch.da{animation:hauch 3.4s both}
+.wald .lider{inset:0;overflow:hidden;z-index:6}.wald .lider::before,.wald .lider::after{content:"";position:absolute;left:-10%;right:-10%;height:62%;background:#000;box-shadow:0 0 40px 26px #000;opacity:0}.wald .lider::before{top:0;border-radius:0 0 50% 50%/0 0 18% 18%}.wald .lider::after{bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0}.wald .lider.da::before,.wald .lider.da::after{animation:lid 2.5s both;opacity:1}.wald .lider.da::before{--z:-120%}.wald .lider.da::after{--z:120%}
 .arena.wald .meldung{top:auto;bottom:calc(104px + var(--b0));font-size:17px;z-index:3}
 .arena.wald .ansage{top:22%}
 @keyframes lock{to{box-shadow:0 0 0 8px #f0183f30}}@keyframes seite{from{transform:rotate(9deg) scale(.4);opacity:0}}@keyframes klecks{0%{transform:scale(1.7) rotate(var(--w));opacity:0}3%,60%{opacity:.95;transform:rotate(var(--w))}100%{opacity:0;transform:translateY(40px) rotate(var(--w))}}
@@ -26,3 +28,4 @@
 #feld:has(#ende) .wald .schwarz *{visibility:hidden}
 .wald .anfang .knopf:disabled{opacity:.6}
 .wald .lp{width:20px;height:18px;clip-path:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C5 15 1 11.500 1 7a5.800 5.800 0 0 1 11-2.500A5.800 5.800 0 0 1 23 7c0 4.500-4 8-11 14z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C5 15 1 11.500 1 7a5.800 5.800 0 0 1 11-2.500A5.800 5.800 0 0 1 23 7c0 4.500-4 8-11 14z'/%3E%3C/svg%3E") center/contain no-repeat;background:#c8283c}
+@keyframes hauch{0%{opacity:0}30%{opacity:.8}100%{opacity:0}}@keyframes lid{0%,8%{transform:none}30%{transform:translateY(calc(var(--z)*.22))}42%{transform:translateY(calc(var(--z)*.04))}70%{transform:translateY(calc(var(--z)*.45))}78%{transform:translateY(calc(var(--z)*.3))}100%{transform:translateY(var(--z))}}

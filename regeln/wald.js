@@ -11,23 +11,25 @@ const auge = p => [p[0], 1.5, p[2]], karte = s => MAPS[s.karte], platz = (K, x, 
 /* Sieht die Figur diesen Punkt? breit = halber Blickwinkel */
 const sieht = (K, m, p, breit, weit) => { const dx = p[0] - m.p[0], dz = p[2] - m.p[2], d = Math.hypot(dx, dz), w = Math.atan2(-dx, -dz) - m.p[3]; return d < weit && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) < breit && frei(auge(m.p), auge(p), K); };
 
-function fort(s, t) { const L = s.laida; L.art = 'weg'; L.t = t ?? Math.max(5, 14 - s.n * 1.2) * (0.75 + Math.random() * 0.5); }
+/* Sie zieht ab. Nicht im gleichen Takt: Manchmal ist lange Ruhe, manchmal ist sie nach wenigen Sekunden doch wieder da. */
+function fort(s, t, ab) { const L = s.laida; L.art = 'weg'; L.doch = !!ab && s.n > 1 && !L.doch && Math.random() < 0.3; L.t = L.doch ? 3.5 + Math.random() * 2.5 : t ?? Math.max(5.5, 14 - s.n * 1.2) * (0.75 + Math.random() * 0.5) + (++L.runde % 3 ? 0 : 9); }
 /* Stelle rund um eine Person: w = Richtung (yaw), d = Abstand */
 function stelle(s, m, w, d) { const K = karte(s); for (let i = 0; i < 18; i++) { const a = w + (i % 2 ? 1 : -1) * i * 0.17, q = i > 10 ? d * 0.75 : d, x = m.p[0] - Math.sin(a) * q, z = m.p[2] - Math.cos(a) * q; if (platz(K, x, z)) return [x, 0, z, 0]; } return null; }
 /* Laida jagt: meistens von hinten, manchmal schneidet sie den Weg ab */
 function jage(s, i, von) {
   const L = s.laida, m = s.sp[i], vorn = s.n > 1 && Math.random() < 0.35, p = von || stelle(s, m, m.p[3] + (vorn ? 0 : Math.PI) + (Math.random() - 0.5) * 2, (vorn ? 16 : 12) + Math.random() * 4) || stelle(s, m, Math.random() * 6.3, 12);
   if (!p) return fort(s, 2);
-  L.p = p; L.k = { x: p[0], y: 0, z: p[2], vy: 0, boden: true, r: 0.34 }; L.art = 'jagt'; L.ziel = i; L.t = s.n >= SEITEN ? 1e9 : 15 + s.n * 1.5; L.neu = 0; L.blind = 0; melde(s, 'jagd', { i });
+  // Steht sie schon da, schreit sie erst: Zeit zum Weglaufen. Später kriecht sie manchmal auf allen vieren
+  L.anlauf = von ? 0.9 : 0; L.wie = s.n > 1 && Math.random() < 0.32 ? 'kriecht' : 'rennt'; L.p = p; L.k = { x: p[0], y: 0, z: p[2], vy: 0, boden: true, r: 0.34 }; L.art = 'jagt'; L.ziel = i; L.t = s.n >= SEITEN ? 1e9 : 15 + s.n * 1.5; L.neu = 0; L.blind = 0; melde(s, 'jagd', { i, wie: L.wie });
 }
 function erscheine(s, i) {
-  const L = s.laida, m = s.sp[i], K = karte(s), hinten = Math.random() < 0.4, d = Math.max(6, 12.5 - s.n * 0.8) * (0.85 + Math.random() * 0.3);
-  const p = stelle(s, m, m.p[3] + (hinten ? Math.PI : (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.5)), hinten ? Math.max(4.6, d * 0.6) : d);
+  const L = s.laida, m = s.sp[i], K = karte(s), hinten = L.doch || Math.random() < 0.4, d = Math.max(6, 12.5 - s.n * 0.8) * (0.85 + Math.random() * 0.3);
+  const p = stelle(s, m, m.p[3] + (hinten ? Math.PI : (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.5)), hinten ? Math.max(5.6, d * 0.6) : d);
   if (!p || !frei(auge(p), auge(m.p), K)) return fort(s, 1.2);
-  Object.assign(L, { p, art: 'steht', ziel: i, t: 7 + Math.random() * 4, blick: 0 }); melde(s, 'da', { i, hinten });
+  Object.assign(L, { p, art: 'steht', ziel: i, t: 7 + Math.random() * 4, blick: 0, blind: 0, wie: Math.random() < 0.3 ? 'verdreht' : Math.random() < 0.3 ? 'kauert' : 'steht' }); melde(s, 'da', { i, hinten });
 }
 function erwischt(s, i) {
-  const m = s.sp[i]; m.hp--; m.tot = m.hp > 0 ? 4.5 : 9999; melde(s, 'gefasst', { i, hp: m.hp });
+  const m = s.sp[i]; m.hp--; m.tot = m.hp > 0 ? 6 : 9999; melde(s, 'gefasst', { i, hp: m.hp });
   fort(s, s.n >= SEITEN ? 7 : 12);
 }
 function laida(s, dt) {
@@ -37,23 +39,27 @@ function laida(s, dt) {
     // Wer rennt, ist laut: Dann kommt sie früher
     if (s.n < 1 && s.alter < 30 || (L.t -= dt * (frisch.some(i => s.sp[i].tempo > 4) ? 1.9 : 1)) > 0) return;
     const laut = frisch.filter(i => s.sp[i].tempo > 4), wahl = laut.length ? laut : frisch, i = wahl[Math.floor(Math.random() * wahl.length)];
-    return s.n >= SEITEN || s.n > 0 && Math.random() < Math.min(0.85, 0.35 + s.n * 0.08) ? jage(s, i) : erscheine(s, i);
+    return s.n >= SEITEN || !L.doch && s.n > 0 && Math.random() < Math.min(0.85, 0.35 + s.n * 0.08) ? jage(s, i) : erscheine(s, i);
   }
   if (!frisch.includes(L.ziel)) return fort(s, 6);
   const m = s.sp[L.ziel], dx = m.p[0] - L.p[0], dz = m.p[2] - L.p[2], d = Math.hypot(dx, dz) || 0.01;
   L.p[3] = Math.atan2(-dx, -dz);
   if (L.art === 'steht') {
     if (sieht(K, m, L.p, 0.42, 20)) L.blick += dt;
+    // Sieht gerade niemand hin, rückt sie lautlos näher
+    if (s.sp.some(q => da(q) && sieht(K, q, L.p, 1.15, 40))) L.blind = 0;
+    else if ((L.blind += dt) > 1.1 && d > 6.9) { const x = L.p[0] + dx / d * 1.5, z = L.p[2] + dz / d * 1.5; L.blind = 0.3; if (platz(K, x, z, 0.4) && frei(auge([x, 0, z]), auge(m.p), K) && !s.sp.some(q => da(q) && sieht(K, q, [x, 0, z], 1.15, 40))) { L.p[0] = x; L.p[2] = z; melde(s, 'naeher', { i: L.ziel }); } }
     if (d < 5) return jage(s, L.ziel, L.p);
-    if (L.blick > 1) { if (Math.random() < (s.n > 0 ? 0.75 : 0.4)) return jage(s, L.ziel, L.p); melde(s, 'weg', { i: L.ziel }); return fort(s); }
+    if (L.blick > 1) { if (Math.random() < (s.n > 0 ? 0.75 : 0.4)) return jage(s, L.ziel, L.p); melde(s, 'weg', { i: L.ziel }); return fort(s, undefined, true); }
     if ((L.t -= dt) <= 0) return s.n > 2 && Math.random() < 0.5 ? jage(s, L.ziel, L.p) : fort(s);
     return;
   }
   // Jagd: Licht ins Gesicht macht sie langsamer, kostet aber viel Akku
   const da0 = frei(auge(L.p), auge(m.p), K); L.blind = da0 || d < 9 ? 0 : (L.blind || 0) + dt; // wer lange außer Sicht ist, hat sie abgehängt
-  if ((L.t -= dt) <= 0 || s.n < SEITEN && (d > 32 || L.blind > 6)) { melde(s, 'weg', { i: L.ziel }); return fort(s); }
+  if ((L.t -= dt) <= 0 || s.n < SEITEN && (d > 32 || L.blind > 6)) { melde(s, 'weg', { i: L.ziel }); return fort(s, undefined, true); }
+  if (L.anlauf > 0) { L.anlauf -= dt; return; }
   L.licht = m.licht && m.akku > 0 && sieht(K, m, L.p, 0.3, 9); if (L.licht) m.akku = Math.max(0, m.akku - 7 * dt);
-  const v = Math.min(4.9, 3.85 + s.n * 0.15) * (L.licht ? 0.6 : 1) * (d > 16 ? 1.35 : 1); let zx = dx / d, zz = dz / d;
+  const v = Math.min(4.9, 3.85 + s.n * 0.15) * (L.licht ? 0.6 : 1) * (L.wie === 'kriecht' ? 0.93 : 1) * (d > 16 ? 1.35 : 1); let zx = dx / d, zz = dz / d;
   if (!frei([L.p[0], 0.6, L.p[2]], [m.p[0], 0.6, m.p[2]], K)) {
     if ((L.neu -= dt) <= 0) { L.neu = 0.3; L.punkt = weg(L.p, m.p, K, 0.36); }
     if (L.punkt) { const a = L.punkt[0] - L.p[0], b = L.punkt[1] - L.p[2], l = Math.hypot(a, b) || 1; zx = a / l; zz = b / l; }
@@ -67,7 +73,7 @@ function laida(s, dt) {
 function nimm(s, i, k) {
   const m = s.sp[i]; if (!da(m) || s.seiten[k] !== false || abst(m, seitenOrt(karte(s), s.wo[k])) > GREIF) return;
   s.seiten[k] = i; s.n++; m.f++; melde(s, 'seite', { i, k, n: s.n });
-  if (s.n >= SEITEN) { melde(s, 'tor'); s.laida.art = 'weg'; s.laida.t = 3; } else if (s.laida.art === 'weg') s.laida.t = Math.min(s.laida.t, 3 + Math.random() * 6);
+  if (s.n >= SEITEN) { melde(s, 'tor'); s.laida.art = 'weg'; s.laida.t = 3; } else if (s.laida.art === 'weg' && Math.random() < 0.7) s.laida.t = Math.min(s.laida.t, 3 + Math.random() * 7);
 }
 /* Computer: läuft einem Menschen hinterher; ist keiner da, sucht er selbst */
 function lauf(s, i, dt, menschen) {
@@ -91,7 +97,7 @@ export default {
     return {
       karte: K.id, zeit: DAUER, alter: 0, ev: [], aus: null, ende: 0, n: 0, wo: orte, seiten: Array(SEITEN).fill(false), akkus: K.akkus.map(() => 0),
       sp: Array.from({ length: n }, (_, i) => ({ p: [...K.start[i], 0], l: 1, hp: HERZEN, tot: 0, schutz: 4, licht: true, akku: 100, raus: false, fort: false, f: 0, zug: 8, tempo: 0 })),
-      laida: { p: [0, 0, 6 - K.g, 0], art: 'weg', t: 6, ziel: 0, blick: 0 }
+      laida: { p: [0, 0, 6 - K.g, 0], art: 'weg', t: 6, ziel: 0, blick: 0, runde: 0, doch: false, anlauf: 0, wie: 'steht' }
     };
   },
   dran: () => [],
@@ -119,12 +125,12 @@ export default {
       if (s.n >= SEITEN && Math.hypot(m.p[0] - K.tor[0], m.p[2] - K.tor[1]) < 2.6) { m.raus = true; melde(s, 'raus', { i }); }
     });
     laida(s, dt);
-    if (!s.sp.some(m => !m.raus && !m.fort && m.hp > 0)) s.ende = 5.5; // Schlussszene
+    if (!s.sp.some(m => !m.raus && !m.fort && m.hp > 0)) s.ende = 6.5; // Schlussszene
   },
   ende: s => s.aus,
   sicht: s => ({
     zeit: Math.ceil(s.zeit), n: s.n, wo: s.wo, seiten: s.seiten.map(q => q !== false), akkus: s.akkus.map(q => !q), ev: s.ev, schluss: s.ende > 0,
     sp: s.sp.map(m => ({ p: m.p.map(rund), l: m.l, hp: m.hp, tot: m.tot > 0 ? rund(m.tot) : 0, licht: m.licht && m.akku > 0, akku: Math.round(m.akku), raus: m.raus, sch: m.schutz > 0 })),
-    laida: s.laida.art === 'weg' ? null : { p: s.laida.p.map(rund), art: s.laida.art, ziel: s.laida.ziel, licht: !!s.laida.licht }
+    laida: s.laida.art === 'weg' ? null : { p: s.laida.p.map(rund), art: s.laida.art, wie: s.laida.art === 'jagt' && s.laida.anlauf > 0 ? 'schreit' : s.laida.wie, ziel: s.laida.ziel, licht: !!s.laida.licht }
   })
 };

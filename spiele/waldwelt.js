@@ -76,7 +76,7 @@ function fluegel(m) { return [-1, 1].map(s => { const g = new T.Group(); for (co
 export async function welt(sz, K, handy, schritt) {
   await schriften; const z = zufall(3), G = K.g, innen = !!K.innen, art = K.id, M = await lade([...Object.keys(K.modelle), ...(innen ? [] : ['tor'])].map(n => 'm-' + n), schritt), farbe = { wald: '#0b1019', krankenhaus: '#040607', friedhof: '#111a1e' }[art];
   sz.background = new T.Color(farbe); sz.fog = new T.FogExp2(farbe, { wald: 0.062, krankenhaus: 0.055, friedhof: 0.05 }[art]);
-  const him = new T.HemisphereLight(...{ wald: ['#5f7bb0', '#2c2922', 1.5], krankenhaus: ['#5d7078', '#2c302e', 1.05], friedhof: ['#7d97a8', '#2e332e', 1.5] }[art]); sz.add(him); if (!innen) { const mond = new T.DirectionalLight('#9db8ee', art === 'friedhof' ? 0.95 : 0.75); mond.position.set(-18, 26, -20); sz.add(mond); }
+  const him = new T.HemisphereLight(...{ wald: ['#5f7bb0', '#2c2922', 1.5], krankenhaus: ['#5d7078', '#2c302e', 1.05], friedhof: ['#7d97a8', '#2e332e', 1.5] }[art]); sz.add(him); let mond = null; if (!innen) { mond = new T.DirectionalLight('#9db8ee', art === 'friedhof' ? 0.95 : 0.75); mond.position.set(-18, 26, -20); sz.add(mond); }
   sz.add(quader(K.waende)); for (const [n, l] of Object.entries(K.modelle)) { const m = M['m-' + n]; if (n === 'bueste') m.teile.forEach(t => t.mat.color.set('#77746a')); for (const t of m.teile) verteilt(sz, t.geo, t.mat, l.map(([x, y, q, w, s, a, b]) => [x, y + (n === 'stumpf' ? 0.05 : 0), q, w, s, a, b]), !['farn', 'ratte', 'roehre'].includes(n), innen ? 12 : 30); }
   const gl = glueh(), lampen = [], punkt = (x, y, q, f, gr, o) => { const s = new T.Sprite(new T.SpriteMaterial({ map: gl, color: f, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); s.position.set(x, y, q); s.scale.setScalar(gr); sz.add(s); return s; };
   for (const l of K.lichter) lampen.push({ ...l, s: punkt(l.x, l.y - (l.art === 'roehre' || l.y > 2.8 && innen ? 0.12 : 0), l.z, l.farbe, l.art === 'kerze' ? 1.1 : 1.7, 0.5), an: 1 });
@@ -115,13 +115,18 @@ export async function welt(sz, K, handy, schritt) {
   // Nebelschwaden und Staub im Lichtkegel
   const schwaden = innen ? [] : Array.from({ length: handy ? 12 : 22 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: gl, color: art === 'friedhof' ? '#8ea3a6' : '#76869f', transparent: true, opacity: art === 'friedhof' ? 0.1 : 0.06, depthWrite: false })); s.scale.set(10 + z() * 7, 2.6 + z() * 1.6, 1); s.userData = { x: (z() - 0.5) * 44, z: (z() - 0.5) * 44, v: 0.2 + z() * 0.4 }; sz.add(s); return s; });
   const staub = (() => { const n = 130, p = Array.from({ length: n * 3 }, () => (z() - 0.5) * 7), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); const m = new T.Points(g, new T.PointsMaterial({ map: gl, size: 0.022, color: '#cfc8b4', transparent: true, opacity: 0.32, depthWrite: false })); m.frustumCulled = false; sz.add(m); return m; })();
-  let auf = 0; const mod = (v, n) => ((v % n) + 1.5 * n) % n - n / 2;
+  let auf = 0, alt = 0, stufe = 0, hell = 0; const nebel0 = sz.fog.density, him0 = him.intensity, mond0 = mond?.intensity, nacht = new T.Color(farbe), grell = new T.Color('#5d6f8c'), mod = (v, n) => ((v % n) + 1.5 * n) % n - n / 2;
   return {
     M, glueh: gl, lampen, tor,
+    /* Mit jeder gefundenen Seite wird es dunkler und nebliger, immer mehr Lampen gehen kaputt */
+    verfall(n) { alt = n; lampen.forEach((l, i) => { if (l.art !== 'schild' && l.art !== 'kerze' && n > 2 && (i * 5) % 9 < n - 2) l.art = 'defekt'; }); },
+    /* Wetterleuchten: x = Helligkeit 0 bis 1, fällt von selbst wieder ab */
+    blitz(x) { if (mond) hell = x; },
     schritt(t, dt, p, offen, y = 1.5) {
+      stufe += (alt / 8 - stufe) * Math.min(1, dt * 0.4); hell = Math.max(0, hell - dt * 4.5); him.intensity = him0 * (1 - stufe * 0.3) + hell * 3; sz.fog.density = nebel0 * (1 + stufe * 0.22) * (1 - hell * 0.6); if (mond) { mond.intensity = mond0 * (1 - stufe * 0.3) + hell * 5; sz.background.copy(nacht).lerp(grell, hell * 0.7); sz.fog.color.copy(sz.background); }
       himmel.position.set(p.x, 0, p.z); for (const s of schwaden) { const u = s.userData; u.x += u.v * dt; s.position.set(p.x + mod(u.x - p.x, 44), 0.8, p.z + mod(u.z - p.z, 44)); }
       const a = staub.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] = p.x + mod(a[i] + Math.sin(t * 0.3 + i) * 0.0012 - p.x, 7); a[i + 1] = y + mod(a[i + 1] - dt * 0.03 - y, 3); a[i + 2] = p.z + mod(a[i + 2] - p.z, 7); } staub.geometry.attributes.position.needsUpdate = true;
-      lampen.forEach((l, i) => { const k = l.art === 'defekt' ? (Math.sin(t * 1.3 + i * 5) * Math.sin(t * 7.1 + i) > 0.25 || Math.sin(t * 0.37 + i * 2) > 0.8 ? 0.06 : Math.random() < 0.06 ? 0.3 : 1) : l.art === 'kerze' ? 0.82 + Math.sin(t * 9 + i * 4) * 0.09 + Math.sin(t * 23 + i) * 0.07 : 1; l.an = k; l.s.material.opacity = 0.5 * k; });
+      lampen.forEach((l, i) => { let k = l.art === 'defekt' ? (Math.sin(t * 1.3 + i * 5) * Math.sin(t * 7.1 + i) > 0.25 || Math.sin(t * 0.37 + i * 2) > 0.8 ? 0.06 : 1) : l.art === 'kerze' ? 0.82 + Math.sin(t * 9 + i * 4) * 0.09 + Math.sin(t * 23 + i) * 0.07 : 1; if (t < (l.bis || 0)) k = 0; l.an = k; l.s.material.opacity = 0.5 * k; });
       const nah = lampen.map(l => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) })).sort((u, v) => u.d - v.d); licht.forEach((q, i) => { const n = nah[i]; if (!n) return; const { l, d } = n; q.position.set(l.x, l.y - (l.y > 2.8 ? 0.35 : 0) + 0.12, l.z); q.color.set(l.farbe); q.distance = l.r * 1.25; q.intensity = (l.art === 'schild' ? 1.6 : l.art === 'kerze' ? 4.5 : 6) * l.an * h01(24, 15, d); });
       schaukeln.forEach((s, i) => { s.rotation.z = Math.sin(t * 1.5 + i * 0.8) * (0.1 + i * 0.1); }); auf += ((offen ? 1 : 0) - auf) * Math.min(1, dt * 0.8); tueren.forEach((q, i) => { q.rotation.y = (i ? 1 : -1) * auf * -1.55; }); hinten.material.opacity = auf * (0.75 + Math.sin(t * 2) * 0.08);
     }

@@ -51,7 +51,7 @@ export function mensch(m) {
   g.updateMatrixWorld(true); const sk = new T.Skeleton(l); for (const t of m.teile) { const q = new T.SkinnedMesh(t.geo, t.mat); q.bind(sk, g.matrixWorld); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; g.add(q); }
   return { g, k, ort: n => m.knochen.find(q => q.n === n).p };
 }
-const AX = new T.Vector3(), S45 = 0.707;
+const AX = new T.Vector3(), S45 = 0.707, PI = Math.PI;
 /* Gelenk in Richtung Körperfront beugen; s = -1 linke Seite, 1 rechte */
 const beuge = (b, s, w) => b?.quaternion.setFromAxisAngle(AX.set(S45, S45 * s, 0), w);
 const SEITEN = [['L', -1], ['R', 1]];
@@ -61,13 +61,30 @@ export function gehe(f, lauf, weit, s = 0) {
   for (const [q, v] of SEITEN) { const b = a * v; k['upperleg01.' + q].rotation.x = b * 0.75 * w + 0.12 * w; k['lowerleg01.' + q].rotation.x = -(0.08 + Math.max(0, -Math.cos(lauf) * v) * 1.25) * w; k['foot.' + q].rotation.x = Math.max(0, -b) * -0.4 * w; k['upperarm01.' + q].rotation.set(-b * 0.7 * w, 0, -v * 0.62); beuge(k['lowerarm01.' + q], v, 0.2 + w * 0.8); }
   k.spine03.rotation.set(-0.14 * w, a * 0.08 * w, 0); k.head.rotation.set(Math.sin(s * 1.1) * 0.02 + 0.08 * w, 0, 0); k.root.position.y = f.ort('root')[1] + Math.abs(Math.cos(lauf)) * 0.04 * w - 0.03 * w;
 }
-/* Laida: art 'steht' (lauert), 'jagt' oder 'fratze' (ganz nah vor dem Gesicht) */
+/* Laida. Stehend: 'steht' (lauert), 'verdreht' (Rücken zu dir, Kopf nach hinten gedreht), 'lausch' (ganz nah, Mund zu), 'kauert', 'zerrt'.
+   Wild: 'jagt', 'schreit', 'fratze' (vor dem Gesicht), 'kriecht'. Besonders: 'haengt' (von oben), 'liegt', 'sitzt', 'grab' (kommt aus der Erde).
+   f.wild 0 bis 1: wie sehr sie zuckt */
+const WILD = new Set(['jagt', 'schreit', 'fratze', 'kriecht', 'grab', 'haengt']);
 export function laidaPose(f, art, s, lauf) {
-  const { k } = f, jg = art !== 'steht', z = Math.sin(s * 2.3) > 0.92 ? Math.sin(s * 47) * 0.22 : 0;
-  gehe(f, lauf, jg ? 1 : 0, s);
-  if (jg) for (const [q] of SEITEN) { k['upperleg01.' + q].rotation.x *= 0.72; k['lowerleg01.' + q].rotation.x *= 0.8; }
-  k.spine01.rotation.x = jg ? -0.3 : -0.1; k.spine03.rotation.x = jg ? -0.28 : -0.12; k.neck01.rotation.x = jg ? 0.34 : -0.12; k.head.rotation.set((jg ? 0.36 : 0.16) + z * 0.5, z * 0.6 + (jg ? Math.sin(s * 23) * 0.07 : 0), jg ? Math.sin(s * 17) * 0.13 + 0.12 : 0.34 + Math.sin(s * 0.7) * 0.1 + z);
-  k.jaw.rotation.x = art === 'fratze' ? -0.62 - Math.sin(s * 21) * 0.08 : jg ? -0.52 - Math.sin(s * 21) * 0.06 : -0.05 - Math.max(0, Math.sin(s * 0.9)) * 0.08;
+  const { k } = f, w = f.wild || 0, ruck = (n, t = 11) => Math.sin(Math.floor(s * t) * 12.9898 + n * 78.233), krabbelt = art === 'kriecht', jg = WILD.has(art), still = art === 'fratze' || art === 'schreit';
+  if (krabbelt) s = Math.floor(s * 14) / 14; // abgehackt wie in einem alten Film
+  const z = Math.sin(s * 2.3) > 0.92 - w * 0.5 ? Math.sin(s * 47) * 0.22 : 0, zu = w && Math.sin(s * 1.7 + 1) > 1 - w * 0.75 ? w : 0, W = f.ort('root'), r = k.root;
+  gehe(f, lauf, art === 'jagt' ? 1 : 0, s); r.rotation.set(0, 0, 0); r.position.x = W[0]; r.position.z = W[2];
+  const bein = (o, u, aus = 0, tritt = 0) => { for (const [q, v] of SEITEN) { k['upperleg01.' + q].rotation.set(o + Math.sin(lauf) * v * tritt, 0, v * aus); k['lowerleg01.' + q].rotation.x = u - Math.max(0, Math.cos(lauf) * v) * tritt; k['foot.' + q].rotation.x = 0; } };
+  if (art === 'jagt') for (const [q] of SEITEN) { k['upperleg01.' + q].rotation.x *= 0.72; k['lowerleg01.' + q].rotation.x *= 0.8; }
+  else bein(0, 0);
+  k.spine01.rotation.set(jg ? -0.3 : -0.1, zu * ruck(1) * 0.25, zu * ruck(2) * 0.3); k.spine03.rotation.x = jg ? -0.28 : -0.12; k.neck01.rotation.set(jg ? 0.34 : -0.12, 0, 0); k.head.rotation.set((jg ? 0.36 : 0.16) + z * 0.5, z * 0.6 + (jg ? Math.sin(s * 23) * 0.07 : 0) + zu * ruck(3) * 0.5, jg ? Math.sin(s * 17) * 0.13 + 0.12 : 0.34 + Math.sin(s * 0.7) * 0.1 + z + zu * ruck(4) * 0.6);
+  k.jaw.rotation.x = still ? -0.62 - Math.sin(s * 21) * 0.08 : jg ? -0.52 - Math.sin(s * 21) * 0.06 : -0.05 - Math.max(0, Math.sin(s * 0.9)) * 0.08;
   for (const [q, v] of SEITEN) { const a = k['upperarm01.' + q]; if (jg) { a.rotation.set(1.35 + Math.sin(s * 9 + v) * 0.14, v * 0.12, -v * 0.5); beuge(k['lowerarm01.' + q], v, 0.3 + Math.sin(s * 11 + v * 2) * 0.12); k['wrist.' + q].rotation.set(-0.35, 0, 0); } else { a.rotation.set(0.05, 0, -v * 0.68); beuge(k['lowerarm01.' + q], v, 0.12 + (v > 0 ? 0.1 : 0)); k['wrist.' + q].rotation.set(0, 0, 0); }
     for (let i = 1; i < 6; i++) for (let j = 1; j < 4; j++) beuge(k[`finger${i}-${j}.${q}`], v, (jg ? (j === 1 ? -0.12 : 0.42) : 0.16) + Math.sin(s * 5 + i) * 0.05); }
+  const arm = (x, zz, b, g = 0) => { for (const [q, v] of SEITEN) { k['upperarm01.' + q].rotation.set(x + Math.sin(lauf) * -v * g, 0, v * zz); beuge(k['lowerarm01.' + q], v, b + Math.max(0, Math.cos(lauf) * -v) * g); } };
+  if (art === 'verdreht') { k.neck01.rotation.y = 1.25; k.head.rotation.y = 1.5 + z; k.spine01.rotation.y += 0.35; k.head.rotation.z = 0.5 + zu * ruck(5) * 0.4; k.jaw.rotation.x = -0.18; }
+  else if (art === 'lausch') { k.spine01.rotation.x = k.spine03.rotation.x = k.neck01.rotation.x = 0; k.head.rotation.set(0.04, Math.sin(s * 0.8) * 0.06, 0.12); k.jaw.rotation.x = -0.03; }
+  else if (art === 'schreit') { k.spine01.rotation.x = 0.12; k.spine03.rotation.x = 0.1; k.neck01.rotation.x = -0.1; k.head.rotation.set(0.1 + Math.sin(s * 41) * 0.05, Math.sin(s * 33) * 0.08, 0.22 + ruck(6) * 0.12); arm(0.75, 0.1, 1.15); bein(0.1, -0.15); }
+  else if (krabbelt) { r.rotation.x = -1.42; r.rotation.z = Math.sin(lauf) * 0.09; r.position.y = 0.58; bein(1.25, -1.75, 0.55, 0.5); arm(1.25, 0.28, 0.35, 0.45); k.spine01.rotation.set(0.12, 0, Math.sin(lauf) * 0.16); k.spine03.rotation.x = 0.1; k.neck01.rotation.x = 0.65; k.head.rotation.set(0.62 + z, Math.sin(s * 7) * 0.12, 0.45 + ruck(7, 5) * 0.25); }
+  else if (art === 'kauert' || art === 'zerrt') { r.position.y = 0.5; bein(1.85, -2.1, 0.28, art === 'zerrt' ? 0.25 : 0); r.rotation.x = -0.25; k.spine01.rotation.x = -0.35; k.neck01.rotation.x = 0.25; k.head.rotation.x = 0.35 + z * 0.4; arm(art === 'zerrt' ? 1.1 : 0.8, -0.1, 0.35); if (art === 'zerrt') k.jaw.rotation.x = -0.3; }
+  else if (art === 'haengt') { r.rotation.z = PI; r.position.y = 2.36; k.spine01.rotation.x = -0.12; k.spine03.rotation.x = 0; k.neck01.rotation.x = 0; k.head.rotation.set(0.05, ruck(8, 6) * 0.15, ruck(9, 6) * 0.2); arm(2.55, -0.25, 0.35); bein(0.1, -0.1); }
+  else if (art === 'liegt') { r.rotation.x = PI / 2; r.position.y = 0.72; k.spine01.rotation.x = k.spine03.rotation.x = k.neck01.rotation.x = 0; k.head.rotation.set(0, 0, 0); k.jaw.rotation.x = -0.05; arm(0.05, -0.72, -0.5); }
+  else if (art === 'sitzt') { r.position.y = 0.72; bein(1.5, 0); k.spine01.rotation.x = -0.12; k.head.rotation.set(0.12, zu * ruck(3) * 0.4, 0.42); arm(0.25, -0.6, 0.15); k.jaw.rotation.x = -0.4; }
+  else if (art === 'grab') { arm(1.5 + Math.sin(s * 6) * 0.25, -0.2, 0.5); k.head.rotation.z = 0.3 + ruck(5, 7) * 0.2; }
 }

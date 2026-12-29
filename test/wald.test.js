@@ -32,3 +32,17 @@ for (const id of Object.keys(MAPS)) for (const k of [1, 2, 4]) test(`${id}: ${k}
   }
   console.log(id, k, aus.join('\n  '));
 }, 90000);
+
+/* Laida steht im Wald auf dem Weg; blick = Blickrichtung des Spielers */
+const szene = (blick, n = 0) => { const s = wald.neu(1, Math.random), m = s.sp[0]; m.p = [0, 0, 19, blick, 0]; m.wach = true; m.schutz = 0; s.n = n; s.alter = 60; Object.assign(s.laida, { p: [0, 0, 10, 0], art: 'steht', wie: 'steht', ziel: 0, t: 60, blick: 0, blind: 0 }); return s; };
+const lange = (s, sek) => { const ev = []; for (let t = 0; t < sek; t += 0.05) { wald.tick(s, 0.05, []); ev.push(...s.ev); s.ev = []; } return ev; };
+test('Laida rückt nur näher, wenn niemand hinsieht, und bleibt mit Abstand stehen', () => {
+  const s = szene(Math.PI), ev = lange(s, 12); expect(ev.filter(e => e.e === 'naeher').length).toBeGreaterThan(0); const d = 19 - s.laida.p[2]; expect(s.laida.art).toBe('steht'); expect(d).toBeLessThan(7); expect(d).toBeGreaterThan(5);
+  const q = szene(0); lange(q, 0.9); expect(q.laida.p[2]).toBe(10);
+});
+test('Aus dem Stand schreit sie erst und läuft dann los', () => {
+  const s = szene(0); s.sp[0].p[2] = 14.5; wald.tick(s, 0.05, []); expect(wald.sicht(s).laida.wie).toBe('schreit'); lange(s, 0.6); expect(s.laida.p[2]).toBe(10); lange(s, 0.8); expect(s.laida.p[2]).toBeGreaterThan(10); expect(['rennt', 'kriecht']).toContain(wald.sicht(s).laida.wie);
+});
+test('Nach dem Abhängen kommt sie nie zweimal nacheinander sofort zurück', () => {
+  const s = szene(0, 4); let vor = false, oft = 0; for (let i = 0; i < 300; i++) { Object.assign(s.laida, { art: 'jagt', wie: 'rennt', p: [0, 0, -40, 0], k: { x: 0, y: 0, z: -40, vy: 0 }, t: 0.01, blind: 0, anlauf: 0 }); wald.tick(s, 0.05, []); expect(s.laida.art).toBe('weg'); expect(vor && s.laida.doch).toBe(false); vor = s.laida.doch; oft += vor; s.zeit = 900; } expect(oft).toBeGreaterThan(20);
+});

@@ -1,4 +1,4 @@
-/* Laidas Wald: Darstellung, Steuerung und alle Schreckmomente. Die Regeln stehen in regeln/wald.js. */
+/* Laidas Wald: Darstellung, Steuerung und Regie. Die Regeln stehen in regeln/wald.js, die Schreckmomente in spiele/waldschreck.js. */
 import { fingerWache } from './finger.js';
 import * as T from '../vendor/three.js';
 import { AUGE, bewege, frei, richtung, strahl } from '../regeln/karten.js';
@@ -6,22 +6,13 @@ import { GREIF, HERZEN, SEITEN } from '../regeln/wald.js';
 import { MAPS, seitenOrt } from '../regeln/waldkarte.js';
 import { bilderDa, gehe, laidaPose, lade, mensch, netz } from './echt.js';
 import { glueh, kegel, leinwand, quader, seitenbild, welt as bauWelt } from './waldwelt.js';
+import { hand, schrecken, SPRUECHE } from './waldschreck.js';
 import * as Ton from './ton.js';
 await Promise.all(['arena', 'wald'].map(n => document.getElementById(n + 'css') || new Promise(r => { const l = document.createElement('link'); l.id = n + 'css'; l.rel = 'stylesheet'; l.href = `spiele/${n}.css`; l.onload = l.onerror = r; document.head.append(l); })));
 
 const G = Ton.grusel, dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), eins = l => l[Math.floor(Math.random() * l.length)];
-const SPRUECHE = ['Möchtest du Schokolade?', 'Ich sehe dich.', 'Bleib doch zum Essen.', 'Nur ein kleines Stück.', 'Hinter dir.', 'Lauf nicht weg, mein Schatz.', 'Du riechst so süß.'];
 /* Laida spricht, wenn das Gerät eine deutsche Stimme hat */
-function sprich(text) { try { if (!Ton.tonAn() || !window.speechSynthesis) return; const v = speechSynthesis.getVoices().find(q => /^de/i.test(q.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = 0.15; u.rate = 0.62; u.volume = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* ohne Stimme */ } }
-/* Verschmierte Schokohand auf dem Bildschirm */
-function hand() {
-  const c = document.createElement('canvas'); c.className = 'klecks'; c.width = 440; c.height = 560; const x = c.getContext('2d'), w = Math.random; x.lineCap = 'round';
-  const druck = (a, b, d, e, br) => { for (let i = 0; i < 26; i++) { const t = i / 25, r = br * (0.85 + Math.sin(t * 9) * 0.12); x.fillStyle = `rgba(${44 + w() * 26},${18 + w() * 12},${6 + w() * 6},${0.3 + w() * 0.35})`; x.beginPath(); x.ellipse(a + (d - a) * t + (w() - 0.5) * 5, b + (e - b) * t, r, r * 1.15, 0, 0, 7); x.fill(); } };
-  druck(150, 330, 285, 350, 66); druck(160, 400, 260, 410, 58); druck(120, 270, 96, 110, 22); druck(182, 250, 176, 52, 24); druck(240, 250, 252, 64, 23); druck(295, 275, 326, 128, 19); druck(112, 385, 42, 285, 25);
-  for (let i = 0; i < 9; i++) { const a = 110 + w() * 210, l = 40 + w() * 120, g = x.createLinearGradient(0, 430, 0, 430 + l); g.addColorStop(0, '#3a1809c0'); g.addColorStop(1, '#3a180900'); x.strokeStyle = g; x.lineWidth = 4 + w() * 12; x.beginPath(); x.moveTo(a, 420); x.lineTo(a + (w() - 0.5) * 10, 430 + l); x.stroke(); }
-  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(0,0,0,${w() * 0.4})`; x.fillRect(w() * 440, w() * 560, 1 + w() * 22, 1); }
-  c.style.cssText = `left:${10 + w() * 50}%;top:${8 + w() * 30}%;--w:${Math.round((w() - 0.5) * 60)}deg`; return c;
-}
+function sprich(text, hoehe = 0.15) { try { if (!Ton.tonAn() || !window.speechSynthesis) return; const v = speechSynthesis.getVoices().find(q => /^de/i.test(q.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = hoehe; u.rate = 0.62; u.volume = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* ohne Stimme */ } }
 const TEXT = {
   wald: { titel: 'Laidas Wald', wo: 'Such im dunklen Wald die acht Seiten aus Laidas Rezeptbuch. Sie hängen an besonderen Orten. Hast du alle, geht im Norden das Tor auf.', tor: ['Das Tor ist offen!', 'Lauf zum Licht im Norden'], hilf: 'Folge den Glühwürmchen zum Tor!' },
   krankenhaus: { titel: 'Verlassenes Krankenhaus', wo: 'In den alten Zimmern hängen acht Seiten aus Laidas Rezeptbuch. Hast du alle, springt am Ende des langen Flurs der Notausgang auf.', tor: ['Der Notausgang ist offen!', 'Lauf den langen Flur nach Norden'], hilf: 'Folge den Lichtern zum Notausgang!' },
@@ -35,8 +26,8 @@ export default function (feld, api) {
   <div class="hud werte"><div class="akku">Akku<span><i></i></span></div><div class="puste">Puste<span><i></i></span></div></div><div class="hud freunde"></div>
   <div class="hud ansage"></div><div class="hud meldung"></div>
   <div class="stick"><i></i></div><button class="tast rennen">Rennen</button><button class="tast lampe an">Licht</button><button class="tast nimm" hidden>Seite nehmen</button>
-  <div class="hud blitz"></div><div class="hud blattseite" hidden></div><div class="hud schwarz"><b></b><span></span></div>
-  <div class="anfang"><h2>${TX.titel}</h2><p>${TX.wo}</p><p>Laida ist auch hier. Rennst du, hört sie dich. Jagt sie dich, dann häng sie ab oder leuchte ihr ins Gesicht: Das bremst sie, kostet aber viel Akku.</p><button class="knopf haupt" disabled>Lädt …</button><small>Achtung: sehr gruselig, laute Geräusche und flackerndes Licht. Mit Kopfhörern ist es am schlimmsten.</small></div></div>`;
+  <div class="hud hauch"></div><div class="hud lider"></div><div class="hud blattseite" hidden></div><div class="hud schwarz"><b></b><span></span></div>
+  <div class="anfang"><h2>${TX.titel}</h2><p>${TX.wo}</p><p>Laida ist auch hier. Rennst du, hört sie dich. Jagt sie dich, dann häng sie ab oder leuchte ihr ins Gesicht: Das bremst sie, kostet aber viel Akku. Und sieh nicht zu lange weg, wenn sie irgendwo steht.</p><button class="knopf haupt" disabled>Lädt …</button><small>Achtung: sehr gruselig, laute Geräusche und flackerndes Licht. Mit Kopfhörern ist es am schlimmsten.</small></div></div>`;
   const box = feld.firstElementChild, $ = q => box.querySelector(q); let r;
   try { r = new T.WebGLRenderer({ canvas: $('canvas'), antialias: !handy, powerPreference: 'high-performance' }); }
   catch { feld.innerHTML = '<div class="brettspiel"><p style="padding:20px;text-align:center">Dein Browser kann gerade kein 3D anzeigen. Schließ andere Apps oder probier einen anderen Browser.</p></div>'; return { neu() {}, weg() {} }; }
@@ -50,7 +41,7 @@ export default function (feld, api) {
   // Schreckgesicht direkt vor der Kamera, Laida selbst und die Augen, die im Dunkeln leuchten
   const schreckG = new T.Group(), sLicht = new T.PointLight('#ffe0c8', 0, 3, 1.2); sLicht.position.set(-0.16, -0.3, 0.42); schreckG.add(sLicht); schreckG.visible = false; cam.add(schreckG);
   const L = { g: new T.Group(), f: null }; L.g.visible = false; sz.add(L.g); let sKopf = null, sTafel = null, augen = [];
-  const lp = { puffer: [], x: 0, z: 0, w: 0, lauf: 0, bis: 0, art: null, takt: 0 }; let geist = null; // geist = Einbildung, nur auf diesem Handy
+  const lp = { puffer: [], x: 0, z: 0, w: 0, lauf: 0, art: null, wie: null, takt: 0 }; let geist = null; // geist = Einbildung, nur auf diesem Handy
   // Mitspieler
   const andere = pl.map((q, i) => { if (i === ich) return null; const g = new T.Group(); g.visible = false; sz.add(g); const s = new T.SpotLight('#ffeec4', 34, 20, 0.45, 0.7, 1.2); s.position.set(0.3, 1.2, -0.3); s.target.position.set(0.1, 0.8, -6); g.add(s, s.target); const t = leinwand(256, 64, x => { x.font = '600 36px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ffffffd0'; x.fillText(q.name, 128, 44, 250); }), n = new T.Sprite(new T.SpriteMaterial({ map: t, toneMapped: false, transparent: true, depthWrite: false })); n.scale.set(1, 0.25, 1); n.position.y = 2.1; g.add(n); return { g, s, puffer: [], lauf: 0, alt: [0, 0], weit: 0 }; });
   const batterie = [['blech', 0, 0.02, 0, 0.13, 0.2, 0.09], ['rost', 0.03, 0.22, 0, 0.03, 0.03, 0.03], ['rost', -0.03, 0.22, 0, 0.03, 0.03, 0.03]];
@@ -72,14 +63,14 @@ export default function (feld, api) {
     if (m['m-rollstuhl']) { stuhl = { g: netz(m['m-rollstuhl']), t: 0 }; stuhl.g.visible = false; sz.add(stuhl.g); }
     andere.forEach((o, i) => { if (!o) return; o.f = mensch(m[pl[i].fig]); o.g.add(o.f.g); const l = netz(m['m-lampe']); l.position.set(0.3, 1.12, -0.32); l.rotation.y = Math.PI; o.g.add(l); });
     // Einmal alles vorbereiten, damit beim ersten Schreck nichts ruckelt
-    L.g.visible = schreckG.visible = true; L.g.position.set(cam.position.x, 0, cam.position.z - 3); laidaPose(f, 'jagt', 0, 0); laidaPose(sKopf, 'fratze', 0, 0); welt.schritt(0, 0.01, p, false); r.render(sz, cam); L.g.visible = schreckG.visible = false;
+    S.probe(true); L.g.visible = schreckG.visible = true; L.g.position.set(cam.position.x, 0, cam.position.z - 3); laidaPose(f, 'jagt', 0, 0); laidaPose(sKopf, 'fratze', 0, 0); welt.schritt(0, 0.01, p, false); r.render(sz, cam); S.probe(false); L.g.visible = schreckG.visible = false;
     da = true; const kn = knopfL(); kn.disabled = false; kn.textContent = 'Licht an'; kn.onclick = los; if (v0) { const q = v0; v0 = null; neuerStand(q); }
   }
   /* Angebissene Tafel Schokolade */
   function tafel() { const g = new T.Group(), m = new T.MeshStandardMaterial({ color: '#2c140a', roughness: 0.42 }), s = new T.BoxGeometry(0.048, 0.048, 0.016), u = new T.BoxGeometry(0.054, 0.054, 0.012); for (let a = 0; a < 4; a++) for (let b = 0; b < 6; b++) { if (b > 3 && a + b > 6) continue; const q = new T.Mesh(s, m), w = new T.Mesh(u, m); q.position.set(a * 0.054, b * 0.054, 0.007); w.position.set(a * 0.054, b * 0.054, -0.004); g.add(q, w); } return g; }
   let v0 = null, nahLicht = 0.5;
 
-  const p = { x: 0, y: 0, z: 0, vy: 0, boden: true }; let yaw = 0, pitch = 0, leben = 0, v = null, bereit = false, tot = false, licht = true, rennt = false, puste = 1, ausser = false, vor = 0, rf, gesendet = 0, schrittW = 0, seitW = 1, n = 0, hp = HERZEN, bebt = 0, meldBis = 0, flacker = 0, dunkel = 0, seit = performance.now(), naechster = 0, letzte = [], jagt = false, hetzeUm = 0, hetzeK = 0, herzUm = 0, schreckT = null, schlussDa = false, nah = -1, korn = 0, bilder = 0, summe = 0, zu = false, uhren = [];
+  const p = { x: 0, y: 0, z: 0, vy: 0, boden: true }; let yaw = 0, pitch = 0, leben = 0, v = null, bereit = false, tot = false, licht = true, rennt = false, puste = 1, ausser = false, vor = 0, rf, gesendet = 0, schrittW = 0, seitW = 1, n = 0, hp = HERZEN, bebt = 0, meldBis = 0, flacker = 0, dunkelBis = 0, wackel = [0, 1, 1], trug = null, fang = null, schwarzAb = 0, seit = performance.now(), naechster = 0, letzte = [], jagt = false, hetzeUm = 0, hetzeK = 0, herzUm = 0, schreckT = null, schlussDa = false, nah = -1, druckUm = 0, korn = 0, bilder = 0, summe = 0, zu = false, uhren = [];
   let stick = null, mx = 0, mz = 0; const blicke = new Map(), tasten = new Set(), st = $('.stick'), knopf = st.firstElementChild;
   const spaeter = (ms, f) => { uhren.push(setTimeout(() => { if (!zu) f(); }, ms)); }, meld = (t, d = 2600) => { $('.meldung').textContent = t; meldBis = performance.now() + d; };
   const ansage = (t, u = '', f = '#fff') => { const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t; d.lastChild.textContent = u; d.style.setProperty('--f', f); $('.ansage').replaceChildren(d); setTimeout(() => d.remove(), 1900); };
@@ -88,35 +79,40 @@ export default function (feld, api) {
   const freiHier = (x, z, q = 0.45) => Math.abs(x) < K.g - 1 && Math.abs(z) < K.g - 1 && !K.boxen.some(b => x + q > b.x0 && x - q < b.x1 && z + q > b.z0 && z - q < b.z1 && b.y0 < 2);
 
   // ---- Schreckmomente ----
-  /* Gesicht springt in die Kamera; kopfueber = fällt von oben herunter */
-  function gesicht(dauer = 0.55, { lang = false, kopfueber = false, tafel: mitTafel = lang } = {}) { schreckT = { t: 0, start: performance.now(), dauer, kopfueber }; schreckG.visible = true; box.classList.add('schreck'); if (sTafel) sTafel.visible = mitTafel; G('schrei', lang ? 1 : 0, 0, lang ? 1 : 0.85); bebt = Math.max(bebt, lang ? 1.6 : 1); navigator.vibrate?.(lang ? [120, 40, 260] : 140); }
-  const SCHRECKEN = {
-    // laut
-    gesicht: { laut: 1, tu() { G('sog', 0.9); flacker = 0.9; spaeter(900, () => gesicht(0.5)); } },
-    kopfueber: { laut: 1, tu() { G('knacks', 0, 0.5); spaeter(700, () => gesicht(0.75, { kopfueber: true })); } },
-    vormir: { laut: 1, geht: () => { const q = vorn(3.4); return freiHier(...q) && frei([p.x, 1.4, p.z], [q[0], 1.4, q[1]], K) && [q]; }, tu([q]) { flacker = 0.7; dunkel = 0.75; spaeter(650, () => { geist = { x: q[0], z: q[1], bis: performance.now() + 620, art: 'jagt' }; G('stich', 1); bebt = 0.7; }); spaeter(1270, () => { dunkel = 0.35; }); } },
-    huscht: { laut: 1, geht: () => { const s = Math.random() < 0.5 ? -1 : 1, a = vorn(7, s * 5.5), b = vorn(6.2, -s * 5.5), m = vorn(6.6); return frei([p.x, 1.4, p.z], [m[0], 1.4, m[1]], K) && [a, b]; }, tu([a, b]) { geist = { x: a[0], z: a[1], von: a, nach: b, start: performance.now(), bis: performance.now() + 950, art: 'jagt' }; G('stich', 0.75, pan(...a)); for (let i = 0; i < 5; i++) spaeter(i * 170, () => G('ihrSchritt', pan(...a) * (1 - i * 0.4), 0.8)); } },
-    hinterdir: { laut: 1, tu() { for (let i = 0; i < 7; i++) spaeter(i * (330 - i * 25), () => G('ihrSchritt', (i % 2 ? 0.25 : -0.25), 0.2 + i * 0.12)); spaeter(1700, () => { const q = vorn(-2.2); if (freiHier(...q)) geist = { x: q[0], z: q[1], bis: performance.now() + 2600, art: 'jagt', blick: 1 }; else gesicht(0.4); }); } },
-    kraehen: { laut: 1, geht: () => !K.innen && [], tu() { const q = vorn(5, (Math.random() - 0.5) * 5); kraehen.forEach(k => { k.m.visible = true; k.t = 2.6; k.m.position.set(q[0] + Math.random() * 2, 0.5 + Math.random(), q[1] + Math.random() * 2); const a = Math.random() * 6.3; k.v = [(p.x - q[0]) * 0.5 + Math.cos(a) * 3, 2.2 + Math.random() * 2, (p.z - q[1]) * 0.5 + Math.sin(a) * 3]; }); G('kraehen', pan(...q)); G('stich', 0.35); bebt = 0.4; } },
-    rollstuhl: { laut: 1, geht: () => { const q = vorn(7), e = vorn(1.6); return stuhl && freiHier(...q, 0.6) && frei([p.x, 0.6, p.z], [q[0], 0.6, q[1]], K) && [q, e]; }, tu([a, e]) { Object.assign(stuhl, { t: 1, a, e, start: performance.now() }); G('quietsch', pan(...a)); spaeter(2300, () => { G('stich', 0.8); bebt = 0.6; }); } },
-    tuerknall: { laut: 1, geht: () => K.innen && [], tu() { G('knall', (Math.random() - 0.5) * 1.6); bebt = 0.9; flacker = 0.8; spaeter(700, () => { dunkel = 0.7; }); } },
-    baum: { laut: 1, geht: () => !K.innen && [], tu() { const s = Math.random() < 0.5 ? -0.8 : 0.8; G('baumfall', s); spaeter(1450, () => { bebt = 1.3; navigator.vibrate?.(90); }); } },
-    schokohand: { laut: 1, tu() { box.append(hand()); G('platsch'); G('stich', 0.55); bebt = 0.6; spaeter(260, () => { box.append(hand()); G('platsch'); }); spaeter(5400, () => box.querySelectorAll('.klecks').forEach(k => k.remove())); } },
-    // leise, bauen Spannung auf
-    fluestern: { tu() { G('fluestern', Math.random() < 0.5 ? -0.95 : 0.95, 0.6); spaeter(500, () => sprich(eins(SPRUECHE))); } },
-    knacks: { tu() { const s = Math.random() < 0.5 ? -0.8 : 0.8; G('knacks', s, 0.6); spaeter(900, () => G('knacks', s * 0.6, 0.8)); } },
-    kichern: { tu() { G('kichern', (Math.random() - 0.5) * 1.8, 0.32); } },
-    spieluhr: { tu() { G('spieluhr', (Math.random() - 0.5) * 1.6, 0.17); spaeter(5600, () => { if (!jagt && !tot && Math.random() < 0.5) gesicht(0.45); }); } },
-    lichtaus: { tu() { G('klick'); dunkel = 1; spaeter(1900, () => { dunkel = 0; G('klick'); if (Math.random() < 0.55) { const q = vorn(2.6); if (freiHier(...q)) { geist = { x: q[0], z: q[1], bis: performance.now() + 480, art: 'jagt' }; G('stich', 0.95); bebt = 0.7; } } }); } },
-    tropfen: { geht: () => K.innen && [], tu() { G('tropfen', (Math.random() - 0.5) * 1.6); } },
-    tuer: { tu() { G('tuer', (Math.random() - 0.5) * 1.6); } }
+  /* Gesicht springt in die Kamera. wie: 'sprung', 'seite', 'unten', 'kopfueber'; art = Schrei (0 bis 3) */
+  function gesicht(dauer = 0.55, { lang = false, wie = 'sprung', art = lang ? 1 : 0, tafel: mitTafel = lang } = {}) { schreckT = { t: 0, start: performance.now(), dauer, wie, art, s: Math.random() < 0.5 ? -1 : 1, schief: (Math.random() - 0.5) * 0.5 }; schreckG.visible = true; box.classList.add('schreck'); if (sTafel) sTafel.visible = mitTafel; G('schrei', art, 0, lang ? 1 : 0.85); bebt = Math.max(bebt, lang ? 1.6 : 1); navigator.vibrate?.(lang ? [120, 40, 260] : 140); }
+  /* Sie schiebt sich lautlos von der Seite neben dein Gesicht */
+  function schulter(dauer) { schreckT = { t: 0, start: performance.now(), dauer, wie: 'schulter', s: Math.random() < 0.5 ? -1 : 1 }; schreckG.visible = true; if (sTafel) sTafel.visible = false; }
+  const dunkel = ms => { dunkelBis = Math.max(dunkelBis, performance.now() + ms); };
+  const ohr = (x, z) => { const a = x - p.x, b = z - p.z; return [a * Math.cos(yaw) - b * Math.sin(yaw), a * Math.sin(yaw) + b * Math.cos(yaw)]; }; // Lage zum Kopf: rechts, hinten
+  const H = {
+    K, p, G, sz, box, spaeter, vorn, pan, ohr, freiHier, gesicht, schulter, sprich, kraehen, dunkel, name: pl[ich].name, get glueh() { return welt.glueh; }, get lampen() { return welt.lampen || []; }, get stuhl() { return stuhl; }, get yaw() { return yaw; }, get geist() { return geist; }, set geist(q) { geist = q; }, get ernst() { return jagt || tot || !!lp.art; }, get schulterDa() { return schreckT?.wie === 'schulter'; },
+    flacker: x => { flacker = Math.max(flacker, x); }, beben: x => { bebt = Math.max(bebt, x); }, blitz: x => welt.blitz?.(x), trug: (t, ms) => { trug = { t, bis: performance.now() + ms }; }, hauch: () => { const q = $('.hauch'); q.classList.remove('da'); void q.offsetWidth; q.classList.add('da'); }
   };
-  function regie(jetzt) {
-    if (!bereit || tot || jagt || lp.art || geist || schreckT || !$('.blattseite').hidden || schlussDa || ausser) { naechster = Math.max(naechster, jetzt + 3500); return; }
-    if (jetzt < naechster) return;
-    const laut = Math.random() < 0.6, l = Object.keys(SCHRECKEN).filter(k => !!SCHRECKEN[k].laut === laut && !letzte.includes(k)), k = eins(l), s = SCHRECKEN[k], mit = s.geht ? s.geht() : [];
-    if (!mit) { naechster = jetzt + 400; return; }
-    letzte.push(k); if (letzte.length > 4) letzte.shift(); s.tu(mit); naechster = jetzt + Math.max(7500, 15500 - n * 1000) * (0.7 + Math.random() * 0.7) * (laut ? 1.15 : 0.7);
+  const S = schrecken(H), SCHRECKEN = S.liste;
+  /* Regie in Wellen: Ruhe, dann Vorboten mit wachsender Spannung, dann der Schreck. Danach Entwarnung, und manchmal kommt doch noch etwas.
+     Ab und zu passiert am Ende gar nichts, damit man sich auf nichts verlassen kann. */
+  let phase = 'ruhe', vorboten = 2, druck = 0; const oft = {};
+  function waehle(laut) {
+    const l = Object.entries(SCHRECKEN).filter(([k, q]) => !!q.laut === laut && !letzte.includes(k) && n >= (q.ab || 0) && (!q.nur || q.nur.includes(K.id)));
+    for (let i = 0; i < 6 && l.length; i++) { // was selten dran war und zu dieser Map gehört, kommt eher
+      const g = l.map(([k, q]) => (q.nur ? 2 : 1) / (1 + (oft[k] || 0) * 2.5)); let z = Math.random() * g.reduce((a, b) => a + b, 0), j = 0; while (j < g.length - 1 && (z -= g[j]) > 0) j++;
+      const [k, q] = l.splice(j, 1)[0], mit = q.geht ? q.geht() : []; if (!mit) continue; oft[k] = (oft[k] || 0) + 1; letzte.push(k); if (letzte.length > 9) letzte.shift(); return () => q.tu(mit);
+    }
+    return null;
+  }
+  const ruhe = (a, b) => { phase = 'ruhe'; druck = 0; naechster = Math.max(naechster, performance.now() + (a + Math.random() * (b - a)) * 1000); };
+  function regie(t) {
+    if (!bereit || tot || jagt || lp.art || geist || schreckT || !$('.blattseite').hidden || schlussDa || ausser) { if (jagt || lp.art) { phase = 'ruhe'; druck = 0; } naechster = Math.max(naechster, t + 3200); return; }
+    if (t < naechster) return;
+    const eile = 1 - n * 0.055;
+    if (phase === 'ruhe') { phase = 'vorbote'; vorboten = Math.floor(Math.random() * 3) + (n < 2 ? 1 : 0); druck = 0.25; }
+    if (phase === 'vorbote' && vorboten > 0) { vorboten--; waehle(false)?.(); druck = Math.min(0.85, druck + 0.22); naechster = t + (4200 + Math.random() * 4200) * eile; return; }
+    if (phase === 'vorbote') { // kurz vor dem Schreck: Stille, ansteigende Streicher oder nichts
+      phase = 'spitze'; druck = 1; const q = Math.random(); if (q < 0.38) { G('stille', 2.4); naechster = t + 1500 + Math.random() * 1300; } else if (q < 0.7) { G('streicher', 3, 0.4); naechster = t + 2900; } else naechster = t + 300; return;
+    }
+    if (phase === 'spitze' && Math.random() < 0.14) { phase = 'finte'; druck = 0; naechster = t + 2600 + Math.random() * 4500; return; } // Fehlalarm; der Schreck kommt, wenn man aufatmet
+    const w = waehle(true); if (!w) { naechster = t + 500; return; } w(); const doch = phase !== 'doch' && Math.random() < 0.16 + n * 0.015; phase = doch ? 'doch' : 'ruhe'; druck = 0; naechster = t + (doch ? 6500 + Math.random() * 2500 : (15000 + Math.random() * 13000) * eile);
   }
 
   // ---- Eingabe ----
@@ -140,29 +136,42 @@ export default function (feld, api) {
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', stopp); box.addEventListener('contextmenu', e => e.preventDefault());
   const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, stopp);
   $('.rennen').onpointerdown = e => { e.preventDefault(); rennUm(!rennt); }; $('.lampe').onpointerdown = e => { e.preventDefault(); lichtUm(); }; $('.nimm').onpointerdown = e => { e.preventDefault(); nimm(); };
-  function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; seit = performance.now(); naechster = seit + 11000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', K.innen); }, 60); try { speechSynthesis?.getVoices(); } catch { /* egal */ } meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, F Licht, E nehmen', 5000); if (!handy) try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* egal */ } }
+  function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; seit = performance.now(); naechster = seit + 9000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', K.innen); }, 60); try { speechSynthesis?.getVoices(); } catch { /* egal */ } meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, F Licht, E nehmen', 5000); if (!handy) try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* egal */ } }
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.fov = cam.aspect < 1 ? 80 : 70; cam.updateProjectionMatrix(); greif.position.x = cam.aspect < 1 ? 0.16 : 0.27; }
   const beob = new ResizeObserver(groesse); beob.observe(box); groesse();
   const kx = $('.koernung').getContext('2d'), kbilder = Array.from({ length: 5 }, () => { const d = kx.createImageData(256, 160); for (let i = 0; i < d.data.length; i += 4) { const g = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 255; } return d; });
 
   /* Zwischen zwei Meldungen des Servers weich zeichnen */
   function mische(f, t) { const z = t - 110; while (f.length > 2 && f[1].t < z) f.shift(); if (!f.length) return null; const a = f[0], b = f[1] || a, k = b.t > a.t ? Math.max(0, Math.min(1, (z - a.t) / (b.t - a.t))) : 1; return [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[2] + (b.p[2] - a.p[2]) * k, a.p[3] + dreh(b.p[3] - a.p[3]) * k, a.p[1] + (b.p[1] - a.p[1]) * k]; }
+  let schwarzAn = false; const faerb = an => { if (an !== schwarzAn && L.f) { schwarzAn = an; L.g.traverse(o => { if (o.isSkinnedMesh) { const m = o.material, u = m.userData; if (an) { u.f = m.color.getHex(); u.e = m.emissiveIntensity; } m.color.set(an ? '#000000' : u.f); m.emissiveIntensity = an ? 0 : u.e; } }); } };
   function zeigLaida(t, dt) {
-    let x, z, w, art;
-    if (lp.art) { const q = mische(lp.puffer, t); if (!q) return; [x, z, w] = q; art = lp.art; }
+    let x, z, w, y = 0, art, echt = false;
+    if (lp.art && !geist?.fest) { const q = mische(lp.puffer, t); if (!q) return; [x, z, w] = q; echt = true; art = lp.wie === 'schreit' || lp.wie === 'kriecht' ? lp.wie : lp.art === 'jagt' ? 'jagt' : lp.wie || 'steht'; }
     else if (geist) {
-      if (t > geist.bis) { geist = null; L.g.visible = false; return; }
-      ({ x, z, art } = geist); if (geist.von) { const k = Math.min(1, (t - geist.start) / (geist.bis - geist.start)); x = geist.von[0] + (geist.nach[0] - geist.von[0]) * k; z = geist.von[1] + (geist.nach[1] - geist.von[1]) * k; w = Math.atan2(-(geist.nach[0] - geist.von[0]), -(geist.nach[1] - geist.von[1])); } else w = Math.atan2(-(p.x - x), -(p.z - z));
-      if (geist.blick && Math.abs(dreh(Math.atan2(-(x - p.x), -(z - p.z)) - yaw)) < 0.75) { geist = null; L.g.visible = false; gesicht(0.6); return; } // umgedreht!
+      if (geist.tu) { geist.tu(geist, t, dt); if (!geist) { L.g.visible = false; return; } }
+      if (t > geist.bis) { const g = geist; geist = null; L.g.visible = false; g.ende?.(); return; }
+      const g = geist; ({ x, z, art } = g); y = g.y || 0; if (g.von) { const k = Math.min(1, (t - g.start) / (g.bis - g.start)); x = g.von[0] + (g.nach[0] - g.von[0]) * k; z = g.von[1] + (g.nach[1] - g.von[1]) * k; w = Math.atan2(-(g.nach[0] - g.von[0]), -(g.nach[1] - g.von[1])); } else w = g.w ?? Math.atan2(-(p.x - x), -(p.z - z));
+      const seitw = Math.abs(dreh(Math.atan2(-(x - p.x), -(z - p.z)) - yaw));
+      if (g.blick && seitw < 0.75) { const f = g.blick; g.blick = null; f(g); if (geist !== g) { L.g.visible = false; return; } } // umgedreht!
+      if (g.licht && (g.hell = (g.hell || 0) + (seitw < 0.22 ? dt * (licht ? 1 : 0.4) : 0)) > g.licht) { geist = null; L.g.visible = false; dunkel(220); G('wisch', pan(x, z)); if (Math.random() < 0.3) spaeter(1800, () => { if (!geist && !lp.art && !tot) { G('kichern', [0, 1], 0.3); S.hinten(); } }); return; }
     } else { L.g.visible = false; return; }
-    const weg = Math.hypot(x - lp.x, z - lp.z); lp.x = x; lp.z = z; if (weg < 1) lp.lauf += weg * 2.6; const jg = art === 'jagt', s = t / 1000;
-    L.g.visible = true; L.g.position.set(x, 0, z); L.g.rotation.set(0, w, 0);
-    laidaPose(L.f, art, s, lp.lauf * 0.95);
-    augen.forEach(q => { q.material.opacity = jg ? 0.6 : 0.34 + Math.sin(s * 3) * 0.08; });
+    if (art === 'verdreht') w += Math.PI; faerb(!echt && !!geist?.schwarz);
+    const weg = Math.hypot(x - lp.x, z - lp.z); lp.x = x; lp.z = z; if (weg < 1) lp.lauf += weg * 2.6; const jg = art === 'jagt' || art === 'kriecht' || art === 'schreit', s = t / 1000; L.f.wild = Math.min(1, 0.15 + n * 0.11);
+    L.g.visible = true; L.g.position.set(x, y, z); L.g.rotation.set(0, w, 0);
+    laidaPose(L.f, art, s, lp.lauf * (art === 'kriecht' ? 1.7 : 0.95));
+    augen.forEach(q => { q.material.opacity = schwarzAn ? 0 : jg ? 0.6 : 0.34 + Math.sin(s * 3) * 0.08; });
+  }
+  /* Erwischt: Sie reißt dich herum, schreit, wirft dich um und zieht dich an den Füßen weg */
+  function fange(letztes) {
+    const w = lp.art || L.g.visible ? Math.atan2(-(lp.x - p.x), -(lp.z - p.z)) : yaw + Math.PI, t0 = performance.now(), zieh = [-Math.sin(w), -Math.cos(w)]; let zug = 0; fang = { t0, w, yaw, pitch, x: p.x, z: p.z }; S.ruhe(); druck = 0; $('.meldung').textContent = ''; schreckT = null; schreckG.visible = false; rest.intensity = 1.5; box.classList.add('schreck');
+    geist = { x: p.x + zieh[0] * 1.5, z: p.z + zieh[1] * 1.5, art: 'schreit', start: t0, bis: t0 + 3300, fest: 1, tu(g, t, dt) { const s = (t - t0) / 1000; if (!fang) return void (geist = null); if (s < 0.45) return; g.art = 'zerrt'; const q = [fang.x + zieh[0] * dt * 0.85, fang.z + zieh[1] * dt * 0.85]; if (s > 2.05 && freiHier(...q, 0.3)) { [fang.x, fang.z] = q; zug += dt; } g.x = fang.x + zieh[0] * 1.35; g.z = fang.z + zieh[1] * 1.35; g.w = w + Math.PI; lp.lauf += dt * 2; } };
+const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist man schon wieder wach, fällt der Rest aus
+    G('stich', 1); G('stille', 4); flacker = 3.4; navigator.vibrate?.([60, 200, 300]); dann(430, () => { gesicht(1.2, { lang: true }); }); dann(1650, () => { G('platsch'); G('schleifen', 1.6); bebt = 1.4; }); dann(2100, () => G('atem', [0, -1], 0.5, 1));
+    dann(3150, () => gesicht(0.6, { wie: 'unten', art: 3 })); dann(3700, () => { dann(900, () => { fang = null; }); geist = null; schwarzAb = performance.now() + 2600; schwarz(letztes ? 'Laida hat dich' : 'Laida hat dich erwischt', letztes ? 'Es gibt jetzt Schokolade. Für immer.' : 'Du wachst gleich wieder auf …'); G('kichern', [0, 1], 0.4); for (let i = 0; i < 3; i++) spaeter(500 + i * 560, () => G('herz', 0.6 - i * 0.15)); });
   }
 
   function bild(t) {
-    rf = requestAnimationFrame(bild); const dt = Math.min(0.05, (t - vor) / 1000 || 0.016), s = t / 1000; vor = t; if (!v || !da) return;
+    rf = requestAnimationFrame(bild); const dt = Math.max(0, Math.min(0.05, (t - vor) / 1000 || 0.016)), s = t / 1000; vor = t; if (!v || !da) return;
     const offen = n >= SEITEN, m = v.sp[ich];
     // laufen
     let ax = mx + (tasten.has('KeyD') ? 1 : 0) - (tasten.has('KeyA') ? 1 : 0), az = mz + (tasten.has('KeyS') ? 1 : 0) - (tasten.has('KeyW') ? 1 : 0), la = Math.hypot(ax, az); if (la > 1) { ax /= la; az /= la; la = 1; }
@@ -172,23 +181,31 @@ export default function (feld, api) {
     // Kamera; nach dem Ausscheiden bei den anderen zuschauen
     const zuschau = (m.tot > 99 || m.raus) && !v.schluss ? andere.find((o, i) => o && !v.sp[i].raus && v.sp[i].tot < 99 && !pl[i].bot) || andere.find((o, i) => o && !v.sp[i].raus && v.sp[i].tot < 99) : null;
     bebt = Math.max(0, bebt - dt * 1.6); const zit = () => (Math.random() - 0.5) * bebt * 0.09;
-    if (zuschau && !schreckT) { const g = zuschau.g, w = g.rotation.y; cam.position.set(g.position.x + Math.sin(w) * 2.4, 2.3, g.position.z + Math.cos(w) * 2.4); cam.rotation.set(-0.16, w, 0); if ($('.schwarz').classList.contains('da')) schwarz('', '', false); }
+    if (zuschau && !schreckT && !fang) { const g = zuschau.g, w = g.rotation.y; cam.position.set(g.position.x + Math.sin(w) * 2.4, 2.3, g.position.z + Math.cos(w) * 2.4); cam.rotation.set(-0.16, w, 0); if ($('.schwarz').classList.contains('da') && t > schwarzAb) schwarz('', '', false); }
     else { const wp = Math.sin(schrittW / (kann ? 1.35 : 0.95) * Math.PI); cam.position.set(p.x + zit(), p.y + AUGE + (v1 ? wp * (kann ? 0.07 : 0.035) : Math.sin(s * 1.6) * 0.008) + zit(), p.z + zit()); cam.rotation.set(pitch + zit() * 0.6, yaw, (v1 ? wp * seitW * 0.012 : 0) + zit() * 0.5); }
-    greif.visible = !zuschau && !schreckT && !tot; greif.position.y = -0.25 + Math.sin(s * 1.6) * 0.004 - (v1 ? Math.abs(Math.sin(schrittW * 3)) * 0.012 : 0);
+    if (fang) { const q = (t - fang.t0) / 1000, a = Math.min(1, q / 0.38), e = 1 - (1 - a) ** 3, k = Math.max(0, Math.min(1, (q - 1.65) / 0.4)), f = k * k; yaw = fang.yaw + dreh(fang.w - fang.yaw) * e; cam.position.set(fang.x + zit(), AUGE - f * 1.2 + (q > 2.05 ? Math.abs(Math.sin(q * 7)) * 0.035 : 0) + zit(), fang.z + zit()); cam.rotation.set(fang.pitch * (1 - e) + f * 0.3, yaw + Math.sin(q * 3) * 0.05 * f, f * 0.42 + zit()); }
+    greif.visible = !zuschau && (!schreckT || schreckT.wie === 'schulter') && !tot; greif.position.y = -0.25 + Math.sin(s * 1.6) * 0.004 - (v1 ? Math.abs(Math.sin(schrittW * 3)) * 0.012 : 0);
     // Licht: Akku, Flackern, Aussetzer
-    flacker = Math.max(0, flacker - dt); dunkel = Math.max(0, dunkel); if (dunkel && dunkel < 1) dunkel = Math.max(0, dunkel - dt); const lDa = lp.art ? Math.hypot(lp.x - p.x, lp.z - p.z) : 99, wackelig = flacker > 0 || lDa < 9 && lp.art === 'jagt' || m.akku < 12;
-    let h = licht && m.akku > 0 && !tot ? 1 : 0; if (wackelig && Math.random() < 0.28) h *= 0.15 + Math.random() * 0.4; if (dunkel === 1 || dunkel > 0.36) h = 0; if (m.akku < 25) h *= 0.5 + m.akku / 50; { // Das Auge gewöhnt sich ans Licht: Nahes blendet nicht, Fernes bleibt sichtbar
-      let d = Math.min(...[-0.32, 0, 0.32].map(q => strahl([p.x, 1.45, p.z], richtung(yaw + q, pitch), K, 14) * (q ? 1.25 : 1))); for (const f of [L.g, ...andere.map(o => o?.g)]) if (f?.visible) { const a = f.position.x - p.x, b = f.position.z - p.z, q = Math.hypot(a, b); if (Math.abs(dreh(Math.atan2(-a, -b) - yaw)) < 0.45) d = Math.min(d, q); } nahLicht += (Math.max(0.05, Math.min(1, (d / 8) ** 1.15)) - nahLicht) * Math.min(1, dt * 7); lampe.intensity = (schreckT ? 0 : STARK * nahLicht) * h; }
+    // Höchstens drei Lichtwechsel pro Sekunde, damit niemandem schlecht wird
+    flacker = Math.max(0, flacker - dt); const finster = t < dunkelBis, lDa = lp.art ? Math.hypot(lp.x - p.x, lp.z - p.z) : 99, wackelig = flacker > 0 || lDa < 9 && lp.art === 'jagt' || m.akku < 12;
+    if (t > wackel[0]) { wackel[0] = t + 180 + Math.random() * 170; wackel[1] = wackelig && wackel[1] === 1 && Math.random() < 0.7 ? 0.12 + Math.random() * 0.4 : 1; } wackel[2] += (wackel[1] - wackel[2]) * Math.min(1, dt * 28);
+    let h = licht && m.akku > 0 && (!tot || fang) && !finster ? wackel[2] : 0; if (m.akku < 25) h *= 0.5 + m.akku / 50; { // Das Auge gewöhnt sich ans Licht: Nahes blendet nicht, Fernes bleibt sichtbar
+      let d = Math.min(...[-0.32, 0, 0.32].map(q => strahl([p.x, 1.45, p.z], richtung(yaw + q, pitch), K, 14) * (q ? 1.25 : 1))); for (const f of [L.g, ...andere.map(o => o?.g)]) if (f?.visible) { const a = f.position.x - p.x, b = f.position.z - p.z, q = Math.hypot(a, b); if (Math.abs(dreh(Math.atan2(-a, -b) - yaw)) < 0.45) d = Math.min(d, q); } nahLicht += (Math.max(0.05, Math.min(1, (d / 8) ** 1.15)) - nahLicht) * Math.min(1, dt * 7); lampe.intensity = (schreckT && schreckT.wie !== 'schulter' ? 0 : STARK * nahLicht) * h; }
     welt.schritt(s, dt, zuschau ? { x: zuschau.g.position.x, z: zuschau.g.position.z } : p, offen);
     // Mitspieler
     andere.forEach((o, i) => { if (!o) return; const q = mische(o.puffer, t), d = v.sp[i]; o.g.visible = !!q && !d.raus && !(d.tot > 0); if (!o.g.visible) return; o.g.position.set(q[0], q[3], q[1]); o.g.rotation.y = q[2]; const w = Math.hypot(q[0] - o.alt[0], q[1] - o.alt[1]); o.alt = [q[0], q[1]]; if (w < 1) o.lauf += w * 3; o.weit += (Math.min(1, w / dt / 4.6) - o.weit) * Math.min(1, dt * 8); gehe(o.f, o.lauf * 0.75, o.weit, s + i); o.s.intensity = d.licht ? 34 : 0; });
-    zeigLaida(t, dt);
+    S.schritt(t, dt); zeigLaida(t, dt);
     // Schreckgesicht
-    if (schreckT) { const q = schreckT; q.t = Math.max(0, t - q.start) / 1000; const k = Math.min(1, q.t / 0.11), ende = q.t > q.dauer; const z = -2 + k * 1.7, y = q.kopfueber ? 1.2 - k * 1.2 : -0.4 + k * 0.4; schreckG.position.set((Math.random() - 0.5) * 0.025, y + (Math.random() - 0.5) * 0.025, z + Math.sin(q.t * 34) * 0.02); schreckG.rotation.z = (q.kopfueber ? Math.PI : 0) + Math.sin(q.t * 29) * 0.09; laidaPose(sKopf, 'fratze', s * 1.6, 0); sKopf.k.spine01.rotation.x = sKopf.k.spine03.rotation.x = 0; sKopf.k.neck01.rotation.x = 0; sKopf.k.head.rotation.set(0.05 + Math.sin(q.t * 41) * 0.05, Math.sin(q.t * 37) * 0.09, Math.sin(q.t * 23) * 0.1); sLicht.intensity = 0.2 + Math.random() * 0.16; if (ende) { schreckT = null; box.classList.remove('schreck'); schreckG.visible = false; sLicht.intensity = 0; } }
+    if (schreckT) {
+      const q = schreckT; q.t = Math.max(0, t - q.start) / 1000; const k = Math.min(1, q.t / 0.11), ks = k * k * (3 - 2 * k), z = (Math.random() - 0.5) * 0.025, o = sKopf.k;
+      if (q.wie === 'schulter') { const a = Math.min(1, q.t / 2.2, Math.max(0, (q.dauer - q.t) / 0.25)), e = a * a * (3 - 2 * a), rand = Math.min(0.34, cam.aspect * 0.3); schreckG.position.set(q.s * (rand + 0.42 * (1 - e)), -0.03, -0.54); schreckG.rotation.set(0, -q.s * 0.35, q.s * -0.16 * e); laidaPose(sKopf, 'lausch', s, 0); o.head.scale.set(1, 1, 1); o.jaw.rotation.x = -0.03 - Math.max(0, q.t - 2.4) * 0.3; sLicht.intensity = 0.09 * e; }
+      else { const wo = { sprung: [0, -0.4], seite: [q.s * 1.1, 0], unten: [0, -1.4], kopfueber: [0, 1.2] }[q.wie]; schreckG.position.set(wo[0] * (1 - ks) + z, (q.wie === 'kopfueber' ? 0 : 0.045) + wo[1] * (1 - ks) + (Math.random() - 0.5) * 0.02, (q.wie === 'sprung' ? -2 + k * 1.67 : -0.53 + k * 0.2) + Math.sin(q.t * 34) * 0.02); schreckG.rotation.set(0, 0, (q.wie === 'kopfueber' ? Math.PI : q.schief) + Math.sin(q.t * 29) * 0.09); laidaPose(sKopf, 'fratze', s * 1.6, 0); for (const b of ['spine01', 'spine03', 'neck01']) o[b].rotation.set(0, 0, 0); o.head.rotation.set(0.05 + Math.sin(q.t * 41) * 0.05, Math.sin(q.t * 37) * 0.09, Math.sin(q.t * 23) * 0.1); sLicht.intensity = 0.4 + Math.sin(q.t * 13) * 0.06; const m = Math.min(1, q.t / 0.3); o.jaw.rotation.x = -0.35 - m * 0.42 - Math.sin(q.t * 21) * 0.05; o.head.scale.set(1 - m * 0.05, 1 + m * 0.1, 1); }
+      rest.intensity = q.wie === 'schulter' ? 1.1 : 0.3; if (q.t > q.dauer) { rest.intensity = 1.5; schreckT = null; if (!fang) box.classList.remove('schreck'); schreckG.visible = false; sLicht.intensity = 0; }
+    }
     // Nähe: Rauschen, roter Rand, Herzschlag, Hetzmusik
-    const x = lp.art ? Math.max(0, Math.min(1, (lp.art === 'jagt' ? 15 - lDa : 10 - lDa) / 12)) : geist ? 0.35 : 0; G('nahe', tot ? 0 : x); if (++korn % 3 === 0) kx.putImageData(kbilder[Math.floor(Math.random() * 5)], 0, 0); $('.koernung').style.opacity = (schreckT ? 0.12 : 0.04 + x * 0.13).toFixed(2); $('.angst').style.opacity = tot ? 0 : (jagt ? 0.35 + x * 0.5 : x * 0.4).toFixed(2);
-    if (jagt && !tot && bereit && t > hetzeUm) { G('hetze', hetzeK++, 0.5 + x * 0.6); hetzeUm = t + 1360; } if (bereit && !tot && (x > 0.05 || n > 4) && t > herzUm) { G('herz', 0.25 + x * 0.6); herzUm = t + 1000 - x * 560; }
-    if (lp.art === 'jagt' && t > lp.takt) { lp.takt = t + 300; G('ihrSchritt', pan(lp.x, lp.z), Math.max(0, 1 - lDa / 20)); }
+    const x = lp.art ? Math.max(0, Math.min(1, (lp.art === 'jagt' ? 15 - lDa : 10 - lDa) / 12)) : geist ? 0.3 : 0; G('nahe', tot ? 0 : x); if (t > druckUm) { druckUm = t + 250; G('spannung', tot || !bereit ? 0 : jagt ? 0.75 : Math.min(1, Math.max(druck, x * 0.8) + n * 0.035)); } if (++korn % 3 === 0) kx.putImageData(kbilder[Math.floor(Math.random() * 5)], 0, 0); $('.koernung').style.opacity = (schreckT ? 0.12 : 0.04 + x * 0.13 + n * 0.005).toFixed(2); $('.angst').style.opacity = tot ? 0 : (jagt ? 0.35 + x * 0.5 : x * 0.4).toFixed(2);
+    if (jagt && !tot && bereit && t > hetzeUm) { G('hetze', hetzeK++, 0.5 + x * 0.6); hetzeUm = t + 1360; } if (bereit && !tot && (x > 0.05 || n > 4 || druck > 0.6) && t > herzUm) { { const y = Math.max(x, druck * 0.45); G('herz', 0.22 + y * 0.6); herzUm = t + 1000 - y * 560; } }
+    if (lp.art === 'jagt' && t > lp.takt) { lp.takt = t + (lp.wie === 'kriecht' ? 150 : 300); if (lp.wie !== 'schreit') G('ihrSchritt', ohr(lp.x, lp.z), Math.max(0, 1 - lDa / 20)); }
     // Seite in Reichweite?
     nah = -1; if (bereit && !tot && !ausser) v.wo.forEach((o, k) => { if (v.seiten[k]) return; const q = seitenOrt(K, o), a = q[0] - p.x, b = q[2] - p.z, d = Math.hypot(a, b); if (d < GREIF - 0.2 && frei([p.x, 1.5, p.z], [q[0] + Math.sin(q[3]) * 0.2, q[1], q[2] + Math.cos(q[3]) * 0.2], K) && (d < 0.9 || Math.abs(dreh(Math.atan2(-a, -b) - yaw)) < 1.1)) nah = k; }); if ($('.nimm').hidden === nah >= 0) $('.nimm').hidden = nah < 0;
     // Glühwürmchen zeigen nach langer Suche den Weg
@@ -198,7 +215,7 @@ export default function (feld, api) {
     if (stuhl?.t) { const k = Math.min(1, (t - stuhl.start) / 2300), e = 1 - (1 - k) ** 1.6; stuhl.g.visible = true; stuhl.g.position.set(stuhl.a[0] + (stuhl.e[0] - stuhl.a[0]) * e, 0, stuhl.a[1] + (stuhl.e[1] - stuhl.a[1]) * e); stuhl.g.rotation.y = Math.atan2(stuhl.e[0] - stuhl.a[0], stuhl.e[1] - stuhl.a[1]) + Math.sin(t / 90) * 0.02; if (t - stuhl.start > 5200) { stuhl.t = 0; stuhl.g.visible = false; } }
     regie(t);
     $('.puste i').style.transform = `scaleX(${Math.max(0, puste).toFixed(2)})`; $('.puste').classList.toggle('knapp', puste < 0.2); if (meldBis && t > meldBis) { $('.meldung').textContent = ''; meldBis = 0; }
-    if (bereit && !tot && !ausser && t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)], licht: licht && dunkel < 0.4 }); }
+    if (bereit && !tot && !ausser && t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)], licht: licht && t >= dunkelBis }); }
     bilder++; summe += dt; if (summe > 2.5) { const f = bilder / summe; bilder = summe = 0; if (f < 34 && !document.hidden) { if (guete > 0.75) { guete = Math.max(0.7, guete * 0.82); r.setPixelRatio(guete); groesse(); } else lampe.castShadow = false; } }
     r.render(sz, cam);
   }
@@ -208,26 +225,31 @@ export default function (feld, api) {
     seit = performance.now(); wurmBis = 0; const wer = e.i === ich ? 'Du hast' : `${pl[e.i].name} hat`; G('papier'); const b = $('.oben b'); b.classList.remove('neu'); void b.offsetWidth; b.classList.add('neu');
     if (e.i !== ich) return meld(`${wer} eine Seite gefunden`);
     const w = $('.blattseite'); w.replaceChildren(seitenbild(e.k).image); w.hidden = false;
-    spaeter(1500, () => { w.hidden = true; if (n >= SEITEN || jagt || tot) return; if (e.n % 2 === 0 || Math.random() < 0.3) gesicht(0.55); else if (Math.random() < 0.6) { G('fluestern', 0.8, 0.6); sprich(eins(SPRUECHE)); } }); naechster = performance.now() + 9000;
+    // Danach: mal ändert sich die Schrift, mal steht sie hinter dir, mal geht das Licht aus, mal passiert nichts
+    const art = fundArt = eins(['blatt', 'hinten', 'gesicht', 'dunkel', 'ruhe', 'leise'].filter(q => q !== fundArt)), fertig = () => { w.hidden = true; return n < SEITEN && !jagt && !tot && !lp.art; }; ruhe(9, 15);
+    if (art === 'blatt') { spaeter(1100, () => { const c = w.firstChild, x = c?.getContext?.('2d'); if (!x) return; x.fillStyle = '#120503d8'; x.fillRect(0, 0, 512, 680); x.fillStyle = '#d8c39a'; x.textAlign = 'center'; x.font = '170px Kritzel, Fredoka'; x.fillText('HINTER', 256, 300, 470); x.fillText('DIR', 256, 480, 470); G('stich', 0.8); }); spaeter(1950, () => { if (fertig()) { G('atem', [0, 1], 0.6, 1); S.hinten(); } }); }
+    else spaeter(1500, () => { if (!fertig()) return; if (art === 'hinten') { G('stille', 2); G('atem', [0.2, 1], 0.6, 1); S.hinten(); } else if (art === 'gesicht') gesicht(0.55, { wie: eins(['sprung', 'seite', 'unten']), art: eins([0, 2, 3]) }); else if (art === 'dunkel') { G('klack', 0, 0.9); dunkel(2600); spaeter(700, () => G('schritt', 1)); spaeter(1200, () => G('ihrSchritt', [0.4, 1], 0.7)); spaeter(1900, () => G('kichern', [0, 1], 0.35)); } else if (art === 'leise') { G('fluestern', [0.8, 0.6], 0.6); sprich(eins(SPRUECHE)); } });
   }
+  let fundArt = null;
   function neuerStand(nv) {
     if (!da) { v0 = nv; return; } // Ereignisse vor dem Laden sind überholt
     v = nv; const m = v.sp[ich], t = performance.now();
     if (!seitenM.length) v.wo.forEach((o, k) => { const [x, y, z, w] = seitenOrt(K, o), bi = seitenbild(k), q = new T.Mesh(new T.PlaneGeometry(0.42, 0.56), new T.MeshStandardMaterial({ map: bi, roughness: 0.95, color: '#5e5b54', emissive: '#ffffff', emissiveMap: bi, emissiveIntensity: 0.07, side: T.DoubleSide })), g = new T.Group(), s = new T.Sprite(new T.SpriteMaterial({ map: welt.glueh, color: '#ffe0a0', blending: T.AdditiveBlending, transparent: true, opacity: 0.26, depthWrite: false })); s.scale.setScalar(1.7); s.position.z = 0.12; g.add(q, s); g.position.set(x, y, z); g.rotation.y = w; sz.add(g); seitenM.push(g); });
-    if (m.l !== leben) { leben = m.l; [p.x, p.y, p.z, yaw] = m.p; pitch = 0; p.vy = 0; puste = 1; if (tot) { schwarz('', '', false); meld(`Noch ${m.hp} ${m.hp === 1 ? 'Herz' : 'Herzen'}. Sei vorsichtig!`, 3500); naechster = t + 9000; } }
-    tot = m.tot > 0; ausser = m.raus; n = v.n; hp = m.hp; const L1 = v.laida; if (L1) { if (!lp.art) lp.puffer.length = 0; geist = null; lp.art = L1.art; lp.puffer.push({ t, p: L1.p }); } else { lp.art = null; } if (lp.puffer.length > 30) lp.puffer.shift(); jagt = L1?.art === 'jagt' && L1.ziel === ich;
+    if (m.l !== leben) { leben = m.l; [p.x, p.y, p.z, yaw] = m.p; pitch = 0; p.vy = 0; puste = 1; if (tot) { schwarz('', '', false); fang = geist = null; $('.lider').classList.add('da'); spaeter(2600, () => $('.lider').classList.remove('da')); G('keuchen'); ruhe(12, 18); meld(`Noch ${m.hp} ${m.hp === 1 ? 'Herz' : 'Herzen'}. Sei vorsichtig!`, 3500); } }
+    tot = m.tot > 0; ausser = m.raus; if (n !== v.n) welt.verfall?.(v.n); n = v.n; box.style.setProperty('--n', n); hp = m.hp; const L1 = v.laida; if (L1) { if (!lp.art) lp.puffer.length = 0; if (!geist?.fest) geist = null; lp.art = L1.art; lp.wie = L1.wie; lp.puffer.push({ t, p: L1.p }); } else { lp.art = null; } if (lp.puffer.length > 30) lp.puffer.shift(); jagt = L1?.art === 'jagt' && L1.ziel === ich;
     andere.forEach((o, i) => { if (!o) return; o.puffer.push({ t, p: v.sp[i].p }); if (o.puffer.length > 30) o.puffer.shift(); });
     seitenM.forEach((g, k) => { g.visible = !v.seiten[k]; }); akkuM.forEach((g, k) => { g.visible = v.akkus[k]; });
-    const b = $('.oben b'), tx = `${n} / ${SEITEN}`; if (b.textContent !== tx) b.textContent = tx; const hz = $('.hz'); if (hz.dataset.n !== '' + hp) { hz.dataset.n = hp; hz.innerHTML = Array.from({ length: HERZEN }, (_, i) => `<span class="lp ${i < hp ? '' : 'leer'}"></span>`).join(''); }
+    const b = $('.oben b'), tx = trug && t < trug.bis ? trug.t : `${n} / ${SEITEN}`; if (b.textContent !== tx) b.textContent = tx; const hz = $('.hz'); if (hz.dataset.n !== '' + hp) { hz.dataset.n = hp; hz.innerHTML = Array.from({ length: HERZEN }, (_, i) => `<span class="lp ${i < hp ? '' : 'leer'}"></span>`).join(''); }
     const ti = $('time'); ti.hidden = v.zeit > 120; ti.textContent = `${Math.floor(v.zeit / 60)}:${String(v.zeit % 60).padStart(2, '0')}`; $('.akku i').style.transform = `scaleX(${m.akku / 100})`; if (!m.akku && !$('.akku').classList.contains('leer') && !tot) meld('Akku leer! Such eine Batterie, sie leuchten grün', 4500); $('.akku').classList.toggle('leer', !m.akku); $('.akku').classList.toggle('knapp', m.akku < 20);
     if (pl.length > 1) { const h = pl.map((q, i) => (i === ich ? '' : `<div class="${v.sp[i].raus || v.sp[i].tot > 99 ? 'raus' : ''}"><img src="bilder/echt-${q.fig}.webp" alt=""><span>${v.sp[i].raus ? 'draußen' : v.sp[i].tot > 0 ? 'erwischt' : `${v.sp[i].hp} ${v.sp[i].hp === 1 ? 'Herz' : 'Herzen'}`}</span></div>`)).join(''), f = $('.freunde'); if (f.dataset.h !== h) { f.dataset.h = h; f.innerHTML = h; } }
     for (const e of v.ev) {
       if (e.e === 'seite') gefunden(e);
       if (e.e === 'akku' && e.i === ich) { G('akku'); meld('Neue Batterie'); }
-      if (e.e === 'da' && e.i === ich && bereit) { if (e.hinten) { G('fluestern', 0, 0.7); spaeter(600, () => sprich('Hinter dir.')); } else { G('stich', 0.5); flacker = 0.4; } }
-      if (e.e === 'jagd') { if (e.i === ich) { ansage('Lauf!', 'Laida ist hinter dir her', '#ff3b3b'); G('stich', 1); hetzeUm = t + 500; navigator.vibrate?.([80, 60, 80]); } else meld(`Laida jagt ${pl[e.i].name}!`); }
-      if (e.e === 'weg' && e.i === ich) { G('kichern', 0.4, 0.25); flacker = 0.6; }
-      if (e.e === 'gefasst') { if (e.i === ich) { rennUm(false); gesicht(1.9, { lang: true }); spaeter(1850, () => { schwarz(e.hp ? 'Laida hat dich erwischt' : 'Laida hat dich', e.hp ? 'Du wachst gleich wieder auf …' : 'Es gibt jetzt Schokolade. Für immer.'); G('kichern', 0, 0.4); }); } else { meld(`Laida hat ${pl[e.i].name} erwischt`); G('schrei', 1, 0.5, 0.25); } }
+      if (e.e === 'da' && e.i === ich && bereit) { if (e.hinten) { G('fluestern', [0, 1], 0.7); spaeter(600, () => sprich('Hinter dir.')); } else { G('stich', 0.35); flacker = 0.4; } }
+      if (e.e === 'jagd') { if (e.i === ich) { S.ruhe(); dunkelBis = Math.min(dunkelBis, t + 250); schreckT && schreckT.wie === 'schulter' && (schreckT.dauer = 0); ansage('Lauf!', e.wie === 'kriecht' ? 'Sie kommt auf allen vieren' : 'Laida ist hinter dir her', '#ff3b3b'); if (lp.wie === 'schreit') G('schrei', 2, pan(lp.x, lp.z), 0.7); G('stich', 1); hetzeUm = t + 500; navigator.vibrate?.([80, 60, 80]); } else meld(`Laida jagt ${pl[e.i].name}!`); }
+      if (e.e === 'naeher' && e.i === ich && Math.random() < 0.5) G('ihrSchritt', lp.art ? ohr(lp.x, lp.z) : 0, 0.3);
+      if (e.e === 'weg' && e.i === ich) { G('kichern', [0.5, 1], 0.25); flacker = 0.6; }
+      if (e.e === 'gefasst') { if (e.i === ich) { rennUm(false); fange(!e.hp); } else { meld(`Laida hat ${pl[e.i].name} erwischt`); G('schrei', 1, 0.5, 0.25); } }
       if (e.e === 'tor') spaeter(1600, () => { ansage(...TX.tor, '#ffd98a'); G('torAuf'); seit = performance.now() - 6000; bebt = 0.8; });
       if (e.e === 'raus') { if (e.i === ich) { G('frei'); schwarz('Du bist draußen!', 'Endlich in Sicherheit …', true, true); if (!v.schluss && v.sp.some((q, i) => i !== ich && !q.raus && q.tot < 99)) spaeter(2300, () => { if (!schlussDa) schwarz('', '', false); }); } else meld(`${pl[e.i].name} ist entkommen`); }
     }

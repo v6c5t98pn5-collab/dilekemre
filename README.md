@@ -35,7 +35,7 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `spiele/lobbyfigur.js`, `werkzeug/lobby.html` | Große, bewegte Figur auf der Startseite; das Werkzeug rendert ihr Standbild (`lobby-*.webp`) und den Hintergrund (`halle-*.webp`) |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
-| `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche und Schreckmomente |
+| `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche (`waldton.js`) und alle Schreckmomente (`waldschreck.js`, neue einfach in die Liste eintragen) |
 | `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald |
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
