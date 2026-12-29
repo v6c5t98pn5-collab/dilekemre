@@ -18,19 +18,19 @@ export const BILD = {
 };
 const knopf = (tu, name, klasse = tu) => `<button class="tast ${klasse}" data-tu="${tu}" aria-label="${name}" data-n="${name}">${BILD[tu]}</button>`;
 /* Alle Bedienteile; muss ins Spielfeld (.arena) */
-export const knoepfe = granate => `<div class="stick"><i></i><span class="renn">${BILD.rennen}</span></div>${knopf('feuer', 'Schießen')}${knopf('feuer', 'Schießen', 'feuer links')}${knopf('zielen', 'Zielen')}${knopf('sprung', 'Springen')}${knopf('ducken', 'Ducken')}${knopf('laden', 'Nachladen', 'lad')}${granate ? knopf('granate', 'Granate') : ''}
+export const knoepfe = granate => `<div class="stick"><i></i><span class="renn">${BILD.rennen}</span></div>${knopf('feuer', 'Schießen')}${knopf('zielen', 'Zielen')}${knopf('sprung', 'Springen')}${knopf('ducken', 'Ducken')}${knopf('laden', 'Nachladen', 'lad')}${granate ? knopf('granate', 'Granate') : ''}
   <button class="tast rad" data-tu="rad" aria-label="Steuerung einstellen">${BILD.rad}</button><div class="regler" hidden></div>`;
 export const FERNROHR = `<div class="hud rohr" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-100 0h88M12 0h88M0-100v88M0 12v88"/><path class="d" d="M-100 0h50M50 0h50M0 50v50M-30-4v8M-20-3v6M20-3v6M30-4v8M-4 20h8M-3 30h6M-4 40h8"/><circle class="o" r="1.400"/></svg></div>`;
 
 // ---- Einstellungen, auf dem Handy gemerkt ----
-const ORT = 'dilekemre.steuerung', E = { blick: 5, ziel: 5, links: true, kennt: false };
-try { Object.assign(E, JSON.parse(localStorage[ORT] || '{}')); } catch { /* unlesbar: Standard */ }
+const ORT = 'dilekemre.steuerung', E = { blick: 5, ziel: 5, kennt: false };
+try { const alt = JSON.parse(localStorage[ORT] || '{}'); for (const k in E) if (k in alt) E[k] = alt[k]; if ('links' in alt) localStorage[ORT] = JSON.stringify(E); /* Rest einer alten Einstellung */ } catch { /* unlesbar: Standard */ }
 const merke = () => { try { localStorage[ORT] = JSON.stringify(E); } catch { /* privater Modus */ } }, mal = n => 2 ** ((n - 5) / 3.5);
 
 /* zoom() = Vergrößerung der Waffe, aufZiel() = Fadenkreuz liegt auf einem Gegner, starr() = Umschauen gesperrt, kannZielen() = Waffe hat ein Visier,
    tu = { sprung, laden, granate, wechsel(i), rad(±1) } */
 export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, kannZielen = () => true }) {
-  const $ = q => box.querySelector(q), st = $('.stick'), griff = st.firstElementChild, feuerK = [...box.querySelectorAll('.feuer')], blicke = new Map(), tasten = new Set(), RAD = 54; // so weit reicht der Stick, danach wandert er mit
+  const $ = q => box.querySelector(q), st = $('.stick'), griff = st.firstElementChild, feuerK = $('.feuer'), blicke = new Map(), tasten = new Set(), RAD = 54; // so weit reicht der Stick, danach wandert er mit
   let stick = null, voll = false, warVoll = false, rutscht = 0, richt = [0, 0], maus = false, zurueck = 0, lernUhr = 0;
   const S = { yaw: 0, pitch: 0, mx: 0, mz: 0, feuer: false, zielt: false, duckt: false, rennt: false, auge: AUGE, z: 0, r: 0, l: 0, quer: 0, blueht: 0, laedt: false, tipp: false };
   const zeig = (q, an, k = 'an') => { const e = $(q); if (e.classList.contains(k) !== an) e.classList.toggle(k, an); };
@@ -52,7 +52,7 @@ export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, 
     if (wahl) tu.wechsel(+wahl.dataset.w); else if (t === 'zielen') S.zielen(); else if (t === 'ducken') S.ducken(); else if (t === 'sprung') springen(); else if (t === 'rad') return regler(); else if (t && t !== 'feuer') tu[t]();
     // Links laufen; jeder andere Finger schaut um, auch wenn er auf einem Knopf liegt
     if (!t && !wahl && x < q.width * 0.45 && !stick) { stick = { id: e.pointerId, x, y }; st.classList.add('an'); stelle(); }
-    else { blicke.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, feuer: t === 'feuer' }); if (t === 'feuer') { e.target.closest('.feuer').classList.add('an'); S.tipp = true; schiessen(); } }
+    else { blicke.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, feuer: t === 'feuer' }); if (t === 'feuer') { feuerK.classList.add('an'); S.tipp = true; schiessen(); } }
   }
   function zieht(e) {
     if (stick?.id === e.pointerId) {
@@ -66,7 +66,7 @@ export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, 
   }
   function hoch(e) {
     if (stick?.id === e.pointerId) { stick = null; voll = false; S.mx = S.mz = 0; griff.style.transform = ''; st.removeAttribute('style'); st.classList.remove('an'); }
-    if (blicke.delete(e.pointerId) && ![...blicke.values()].some(f => f.feuer)) feuerK.forEach(b => b.classList.remove('an'));
+    if (blicke.delete(e.pointerId) && ![...blicke.values()].some(f => f.feuer)) feuerK.classList.remove('an');
     if (e.pointerType === 'mouse' && !handy) { maus = false; S.zielen(false); } schiessen();
   }
   const taste = e => {
@@ -76,21 +76,20 @@ export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, 
     if (e.code === 'KeyR') tu.laden(); if (e.code === 'KeyG') tu.granate?.(); if (e.code === 'KeyC') S.ducken(); if (/^Digit[12345]$/.test(e.code)) tu.wechsel(+e.code[5] - 1);
   };
   const rad = e => { e.preventDefault(); if (Math.abs(e.deltaY) > 3) tu.rad(Math.sign(e.deltaY)); };
-  const los = () => { tasten.clear(); maus = false; blicke.clear(); feuerK.forEach(b => b.classList.remove('an')); if (stick) hoch({ pointerId: stick.id }); schiessen(); };
+  const los = () => { tasten.clear(); maus = false; blicke.clear(); feuerK.classList.remove('an'); if (stick) hoch({ pointerId: stick.id }); schiessen(); };
   const F = [[box, 'pointerdown', runter], [window, 'pointermove', zieht], [window, 'pointerup', hoch], [window, 'pointercancel', hoch], [window, 'keydown', taste], [window, 'keyup', taste], [window, 'blur', los], [box, 'contextmenu', e => e.preventDefault()], [box, 'wheel', rad]];
   F.forEach(([o, t, f]) => o.addEventListener(t, f, t === 'wheel' ? { passive: false } : undefined));
   const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, los);
 
   // ---- Kleine Einstellung und Hinweise ----
   function lernen(sek = 14) { if (!handy) return; clearTimeout(lernUhr); box.classList.add('lernt'); lernUhr = setTimeout(() => box.classList.remove('lernt'), sek * 1000); if (!E.kennt) { E.kennt = true; merke(); } }
-  const linksZeigen = () => { feuerK[1].hidden = !E.links; };
   function regler() {
     const r = $('.regler'); if (!r.hidden) { r.hidden = true; return; } if (document.pointerLockElement === box) document.exitPointerLock();
     const zeile = (k, t) => `<div><span>${t}</span><button data-r="${k}" data-d="-1" aria-label="${t}: langsamer">−</button><b>${E[k]}</b><button data-r="${k}" data-d="1" aria-label="${t}: schneller">+</button></div>`;
-    r.innerHTML = `<strong>Steuerung</strong>${zeile('blick', 'Umschauen')}${zeile('ziel', 'Beim Zielen')}${handy ? `<div><span>Feuerknopf links</span><button data-r="links" class="breit">${E.links ? 'An' : 'Aus'}</button></div><button data-r="hilfe" class="zeile">Knöpfe erklären</button>` : '<p>WASD laufen, Umschalt rennen, Maus schießen, rechte Maustaste zielen, C ducken, R nachladen, Leertaste springen, 1 bis 5 Waffen</p>'}<button data-r="zu" class="zeile gut">Fertig</button>`; r.hidden = false;
+    r.innerHTML = `<strong>Steuerung</strong>${zeile('blick', 'Umschauen')}${zeile('ziel', 'Beim Zielen')}${handy ? `<button data-r="hilfe" class="zeile">Knöpfe erklären</button>` : '<p>WASD laufen, Umschalt rennen, Maus schießen, rechte Maustaste zielen, C ducken, R nachladen, Leertaste springen, 1 bis 5 Waffen</p>'}<button data-r="zu" class="zeile gut">Fertig</button>`; r.hidden = false;
   }
-  $('.regler').onclick = e => { const b = e.target.closest('[data-r]'), k = b?.dataset.r; if (!b) return; if (k === 'zu') return regler(); if (k === 'hilfe') { regler(); return lernen(); } if (k === 'links') { E.links = !E.links; b.textContent = E.links ? 'An' : 'Aus'; linksZeigen(); } else { E[k] = Math.max(1, Math.min(10, E[k] + +b.dataset.d)); b.parentElement.querySelector('b').textContent = E[k]; } merke(); };
-  linksZeigen(); if (!E.kennt) lernen();
+  $('.regler').onclick = e => { const b = e.target.closest('[data-r]'), k = b?.dataset.r; if (!b) return; if (k === 'zu') return regler(); if (k === 'hilfe') { regler(); return lernen(); } E[k] = Math.max(1, Math.min(10, E[k] + +b.dataset.d)); b.parentElement.querySelector('b').textContent = E[k]; merke(); };
+  if (!E.kennt) lernen();
 
   /* Schritt in diesem Bild [x, z] in Metern; lahm < 1 = verflucht, schnell > 1 = Kraft, basis = Tempo beim Gehen */
   S.lauf = (dt, { boden, lahm = 1, schnell = 1, basis = TEMPO.gehen } = {}) => {
