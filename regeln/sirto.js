@@ -5,7 +5,7 @@
 import { bewege, frei } from './karten.js';
 import { hoch } from './magazin.js';
 import { neueRaben, schnitt } from './sirtowaffen.js';
-export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 3700, 12500, 20500, 28500] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
+export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5000, 15000, 22500, 43000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
 /* Bei diesem Anteil seiner Leben endet die Phase; die letzte ist die längste */
 export const SGRENZE = [0.83, 0.66, 0.48, 0.31, 0];
 /* Szene beim Erscheinen (Sekunden), danach springt er herein; FINISHER = so lange dauert der Film, wenn er jemanden köpft */
