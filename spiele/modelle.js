@@ -199,7 +199,7 @@ const SCHUHE = {
   kaan(h, f, x) { // Jeans mit Umschlag, hohe Leinenschuhe: schwarzer Stoff, weiße Senkel, Kappe und Sohle
     const S = '#f6f4ee', D = '#15151b';
     h.q(8, 17, 8, (q, u, v) => (q === 'u' ? '#b98a5a' : v === 16 ? S : v === 15 ? (q === 'v' ? S : '#e6e3da') : v > 10 ? (q === 'v' && u > 1 && u < 6 ? (v % 2 ? S : u === 3 || u === 4 ? '#3a3a46' : f.schuh) : q === 'h' && u > 2 && u < 5 ? '#e6e3da' : v === 11 ? '#34343f' : f.schuh) : v > 8 ? (v === 9 ? '#9cc0ea' : '#7fa8dc') : (q === 'r' || q === 'l') && u === 4 ? dunkel(f.hose, 0.72) : JEANS(f.hose, q, u, v)), 0, -8.5 * x, 0);
-    h.q(8, 4, 5, (q, u, v) => { const vorn = q === 'o' ? v > 2 : q === 'v' || u === (q === 'r' ? 4 : 0) || u === (q === 'r' ? 3 : 1); return q === 'u' ? '#b98a5a' : q === 'o' ? (u > 1 && u < 6 && v < 3 ? (v % 2 ? S : D) : vorn ? S : f.schuh) : v === 3 ? S : v === 2 ? D : vorn ? '#e9e6dd' : f.schuh; }, 0, -15 * x, -6.5 * x);
+    h.q(8, 3, 5, (q, u, v) => { const vorn = q === 'o' ? v > 2 : q === 'v' || u === (q === 'r' ? 4 : 0) || u === (q === 'r' ? 3 : 1); return q === 'u' ? '#b98a5a' : q === 'o' ? (u > 1 && u < 6 && v < 3 ? (v % 2 ? S : D) : vorn ? S : f.schuh) : v === 2 ? S : v === 1 ? D : vorn ? S : f.schuh; }, 0, -15.5 * x, -6.5 * x);
   },
   leon(h, f, x) { // Kniebund aus Leder, weiße Strümpfe, Haferlschuhe
     h.q(8, 17, 8, (q, u, v) => (q === 'u' || v === 16 ? '#2b1a10' : v > 12 ? f.schuh : v > 8 ? (v === 9 ? f.top : v === 10 ? '#d9d2c6' : '#fffaf2') : v > 6 ? f.haut : v === 6 ? '#4f2d16' : '#7a4a26'), 0, -8.5 * x, 0);
