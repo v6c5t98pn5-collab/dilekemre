@@ -35,6 +35,7 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `bilder/`, `werkzeug/bilder.html` | Bilder der Figuren und Waffen, aus den 3D-Modellen gerendert |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karte, Darstellung, Geräusche und Schreckmomente |
+| `regeln/hasen*.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, Tiere, Boss, Szenen und Geräusche |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.

@@ -12,6 +12,7 @@ import { qrBild } from './spiele/qr.js';
 export const INFO = {
   arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Links laufen, rechts umschauen, mit dem großen Knopf schießen. Am Computer: WASD und Maus. Herzen heilen dich. Mit dem Granaten-Knopf (Taste G) wirfst du eine Granate. Auf der Map tauchen Kräfte auf: mehr Schaden, mehr Tempo oder ein Schild. Jede Figur hat eigene Waffen. Wer zuerst 10 Punkte hat, gewinnt.' },
   wald: { name: 'Laidas Wald', kurz: 'Horror: Finde acht Seiten und entkomm, bevor Laida dich findet', f: '#2b3a5a', hilfe: 'Allein oder bis zu 4 zusammen im dunklen Wald. Sucht mit der Taschenlampe die acht Seiten aus Laidas Rezeptbuch, danach geht im Norden das Tor auf. Jagt sie dich, dann renn weg oder leuchte ihr ins Gesicht. Batterien liegen im Wald. Du hast drei Herzen. Achtung: sehr gruselig, mit lauten Geräuschen und flackerndem Licht!', ende: s => (s.length ? 'Entkommen!' : 'Laida hat gewonnen!') },
+  hasen: { name: 'Hasen retten', kurz: 'Rette mehr Hasen als die anderen, bevor die Wölfe sie holen', f: '#3a4a5e', hilfe: 'Allein oder bis zu 4 zusammen. Lauf zu den Hasen und sammel sie ein, bevor die Wölfe sie holen. Am Anfang hast du nur deine Fäuste, Waffen liegen auf der Map: Folge den gelben Punkten auf der kleinen Karte. Drei Rudel kommen. Und wenn alle Wölfe weg sind, ist es noch nicht vorbei … Nur wenn ihr auch das überlebt, gewinnt, wer die meisten Hasen gerettet hat. Jeder hat drei Leben. Achtung: gruselig!', ende: s => (s.length ? null : 'Das Rudel hat gewonnen!') },
   boss: { name: 'Endboss Laida', kurz: 'Allein oder bis zu 4 zusammen gegen die Schokoladen-Werferin', f: '#ffb38a', hilfe: 'Besiegt Laida vor dem Schloss Charlottenburg! Weicht ihrer Schokolade aus, lauft bei Schokoladen-Regen von den roten Feldern weg und springt, wenn sie stampft. Wenn sie nascht, schießt sofort, sonst heilt sie sich. Jeder hat drei Leben. Treffer am Kopf zählen mehr.', ende: s => (s.length ? 'Laida ist besiegt!' : 'Laida hat gewonnen!') },
   brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Heb Waffen mit „Leicht“ auf, jede Figur hat zwei eigene. „Spezial“ sieht mit Richtung hoch, zur Seite und runter immer anders aus, und wer damit rauswirft, löst seinen Finisher aus. Zum Ausprobieren gibt es die Map „Übung“. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten.' },
@@ -125,7 +126,7 @@ function netz() {
   for (const b of blatt.querySelectorAll('[data-netz]')) b.disabled = !online;
 }
 const HERZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>';
-const HELDEN = ['wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald'];
+const HELDEN = ['hasen', 'wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald', 'hasen'];
 const REGALE = [['Action', HELDEN], ['Karten und Brettspiele', ['uno', 'okey', 'mensch', 'viergewinnt']], ['Schnelle Runden', ['flug', 'schere', 'tictactoe', 'memory', 'schiffe']]];
 const WER = { uno: 'emre', okey: 'kaan', mensch: 'aylin', viergewinnt: 'mira', flug: 'dilek', schere: 'leon', tictactoe: 'emre', memory: 'dilek', schiffe: 'kaan' };
 const kachel = k => (HELDEN.includes(k) ? `<button class="kachel breit" data-s="${k}">${BILD[k]}<span>${INFO[k].name}<small>${INFO[k].kurz}</small></span></button>`
@@ -204,7 +205,7 @@ function spielWahl(k) {
   ${kartenWahl(g, karte)}
   <button class="knopf haupt" data-netz id="wZufall">${ALLEIN.includes(k) ? 'Online mit anderen' : 'Online gegen irgendwen'}</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
-  <button class="knopf" id="wPc">${k === 'wald' ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
+  <button class="knopf" id="wPc">${k === 'wald' || k === 'hasen' ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
   ${wahl ? `<div class="anzahl"><span>${ALLEIN.includes(k) ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
   ${g.tv ? '<button class="knopf" id="wTv">Am Fernseher spielen</button>' : ''}
   <button class="knopf" id="wFig">Figur wechseln: ${FIG[profil.fig].name}</button>`);
@@ -304,7 +305,7 @@ async function teilen() {
   } catch (e) { if (e.name !== 'AbortError') hinweis(url); }
 }
 const LADEN = {
-  uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'), wald: () => import('./spiele/wald.js'), brawl: () => import('./spiele/brawl.js'),
+  uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'), wald: () => import('./spiele/wald.js'), hasen: () => import('./spiele/hasen.js'), brawl: () => import('./spiele/brawl.js'),
   tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js')
 };
 async function spielStart() {
@@ -349,7 +350,7 @@ function blase(i, text) {
 function ende(alt) {
   const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && !ALLEIN.includes(raum.spiel);
   if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); if (s.length && !allein && (ich || schirm)) konfetti($('raum'), 7); }
-  const text = INFO[raum.spiel].ende ? INFO[raum.spiel].ende(s) : allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`;
+  const text = INFO[raum.spiel].ende?.(s) ?? (allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`);
   const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm;
   const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : ''}"><div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => figur(raum.plaetze[i].fig, s.length ? 'jubel' : '')).join('')}</div><h2>${text}</h2>
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}

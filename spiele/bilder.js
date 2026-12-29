@@ -12,6 +12,7 @@ export const BILD = {
   viergewinnt: svg('<rect x="24" y="14" width="112" height="92" rx="12" fill="#1f5fc4"/>' + [0, 1, 2].flatMap(y => [0, 1, 2, 3].map(x => K(41 + x * 26, 31 + y * 26, 10, { '3,0': '#e5484d', '2,1': '#e5484d', '1,2': '#e5484d', '2,2': '#ffd33d', '3,1': '#ffd33d', '3,2': '#ffd33d', '0,2': '#ffd33d' }[x + ',' + y] || '#cfe2ff'))).join('')),
   arena: '<img src="bilder/arena.webp" width="900" height="430" alt="">',
   wald: '<img src="bilder/wald.webp" width="900" height="430" alt="">',
+  hasen: '<img src="bilder/hasen.webp" width="900" height="430" alt="">',
   boss: '<img src="bilder/boss.webp" width="900" height="430" alt="">',
   brawl: '<img src="bilder/brawl.webp" width="900" height="430" alt="">',
   tictactoe: svg('<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M65 12v78M95 12v78M38 37h84M38 65h84"/></g><g fill="none" stroke-width="6" stroke-linecap="round"><path stroke="#e5484d" d="M43 16l14 14M57 16L43 30M73 44l14 14M87 44L73 58M103 72l14 14M117 72l-14 14"/><circle cx="110" cy="23" r="8" stroke="#17324a"/><circle cx="50" cy="79" r="8" stroke="#17324a"/></g>'),

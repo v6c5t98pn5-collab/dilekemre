@@ -20,6 +20,8 @@ function zisch(c, t, d, von, bis, l, { art = 'bandpass', q = 1, auf = 0.005, pan
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(b).connect(g).connect(weg(c, pan, raum)); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05);
 }
 
+export { bereit, klang, zisch };
+
 /* Schrei: verzerrte, gegeneinander verstimmte Stimmen mit Rauschen. art 0 = kurz, 1 = lang und voll */
 export function schrei(c, art = 1, pan = 0, l = 1) {
   bereit(c); const t = c.currentTime, d = art ? 1.9 : 0.75, w = c.createWaveShaper(), k = new Float32Array(257); for (let i = 0; i < 257; i++) k[i] = Math.tanh((i / 128 - 1) * 5); w.curve = k;
