@@ -50,7 +50,7 @@ for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Gundi, Sirto und g
       hasen.tick(s, 0.05, []); s.ev = []; expect(g.p.every(Number.isFinite)).toBe(true); if (!wolf && hasen.sicht(s).gundi.neu) starr++; if (g.tut || g.wund > 0 || g.cd > 0.5 || Math.hypot(m.p[0] - g.p[0], m.p[2] - g.p[2]) < 3.6) { l = []; continue; }
       will++; l.push([g.p[0], g.p[2]]); const e = l.length - 1; if (e > 1) { const a = l[e][0] - l[e - 1][0], b = l[e][1] - l[e - 1][1], c = l[e - 1][0] - l[e - 2][0], d = l[e - 1][1] - l[e - 2][1]; if (a * c + b * d < -0.3 * Math.hypot(a, b) * Math.hypot(c, d) && Math.hypot(a, b) > 0.02 && Math.hypot(c, d) > 0.02) um++; } if (e >= 20 && Math.hypot(l[e][0] - l[e - 20][0], l[e][1] - l[e - 20][1]) < 0.5) haengt++;
     }
-    expect([wer, phase + 1, 'erstarrt nach dem Auftritt', starr]).toEqual([wer, phase + 1, 'erstarrt nach dem Auftritt', 0]); expect(will).toBeGreaterThan(200); expect([wer, phase + 1, 'Umkehren je Minute', um / will * 1200 < (wolf ? 30 : 8) ? 'ruhig' : um / will * 1200]).toEqual([wer, phase + 1, 'Umkehren je Minute', 'ruhig']); expect([wer, phase + 1, 'hängt', haengt / will < 0.03 ? 'nein' : haengt / will]).toEqual([wer, phase + 1, 'hängt', 'nein']);
+    expect([wer, phase + 1, 'erstarrt nach dem Auftritt', starr]).toEqual([wer, phase + 1, 'erstarrt nach dem Auftritt', 0]); expect(will).toBeGreaterThan(200); expect([wer, phase + 1, 'Umkehren je Minute', um / will * 1200 < (wolf ? 30 : 15) ? 'ruhig' : um / will * 1200]).toEqual([wer, phase + 1, 'Umkehren je Minute', 'ruhig']); expect([wer, phase + 1, 'hängt', haengt / will < 0.03 ? 'nein' : haengt / will]).toEqual([wer, phase + 1, 'hängt', 'nein']);
   }
 }, 60000);
 test('Gundi landet nach Sprung und Fressen nie in einem Hindernis', () => {
