@@ -58,12 +58,12 @@ test('Gundi landet nach Sprung und Fressen nie in einem Hindernis', () => {
     for (const b of K.boxen.filter(b => b.y1 > 1.4 && Math.abs(b.x0) < 23 && Math.abs(b.z0) < 23)) { m.p = [b.x1 + 0.4, 0, (b.z0 + b.z1) / 2, 0, 0]; m.hp = m.max; m.tot = 0; m.rest = 3; m.schutz = 0; G.tut = { art: 'beissen', t: 0.01, i: 0 }; for (let i = 0; i < 40 && G.tut; i++) { m.hp = m.max; hasen.tick(s, 0.05, []); } expect([id, G.p, frei(G.p)]).toEqual([id, G.p, true]);
       m.hp = 1; m.tot = 0; m.schutz = 0; m.p = [b.x1 + 0.4, 0, (b.z0 + b.z1) / 2, 0, 0]; G.tut = { art: 'kratzen', t: 0.01, i: 0 }; G.k.x = 0; G.k.z = 6; G.p = [m.p[0] + 2.5, 0, m.p[2], Math.PI / 2]; hasen.tick(s, 0.05, []); expect(G.tut?.art).toBe('fressen'); hasen.tick(s, 0.05, []); expect([id, G.p, frei(G.p)]).toEqual([id, G.p, true]); } }
 });
-/* Gundi und Sirto starten dicht an Bäumen, Zelten und Automaten, das Ziel steht weit weg: Nach spätestens 14 Sekunden müssen sie da sein */
+/* Gundi und Sirto starten dicht an Bäumen, Zelten und Automaten, das Ziel steht weit weg: Nach spätestens 14 Sekunden müssen sie da sein (Sirto umkreist sein Ziel mit bis zu zehn Metern Abstand) */
 for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Gundi und Sirto kommen aus jeder engen Stelle heraus`, () => {
   const K = HASENKARTEN[id], passt = (x, z, r) => Math.abs(x) < K.g - r && Math.abs(z) < K.g - r && !K.boxen.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1), eng = [], ziele = K.waffen.concat(K.herzen);
   for (let x = -24; x <= 24; x += 0.7) for (let z = -24; z <= 24; z += 0.7) if (passt(x, z, 0.87) && !passt(x, z, 0.98)) eng.push([x, z]); expect(eng.length).toBeGreaterThan(60); const fest = [];
   for (const wer of ['gundi', 'sirto']) for (let i = 0; i < eng.length; i += 3) {
-    const [x, z] = eng[i], q = ziele[i % ziele.length], s = hasen.neu(1, Math.random, [], [], id), m = s.sp[0], da = () => Math.hypot(s.gundi.p[0] - q[0], s.gundi.p[2] - q[1]) < 3.6; s.wolf = []; s.kommt = []; s.welle = wer === 'sirto' ? 6 : 3; s.akt = wer === 'sirto' ? 2 : 1; s.pause = 0.01; s.vorrat = 0; for (let k = 0; k < 3 && !s.gundi; k++) hasen.tick(s, 0.05, []);
+    const [x, z] = eng[i], q = ziele[i % ziele.length], s = hasen.neu(1, Math.random, [], [], id), m = s.sp[0], da = () => Math.hypot(s.gundi.p[0] - q[0], s.gundi.p[2] - q[1]) < (wer === 'sirto' ? 10 : 3.6); s.wolf = []; s.kommt = []; s.welle = wer === 'sirto' ? 6 : 3; s.akt = wer === 'sirto' ? 2 : 1; s.pause = 0.01; s.vorrat = 0; for (let k = 0; k < 3 && !s.gundi; k++) hasen.tick(s, 0.05, []);
     const G = s.gundi; G.neu = 0; G.k.x = x; G.k.z = z; G.p = [x, 0, z, 0]; let t = 0; for (; t < 280 && !da(); t++) { G.fluch = 9; G.pause = 1; G.tut = null; m.p = [q[0], 0, q[1], 0, 0]; m.hp = m.max; hasen.tick(s, 0.05, []); s.ev = []; } if (!da()) fest.push([wer, +x.toFixed(1), +z.toFixed(1), q, G.p.map(v => +v.toFixed(1))]);
   }
   expect(fest).toEqual([]);

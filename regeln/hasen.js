@@ -102,7 +102,7 @@ function lauf(s, w, ziel, v, dt, K, nah = 0) {
 function freiBei(K, x, z, r) { for (let d = 0; d < 4; d += 0.25) for (let i = 0; i < (d ? 16 : 1); i++) { const X = x + Math.sin(i * Math.PI / 8) * d, Z = z + Math.cos(i * Math.PI / 8) * d; if (leer(K, X, Z, r + 0.02)) return [X, Z]; } return null; }
 /* Seitwärts um das Ziel kreisen (seit = Schritt nach links oder rechts, vor = Schritt vom Ziel weg). Steht etwas im Weg, geht es andersherum, aber nicht ständig */
 function kreise(w, ziel, seit, vor, dt, K) {
-  const k = w.k, d = weite(w.p, ziel) || 1, x = (ziel[0] - k.x) / d, z = (ziel[2] - k.z) / d, geht = (um, m) => breitFrei(K, k.x, k.z, k.x + (-z * um * seit - x * vor) / dt * m, k.z + (x * um * seit - z * vor) / dt * m, k.r, k.y);
+  const k = w.k, d = weite(w.p, ziel), eng = d < 0.1, x = eng ? 0 : (ziel[0] - k.x) / d, z = eng ? 1 : (ziel[2] - k.z) / d, geht = (um, m) => breitFrei(K, k.x, k.z, k.x + (-z * um * seit - x * vor) / dt * m, k.z + (x * um * seit - z * vor) / dt * m, k.r, k.y);
   w.kehrt = Math.max(0, (w.kehrt || 0) - dt); let um = w.um; if (!geht(um, 0.35)) { if (w.kehrt <= 0 && geht(-um, 0.35)) { um = w.um = -um; w.kehrt = 1.2; } else if (!geht(um, dt)) um = 0; }
   if (um) bewege(k, -z * um * seit - x * vor, x * um * seit - z * vor, dt, K); else bewege(k, 0, 0, dt, K);
 }

@@ -5,7 +5,7 @@
 import { bewege, frei } from './karten.js';
 import { hoch } from './magazin.js';
 import { neueRaben, schnitt } from './sirtowaffen.js';
-export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5000, 15000, 22500, 43000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
+export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5000, 14500, 22500, 45000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
 /* Bei diesem Anteil seiner Leben endet die Phase; die letzte ist die längste */
 export const SGRENZE = [0.83, 0.66, 0.48, 0.31, 0];
 /* Szene beim Erscheinen (Sekunden), danach springt er herein; FINISHER = so lange dauert der Film, wenn er jemanden köpft */
@@ -88,8 +88,11 @@ export function sirto(s, dt, K, h) {
   // Bewegung: Abstand wechselt ständig, mal pirscht er sich heran, mal kreist er weit außen
   const d = weite(G.p, z.p), sieht = frei([G.p[0], 1.6, G.p[2]], [z.p[0], z.p[1] + 1.2 * hoch(z), z.p[2]], K);
   if ((G.takt = (G.takt || 0) - dt) <= 0) { G.takt = 1.2 + Math.random() * 1.5; G.abstand = G.schild ? 8 + Math.random() * 3 : Math.random() < 0.4 ? 3 : 4.5 + Math.random() * (G.phase === 4 ? 6 : 4); }
-  if (d > G.abstand + 1.5 || !sieht) G.nach = d > 5 ? 0.6 : 0; else G.nach = Math.max(0, (G.nach || 0) - dt);
-  if (d > G.abstand + 1.5 || !sieht || G.nach > 0 && d > 2.4) lauf(s, G, z.p, v0 * (d > 9 ? 1.35 : 1.1), dt, K, 2); else { kreise(G, z.p, v0 * 0.92 * dt, d < G.abstand - 0.8 ? v0 * 0.45 * dt : d > G.abstand + 0.4 ? -v0 * 0.35 * dt : 0, dt, K); steh(); wende(zu(G.p, z.p), 6); }
+  // Kommt er kaum vom Fleck (Spieler steht in der Ecke, ringsum eng), wechselt er kurz den Platz
+  const ruck = Math.hypot(G.p[0] - (G.war?.[0] ?? 99), G.p[2] - (G.war?.[1] ?? 99)); G.war = [G.p[0], G.p[2]]; G.lahm = ruck < v0 * dt * 0.3 ? (G.lahm || 0) + dt : 0; if (G.lahm > 0.35) { G.lahm = 0; G.platz = { p: platz(s, 1.2), t: 0.9 }; }
+  if (G.platz) { lauf(s, G, G.platz.p, v0 * 1.1, dt, K, 1); if ((G.platz.t -= dt) <= 0 || weite(G.p, G.platz.p) < 1.5) G.platz = null; }
+  else if (d > G.abstand + 1.5 || !sieht) G.nach = d > 5 ? 0.6 : 0; else G.nach = Math.max(0, (G.nach || 0) - dt);
+  if (G.platz) steh(); else if (d > G.abstand + 1.5 || !sieht || G.nach > 0 && d > 2.4) lauf(s, G, z.p, v0 * (d > 9 ? 1.35 : 1.1), dt, K, 2); else { kreise(G, z.p, v0 * 0.92 * dt, d < G.abstand - 0.8 ? v0 * 0.45 * dt : d > G.abstand + 0.4 ? -v0 * 0.35 * dt : 0, dt, K); steh(); wende(zu(G.p, z.p), 6); }
   if ((G.pause -= dt * (G.schild ? 0.55 : 1) * eile) > 0) return; G.um = Math.random() < 0.7 ? G.um : -G.um; const nachsetzen = Math.random() < NACH[G.phase];
   const tu = (art, x = {}) => { G.tut = { art, t: SVOR[art], i: G.ziel, ...x }; meld(s, 'tut', { art, i: G.ziel }); };
   if (G.phase === 2 && G.ruf <= 0) return tu('heulen'); if (G.phase === 3 && G.bild <= 0) return tu('spiegel');

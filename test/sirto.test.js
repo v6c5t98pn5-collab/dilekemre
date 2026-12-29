@@ -1,0 +1,54 @@
+/* Sirto als Endboss: Bewegung, rote Schnitte, Raben, Szene, Finisher mit Planet, Stufen der Figuren */
+import { test, expect } from 'bun:test';
+import hasen from '../regeln/hasen.js';
+import { AUFTRITT, FINISHER, PLANETEN, SZENE } from '../regeln/sirto.js';
+import { SCHNITT, SCHNITTSCHADEN, schnitt } from '../regeln/sirtowaffen.js';
+import { EPMAX, STUFEN, boni, epAb, epGut, stufeVon } from '../regeln/hasenstufen.js';
+import { HASENKARTEN } from '../regeln/hasenkarten.js';
+import { Raum } from '../regeln/raum.js';
+/* Spiel, das gerade bei Sirto ankommt; mit film=false beginnt der Kampf sofort */
+function boss(n = 1, { id = 'lager', film = false, phase = 0 } = {}) {
+  const s = hasen.neu(n, Math.random, [], [], id); s.akt = 2; s.welle = 6; s.wolf = []; s.kommt = []; s.vorrat = 0; s.hase = []; s.pause = 0.01; for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []); if (!film) { s.gundi.neu = 0; s.gundi.phase = phase; s.sp.forEach(m => { m.schutz = 0; }); } return s;
+}
+const ruhig = s => { const G = s.gundi; G.pause = 99; G.hagel = 99; G.ruf = 99; G.bild = 99; s.rabpause = 99; }, alle = (s, art) => s.ev.filter(e => e.e === art);
+
+test('Sirto ist ständig unterwegs: viel Weg je Minute, keine langen Stillstände, viele verschiedene Angriffe', () => {
+  for (const phase of [0, 1, 2, 3, 4]) {
+    const s = boss(1, { phase }), G = s.gundi, m = s.sp[0], arten = new Set(); let weg = 0, still = 0, laengste = 0, alt = [...G.p], n = 0;
+    for (let t = 0; t < 2400; t++) { if (t % 80 === 0) m.p = [Math.sin(t * 0.004) * 12, 0, Math.cos(t * 0.004) * 12, 0, 0]; m.hp = m.max; m.tot = 0; m.rest = 3; m.fluch = null; G.phase = phase; G.hp = G.max; s.zeit = 500; if (t % 200 === 0) { s.wolf = []; s.kommt = []; } hasen.tick(s, 0.05, []); if (G.tut) arten.add(G.tut.art); s.ev = []; const d = Math.hypot(G.p[0] - alt[0], G.p[2] - alt[2]); alt = [...G.p]; if (d < 4) weg += d; n++; if (d < 0.02 && !(G.wund > 0) && !G.tut) { still++; laengste = Math.max(laengste, still); } else still = 0; }
+    expect([phase, 'Meter je Minute', weg / n * 1200 > 150]).toEqual([phase, 'Meter je Minute', true]); expect([phase, 'steht höchstens 1 s', laengste <= 20 || laengste]).toEqual([phase, 'steht höchstens 1 s', true]); expect(arten.size).toBeGreaterThan(phase === 4 ? 6 : 3);
+  }
+}, 30000);
+test('Rote Schnitte treffen, wer stehen bleibt, und lassen sich je nach Art vermeiden', () => {
+  let bahn; const B = HASENKARTEN.lager.boxen.filter(b => b.y1 > 0.1); for (let x = -18; x < 18 && !bahn; x++) for (let z = -10; z < 18 && !bahn; z++) if (!B.some(b => b.x1 > x - 3 && b.x0 < x + 3 && b.z1 > z - 7 && b.z0 < z + 1)) bahn = [x, z]; // freie Bahn suchen
+  const lauf = (art, tu = {}) => { const s = boss(1, { phase: 4 }), G = s.gundi, m = s.sp[0]; ruhig(s); const [X, Z] = bahn, K = HASENKARTEN.lager; G.p = [X, 0, Z, 0]; m.p = [X + (tu.x || 0), tu.y || 0, Z - 6, 0, 0]; m.hal = tu.duck ? 1 : 0; const hp = m.hp; s.schnitte = []; schnitt(s, G, art, 0, K); G.k.x = 20; G.k.z = 20; G.p = [20, 0, 20, 0]; for (let i = 0; i < 12; i++) { m.schutz = 0; hasen.tick(s, 0.05, []); m.p = [X + (tu.x || 0), tu.y || 0, Z - 6, 0, 0]; } return hp - m.hp; };
+  for (const art of Object.keys(SCHNITT)) expect([art, lauf(art) >= SCHNITTSCHADEN * 0.7]).toEqual([art, true]);
+  expect(lauf('steil', { x: 1.3 })).toBe(0); expect(lauf('kreuz', { x: 2 })).toBe(0); expect(lauf('tief', { y: 0.8 })).toBe(0); expect(lauf('hoch', { duck: 1 })).toBe(0); // zur Seite, springen, ducken
+  expect(lauf('tief', { duck: 1 })).toBeGreaterThan(0); expect(lauf('hoch', { y: 0.4 })).toBeGreaterThan(0);
+});
+test('Schnitte enden an Hindernissen und bleiben nicht liegen', () => { for (const id of hasen.karten) { const s = boss(1, { id, phase: 4 }); ruhig(s); for (let i = 0; i < 24; i++) schnitt(s, s.gundi, 'steil', i * 0.262, HASENKARTEN[id]); s.ev = []; s.sp[0].p = [23, 9, 23, 0, 0]; for (let i = 0; i < 60; i++) hasen.tick(s, 0.05, []); expect(s.schnitte.length).toBe(0); expect(alle(s, 'schnittwand').length).toBeGreaterThan(3); } });
+test('Raben kündigen sich an, treffen Stehende, verfehlen Laufende, lassen sich abschießen und kommen wieder', () => {
+  const sturz = weg => { const s = boss(1), m = s.sp[0]; ruhig(s); m.p = [0, 0, 8.6, 0, 0]; const hp = m.hp; s.rabpause = 0; let warn = 0; for (let i = 0; i < 60 && !s.ev.some(e => e.e === 'rabe' && (e.was === 'trifft' || e.was === 'daneben')); i++) { ruhig(s); if (!warn) s.rabpause = 0; hasen.tick(s, 0.05, []); if (s.raben.some(r => r.art === 'warn')) warn += 0.05; else if (weg && warn) m.p[0] += 0.28; m.hp = Math.min(m.hp, hp); if (s.raben.every(r => r.art === 'kreis')) continue; } expect(warn).toBeGreaterThan(1); return hp - m.hp; };
+  expect(sturz(false)).toBeGreaterThan(8); expect(sturz(true)).toBe(0);
+  const s = boss(1), m = s.sp[0], r = s.raben[0]; ruhig(s); hasen.tick(s, 0.05, []); m.mun = [99, 0, 0, 0, 0]; m.mag = [30, 0, 0, 0, 0]; const vor = m.ep; for (let i = 0; i < 60 && r.art !== 'weg'; i++) { r.p = [m.p[0], 3, m.p[2] - 2, 0]; m.schuss = 0; m.mag[0] = 30; const v = [r.p[0] - m.p[0], r.p[1] - m.p[1] - 1.5, r.p[2] - m.p[2]], l = Math.hypot(...v); hasen.zug(s, 0, { tu: 'schuss', w: 0, r: v.map(x => x / l), t: [{ id: 'r0', n: 1 }] }); }
+  expect(r.art).toBe('weg'); expect(m.ep).toBeGreaterThan(vor); m.p = [20, 0, 20, 0, 0]; for (let i = 0; i < 340 && r.art === 'weg'; i++) { ruhig(s); m.hp = m.max; hasen.tick(s, 0.05, []); } expect(r.art).toBe('kreis');
+});
+test('Die Szene hält das Spiel an, niemand ist verwundbar, und sie endet immer', () => {
+  const s = boss(2, { film: true }), z = s.zeit, hp = s.sp.map(m => m.hp), p = s.sp.map(m => [...m.p]); expect(hasen.sicht(s).szene).toBeGreaterThan(SZENE - 1); s.zonen.push({ id: 1, p: [...s.sp[0].p.slice(0, 3)], r: 5, t: 0.01, max: 1, art: 0 });
+  for (let i = 0; i < 100; i++) hasen.tick(s, 0.05, []); hasen.zug(s, 0, { tu: 'pos', l: s.sp[0].l, w: 3, h: 0, p: [9, 0, 9, 0, 0] }); expect(s.zeit).toBe(z); expect(s.sp.map(m => m.hp)).toEqual(hp); expect(s.sp.map(m => [...m.p])).toEqual(p); let n = 100; while (hasen.sicht(s).szene > 0 && n < 1000) { hasen.tick(s, 0.05, []); n++; } expect(n * 0.05).toBeLessThan(SZENE + 1); expect(s.gundi.neu).toBeLessThanOrEqual(AUFTRITT);
+  const q = boss(2, { film: true }); for (let i = 0; i < 3; i++) hasen.zug(q, 0, { tu: 'weiter' }); hasen.tick(q, 0.05, []); expect(hasen.sicht(q).szene).toBeGreaterThan(10); hasen.zug(q, 1, { tu: 'weiter' }); hasen.tick(q, 0.05, []); expect(hasen.sicht(q).szene).toBe(0); // erst wenn beide wollen
+  const a = boss(2, { film: true }); a.sp[1].tot = 9999; a.sp[1].rest = 0; hasen.zug(a, 0, { tu: 'weiter' }); hasen.tick(a, 0.05, []); expect(hasen.sicht(a).szene).toBe(0); const b = boss(3, { film: true }); hasen.zug(b, 0, { tu: 'weiter' }); hasen.tick(b, 0.05, [1, 2]); expect(hasen.sicht(b).szene).toBe(0); // Tote und Computer halten nicht auf
+});
+test('Finisher: In jeder Phase bestimmt der Server einen von fünf Planeten, nie zweimal denselben hintereinander, und das Spiel wartet auf den Film', () => {
+  const da = new Set(); let alt = -1; const s = boss(1); for (let i = 0; i < 120; i++) { const m = s.sp[0]; ruhig(s); s.gundi.phase = i % 5; m.rest = 3; m.tot = 0; m.hp = 1; m.schutz = 0; s.ev = []; s.zonen = [{ id: 1, p: [...m.p.slice(0, 3)], r: 3, t: 0.01, max: 1, art: 0 }]; hasen.tick(s, 0.05, []); const e = alle(s, 'tot')[0]; expect(e.planet).not.toBe(alt); alt = e.planet; da.add(alt); expect(m.tot).toBeGreaterThan(FINISHER); } expect([...da].sort()).toEqual(PLANETEN.map((_, i) => i));
+  const m = s.sp[0]; m.rest = 1; m.tot = 0; m.hp = 1; m.schutz = 0; s.zonen = [{ id: 1, p: [...m.p.slice(0, 3)], r: 3, t: 0.01, max: 1, art: 0 }]; hasen.tick(s, 0.05, []); let t = 0; while (!hasen.ende(s) && t < 400) { hasen.tick(s, 0.05, []); t++; } expect(t * 0.05).toBeGreaterThan(FINISHER - 0.3); expect(t * 0.05).toBeLessThan(FINISHER + 2); expect(hasen.ende(s).sieger).toEqual([]);
+});
+test('Stufen: unsinnige Erfahrung wird abgefangen, Vorteile sind begrenzt und wirken', () => {
+  for (const x of [undefined, null, NaN, -5, '99', {}, [], Infinity]) expect(epGut(x)).toBe(0); expect(epGut(1e12)).toBe(EPMAX); expect(stufeVon(EPMAX)).toBe(STUFEN); for (let n = 1; n <= STUFEN; n++) { expect(stufeVon(epAb(n))).toBe(n); if (n > 1) expect(stufeVon(epAb(n) - 1)).toBe(n - 1); }
+  const b = boni(STUFEN); expect(b.leben).toBeLessThanOrEqual(60); expect(b.schaden).toBeLessThanOrEqual(1.4); expect(b.tempo).toBeLessThanOrEqual(1.1); expect(boni(1)).toEqual({ leben: 0, schaden: 1, tempo: 1, laden: 1, punkte: 0, waffe: false, extra: false });
+  const s = hasen.neu(3, Math.random, [], [], 'lager', [1e9, 'x']); expect(s.sp.map(m => m.st)).toEqual([STUFEN, 1, 1]); expect(s.sp[0].max).toBeGreaterThan(s.sp[1].max); expect(s.sp[0].mag[0]).toBeGreaterThan(0); expect(s.sp[1].mag[0]).toBe(0); expect(s.sp[1].pkt).toBe(0);
+});
+test('Der Raum gibt Erfahrung geprüft weiter; andere Spiele bleiben unberührt', () => {
+  const post = [], r = new Raum({ code: 'T', spiel: 'hasen', karte: 'lager' }); r.rein('a', { name: 'A', fig: 'dilek', ep: 1e9 }, m => post.push(m)); r.nachricht('a', { t: 'fig', fig: 'emre', ep: epAb(5) }); expect(post.findLast(m => m.t === 'raum').plaetze[0]).toMatchObject({ fig: 'emre', st: 5 }); r.starten(); expect(r.s.sp[0].st).toBe(5); r.schluss?.(); clearInterval(r.takt); clearTimeout(r.uhr);
+  const u = new Raum({ code: 'U', spiel: 'uno' }), p2 = []; u.rein('a', { name: 'A', fig: 'dilek', ep: 1e9 }, m => p2.push(m)); expect(p2.findLast(m => m.t === 'raum').plaetze[0].st).toBeUndefined();
+});
