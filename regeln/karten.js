@@ -148,10 +148,10 @@ export function strahl(o, r, K, max = 80) {
   }
   return t;
 }
-/* Trifft der Strahl die Figur bei [x,y,z]? mass = Größe der Figur. Liefert { t, kopf } oder null. */
-export function treffer(o, r, [x, y, z], mass = 1) {
+/* Trifft der Strahl die Figur bei [x,y,z]? mass = Größe der Figur, hoch < 1 = geduckt. Liefert { t, kopf } oder null. */
+export function treffer(o, r, [x, y, z], mass = 1, hoch = 1) {
   let bester = null;
-  for (const [y0, y1, w, kopf] of [[y, y + 1.25 * mass, 0.36 * mass, false], [y + 1.25 * mass, y + 1.85 * mass, 0.32 * mass, true]]) {
+  for (const [y0, y1, w, kopf] of [[y, y + 1.25 * mass * hoch, 0.36 * mass, false], [y + 1.25 * mass * hoch, y + 1.85 * mass * hoch, 0.32 * mass, true]]) {
     let a = 0, e = 100;
     for (const [q, d, l, h] of [[o[0], r[0], x - w, x + w], [o[1], r[1], y0, y1], [o[2], r[2], z - w, z + w]]) {
       if (Math.abs(d) < 1e-9) { if (q < l || q > h) e = -1; continue; }

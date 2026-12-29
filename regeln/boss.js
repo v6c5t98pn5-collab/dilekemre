@@ -3,7 +3,8 @@
    Gemeinsam sind Treffer, Leben, Laufen, Geschosse (s.wurf), angekündigte Felder (s.zonen) und Schallwellen (s.wellen).
    Jeder Boss hat eigene Angriffe: vor = Vorwarnzeit, tun = Angriff, wahl = womit er weitermacht. */
 import { KARTEN, bewege, frei, strahl, weg } from './karten.js';
-import { ARSENAL, figurSicht, herzen, lenke, neuesLeben, position, rund, schuss, spielfigur } from './arena.js';
+import { ARSENAL, figurSicht, herzen, lade, lenke, neuesLeben, position, rund, schuss, spielfigur } from './arena.js';
+import { hoch, ladeTick } from './magazin.js';
 
 export const MASS = 2.2, LEBEN_TEAM = 3, FALL = 9;
 const lebt = m => m.tot <= 0;
@@ -30,7 +31,7 @@ function getroffen(s, i, menge, kopf) {
 /* art: 0 Schokolade, 1 Hüpfball, 2 Torte, 3 Luftballon, 4 Felsbrocken */
 function wirf(s, ziel, dreh = 0, { art = 0, tempo = 15.5 + s.boss.phase * 2.5, menge = 22 } = {}) {
   const b = s.boss, w = b.p[3], c = Math.cos(w), n = Math.sin(w), o = [b.p[0] + c * 0.9 - n * 0.8, b.p[1] + 3.1, b.p[2] - n * 0.9 - c * 0.8];
-  const z = [ziel.p[0], ziel.p[1] + 1, ziel.p[2]], ab = Math.hypot(z[0] - o[0], z[2] - o[2]) || 1, t = Math.max(0.35, ab / tempo);
+  const z = [ziel.p[0], ziel.p[1] + hoch(ziel), ziel.p[2]], ab = Math.hypot(z[0] - o[0], z[2] - o[2]) || 1, t = Math.max(0.35, ab / tempo);
   const x = z[0] + ziel.v[0] * t * 0.45 - o[0], y = z[2] + ziel.v[1] * t * 0.45 - o[2], C = Math.cos(dreh), S = Math.sin(dreh);
   s.wurf.push({ id: ++s.nr, p: o, v: [(x * C - y * S) / t, (z[1] - o[1]) / t + FALL * t / 2, (x * S + y * C) / t], t: 0, art, menge });
 }
@@ -143,7 +144,7 @@ function handeln(s, dt) {
   const ab = m => Math.hypot(m.p[0] - b.p[0], m.p[2] - b.p[2]);
   if ((b.wechsel -= dt) <= 0 || !b.ziel || !lebt(b.ziel)) { b.wechsel = 5; b.ziel = da[Math.floor(Math.random() * da.length)]; }
   const z = b.ziel, k = b.k, dx = z.p[0] - k.x, dz = z.p[2] - k.z, weit = Math.hypot(dx, dz) || 0.01;
-  const sieht = frei([k.x, k.y + 3.1, k.z], [z.p[0], z.p[1] + 1.4, z.p[2]], K);
+  const sieht = frei([k.x, k.y + 3.1, k.z], [z.p[0], z.p[1] + 1.4 * hoch(z), z.p[2]], K);
   let vx = 0, vz = 0;
   if (!b.tut) {
     if (!sieht || weit > 9) {
@@ -202,7 +203,7 @@ function fliegen(s, dt) {
     const v = w.v, l = Math.hypot(...v) * dt || 0.001, r = v.map(q => q * dt / l), wand = strahl(w.p, r, K, l);
     for (const f of [0.33, 0.67, 1]) {
       const p = w.p.map((q, k) => q + r[k] * l * f);
-      const i = s.sp.findIndex(m => lebt(m) && Math.hypot(m.p[0] - p[0], m.p[2] - p[2]) < 0.6 && p[1] > m.p[1] - 0.2 && p[1] < m.p[1] + 2);
+      const i = s.sp.findIndex(m => lebt(m) && Math.hypot(m.p[0] - p[0], m.p[2] - p[2]) < 0.6 && p[1] > m.p[1] - 0.2 && p[1] < m.p[1] + 2 * hoch(m));
       if (i >= 0 && l * f <= wand + 0.3) { verletzt(s, i, w.menge || 22, w.art === 2 ? 'torte' : undefined); return false; }
     }
     if (wand < l) { if (w.art !== 1 || w.p[1] > 0.8 || v[1] > 0 || (w.huepf = (w.huepf || 0) + 1) > 3) return false; v[1] = Math.abs(v[1]) * 0.72 + 1; w.p[1] = Math.max(0.25, w.p[1]); return true; } // Hüpfball springt vom Boden ab
@@ -215,9 +216,10 @@ export default {
   id: 'boss', min: 1, max: 4, takt: 50, karten: ['charlottenburg', 'berlin', 'muenchen'], kartenNamen: { charlottenburg: 'Level 1: Laida', berlin: 'Level 2: Clown', muenchen: 'Level 3: Löwe' },
   neu(n, rnd, namen, figs, karte = 'charlottenburg') {
     if (!BOSSE[karte]) karte = 'charlottenburg'; const B = BOSSE[karte], p = [B.ort[0], 0, B.ort[1], 3.14, 0];
+    const waffen = Array.from({ length: n }, (_, i) => ARSENAL[figs?.[i]] || ARSENAL.emre);
     return {
-      karte, waffen: Array.from({ length: n }, (_, i) => ARSENAL[figs?.[i]] || ARSENAL.emre), zeit: B.dauer, ev: [], herz: KARTEN[karte].herzen.map(() => 0), aus: null, nr: 0, wurf: [], zonen: [], wellen: [],
-      sp: Array.from({ length: n }, (_, i) => ({ ...spielfigur(B.start[i]), rest: LEBEN_TEAM, v: [0, 0], alt: null })),
+      karte, waffen, zeit: B.dauer, ev: [], herz: KARTEN[karte].herzen.map(() => 0), aus: null, nr: 0, wurf: [], zonen: [], wellen: [],
+      sp: Array.from({ length: n }, (_, i) => ({ ...spielfigur(B.start[i], waffen[i]), rest: LEBEN_TEAM, v: [0, 0], alt: null })),
       boss: { p, hp: B.leben[n], max: B.leben[n], akt: null, folge: [], zuletzt: null, tot: 0, phase: 0, genascht: 0, tut: null, ruhe: 3.5, pause: 0.5, wechsel: 0, ziel: null, neu: 0, um: 1, k: { x: p[0], y: 0, z: p[2], vy: 0, boden: true, r: 0.8, h: 3.8 } }
     };
   },
@@ -226,6 +228,7 @@ export default {
   zug(s, i, z) {
     if (s.aus) return;
     if (z.tu === 'pos') position(s, i, z);
+    if (z.tu === 'lad') lade(s, i, z);
     if (z.tu === 'schuss') getroffen(s, i, schuss(s, i, z, s.boss, MASS), !!z.kopf);
   },
   tick(s, dt, bots) {
@@ -234,8 +237,8 @@ export default {
     if (b.tot) { if ((b.tot -= dt) <= 0) s.aus = { sieger: s.sp.map((_, i) => i) }; return; }
     if ((s.zeit -= dt) <= 0) { s.zeit = 0; s.aus = { sieger: [] }; return; }
     s.sp.forEach((m, i) => {
-      m.schuss -= dt; m.schutz = Math.max(0, m.schutz - dt);
-      if (m.tot > 0) { if (m.rest > 0 && (m.tot -= dt) <= 0) { neuesLeben(m, BOSSE[s.karte].start[i]); m.schutz = 2.5; m.alt = null; } return; }
+      m.schuss -= dt; ladeTick(m, s.waffen[i], dt); m.schutz = Math.max(0, m.schutz - dt);
+      if (m.tot > 0) { if (m.rest > 0 && (m.tot -= dt) <= 0) { neuesLeben(m, BOSSE[s.karte].start[i], s.waffen[i]); m.schutz = 2.5; m.alt = null; } return; }
       herzen(s, m, i);
       if (bots.includes(i)) lenke(s, i, dt, b, MASS, n => getroffen(s, i, n, false));
       if (m.alt && dt > 0) m.v = [0, 2].map((a, k) => m.v[k] * 0.7 + Math.max(-7, Math.min(7, (m.p[a] - m.alt[a]) / dt)) * 0.3);

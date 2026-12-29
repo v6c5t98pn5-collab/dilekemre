@@ -6,6 +6,11 @@ Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, m
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Josef
 
+In Arena 3D, Endboss und Hasen retten ist die Bedienung gleich und wie in einem Handy-Shooter: Laufknopf (ganz nach vorn: rennen),
+Umschauen, Schießen, Zielen, Ducken, Rutschen, Springen, Nachladen, Granate, Waffenleiste (`spiele/steuerung.js`). Magazine, Nachladen,
+Schussfolge und Ducken prüft der Server (`regeln/magazin.js`). Tastatur: WASD, Umschalt rennen, C ducken, R nachladen, G Granate,
+Leertaste springen, 1 bis 3 oder Mausrad Waffen, linke Maustaste schießen, rechte zielen.
+
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
 „Charlottenburg“, „Park“, „München“ und „Berlin“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
 3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle. Ausnahme ist Laidas Wald: Dieses Spiel ist realistisch und nutzt freie Modelle aus `welt/` (Herkunft: `welt/LIZENZ.txt`).
@@ -39,6 +44,7 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald |
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
+| `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |
 | `regeln/hasen*.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, Tiere, Boss, Szenen und Geräusche |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 

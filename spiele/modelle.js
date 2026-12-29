@@ -214,9 +214,10 @@ export function mensch(id, waffen = true) {
     arm(h, id, [0.385, -0.07, 0.02], [0.17, -0.21, -0.36]); arm(h, id, [-0.385, -0.07, 0.02], [0.05, -0.19, -0.5]);
     hand = new T.Group(); hand.position.set(0.14, -0.1, -0.4); hand.scale.setScalar(1.25); [0, 1, 2].forEach(i => hand.add(waffe(id, i))); oben.add(hand);
   } else { arm(h, id, [0.4, 0.02, 0], [0.43, -0.52, -0.02]); arm(h, id, [-0.4, 0.02, 0], [-0.43, -0.52, -0.02]); }
-  oben.add(h.netz()); oben.position.y = 1.2; g.add(rumpf, k, oben, ...beine);
+  oben.add(h.netz()); oben.position.y = 1.2; let leib = null;
+  if (waffen) { const innen = new T.Group(); innen.position.y = -17 * PX; innen.add(rumpf, k, oben); leib = new T.Group(); leib.position.y = 17 * PX; leib.add(innen); g.add(leib, ...beine); } else g.add(rumpf, k, oben, ...beine); // leib beugt sich an der Hüfte
   const v = id === 'dilek' ? VOEGEL.map(vogel) : []; if (v.length) g.add(...v);
-  return { g, k, oben, hand, b: beine, v };
+  return { g, k, oben, hand, b: beine, v, leib };
 }
 /* Für die Startseite: ohne Waffe, Arme einzeln an den Schultern beweglich (0 = links im Bild) */
 export function lobbymensch(id) {
@@ -247,8 +248,8 @@ export function schokolade() {
   }
   return new T.Group().add(schoko.clone());
 }
-/* Arme für die eigene Sicht */
-export function haende(id) { const h = new Haut(5), o = 0.019; arm(h, id, [0.2, -0.34, 0.62], [0.012, -0.09, 0.05], o); arm(h, id, [-0.42, -0.42, 0.45], [-0.045, -0.085, -0.18], o); return h.netz(); }
+/* Arme für die eigene Sicht; links holt beim Nachladen das Magazin */
+export function haende(id) { const h = new Haut(5), o = 0.019, g = new T.Group(); arm(h, id, [0.2, -0.34, 0.62], [0.012, -0.09, 0.05], o); g.add(h.netz()); arm(h, id, [-0.42, -0.42, 0.45], [-0.045, -0.085, -0.18], o); g.links = h.netz(); g.add(g.links); return g; }
 
 export function vogel(art) {
   const v = VOGEL[art], g = new T.Group(), b = new Bau();
