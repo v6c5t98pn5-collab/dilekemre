@@ -52,7 +52,7 @@ export const SPEZIAL = {
     ds: a(14, 6, 21, null, 20, [9.5, 0.096], [0.7, -0.85], { name: 'Gezeiten', schuss: { v: 13, t: 15, b: 28, y: -26, beide: true } })
   },
   leon: {
-    ns: a(16, 14, 21, [-46, -190, 112, 190], 24, [10, 0.106], [0.15, -1], { name: 'Königssprung', steig: 10 }),
+    ns: a(16, 14, 21, [-46, -190, 112, 190], 24, [10, 0.106], [0.15, -1], { name: 'Königinnensprung', steig: 10 }),
     ss: a(18, 13, 20, [4, -98, 118, 92], 24, [10, 0.108], [1, -0.36], { name: 'Löwensturm', schub: 16 }),
     ds: a(17, 10, 22, [-16, -104, 214, 104], 22, [10, 0.1], [0.45, -1], { name: 'Prankenbeben' })
   },

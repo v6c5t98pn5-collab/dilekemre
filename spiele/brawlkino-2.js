@@ -1,4 +1,4 @@
-/* Weitere Finisher für Leon, Gül und Josef: je { name, glut, glut2, szenen }; koy verschiebt das K.O. */
+/* Weitere Finisher für Lina, Gül und Josef: je { name, glut, glut2, szenen }; koy verschiebt das K.O. */
 import { KONTUR, ball, loewe, mix, rose } from './brawlfigur.js';
 import { C, PI, S, blaetter, bluete, doppel, flaeche, funkeln, glut, held, herz, kasten, klemm, ko, korb, kreis, opfer, pose, ranke, rauch, raus, rein, risse, schein, schrift, statue, sterne, strahlen, streifen, tempolinien, titel, vieleck, wackeln, weiss, wolke, zacken, zaehler, zufall, zug } from './brawlkino-hilfen.js';
 
@@ -6,7 +6,7 @@ const BUNT = ['#ff5a6e', '#ffe14d', '#5fd36a', '#4fb4ff', '#ff7fd0', '#fff'];
 const konfetti = ({ x, W, h, E, zeit }, n = 44) => { for (let i = 0; i < n; i++) { const t = (zeit * 0.7 + i * 0.173) % 1; x.fillStyle = BUNT[i % 6]; x.fillRect((i * 0.618 % 1) * W + S(zeit * 5 + i) * 14, t * h, 12 * E, 8 * E); } };
 const boden = (k, y, f) => vieleck(k.x, f, [-60, k.h * y, k.W + 60, k.h * y, k.W + 60, k.h + 60, -60, k.h + 60]);
 
-// ---- Leon 1: Tempel der Steinlöwen. Dschungelnacht in Jade und Gold ----
+// ---- Lina 1: Tempel der Steinlöwen. Dschungelnacht in Jade und Gold ----
 const STEIN = ['#6f9a8c', '#46695f', '#a8ccbc'], GOLD = ['#ffcf4a', '#b87414', '#fff3b0'];
 function tempel(k, licht = 0) {
   const { x, W, h, E } = k; flaeche(k, '#04201e', '#0d5a4a', '#6fc08a'); sterne(k, 50, 23); kreis(x, '#f0ffd8', k.X(250), k.F(-170), 50 * E);
@@ -21,7 +21,7 @@ const steinloewen = { name: 'RUF DER STEINLÖWEN', glut: '#1fae7a', glut2: '#ffe
   [0.44, (k, q) => { // Goldene Augenstrahlen spielen mit dem Opfer Pingpong
     const { x, h, E, zeit } = k, n = Math.floor(q * 6), t = q * 6 % 1, li = n % 2, a = (li ? 1 : -1) * (190 - t * 380), b = 40 - S(t * PI) * 130; tempel(k, 1); wackeln(k, 12 + (t < 0.2 ? 22 : 0)); for (const v of [-1, 1]) steinloewe(k, k.X(v * 330), k.F(50), 6.6, v < 0 ? 0 : PI, (li ? v > 0 : v < 0) ? 1 - t : 0.2, 1); const v = li ? 1 : -1; for (const [f, d] of [['#ffcf4a', 34], ['#fff', 13]]) zug(x, f, d * E * (1 - t * 0.6), k.X(v * 270), k.F(0), k.X(a), k.F(b)); zacken(x, k.X(a), k.F(b), (90 + S(zeit * 40) * 14) * E, 12, '#ffe56b', 5 * E, zeit * 4); opfer(k, k.X(a), k.F(b + 90), 1.8 * E, 1, zeit * 12); zaehler(k, `${n + 1} : ${n}`);
   }],
-  [0.63, (k, q) => { // Königssprung: Leon springt vor die Sonne, der Goldlöwe um ihn
+  [0.63, (k, q) => { // Königinnensprung: Lina springt vor die Sonne, der Goldlöwe um sie
     const { x, W, h, E, cx, zeit } = k, u = raus(q * 1.4); flaeche(k, '#0b6a55', '#7fd08a', '#fff0a0'); strahlen(k, cx, k.Y(-30), W * 1.2, 20, zeit * 0.5, '#ffffff33'); streifen(k, '#ffffff77', PI / 2, 26, 6); kreis(x, '#fff8c8', cx, k.Y(-30), 210 * E); const y = 330 - u * 330; x.globalAlpha = 0.9; loewe(x, k.X(-10), k.Y(y - 60), 8.6 * E, -0.12, 0.6 + S(zeit * 14) * 0.4, GOLD, 1.5); x.globalAlpha = 1; held(k, 'leon', k.X(-60), k.Y(y + 140), 2.4 * E, pose('ds', { glut: '#fff', wehen: 5, wehenY: 16, boden: false, af: 5 })); for (let i = 0; i < 14; i++) funkeln(k, k.X(S(i * 7) * 420), k.Y(((i * 91 + zeit * 500) % 560) - 280), (16 + i % 3 * 10) * E, '#ffcf4a'); titel(k, q * 1.4, '#fff', '#0a6a4a');
   }],
   [0.81, (k, q) => { // Von oben: goldener Biss, das Opfer erstarrt zu Gold
@@ -32,7 +32,7 @@ const steinloewen = { name: 'RUF DER STEINLÖWEN', glut: '#1fae7a', glut2: '#ffe
   }]
 ] };
 
-// ---- Leon 2: Brüll-Konzert. Neonbühne, Boxentürme, Löwen im Publikum ----
+// ---- Lina 2: Brüll-Konzert. Neonbühne, Boxentürme, Löwen im Publikum ----
 const NEON = ['#ff2fa8', '#ffb52e', '#2fe0ff', '#a05bff'];
 function buehne(k, takt) { const { x, W, h, E, zeit } = k; flaeche(k, '#0a0420', '#2a0a4a', '#5a1060'); for (let i = 0; i < 8; i++) { const a = W * (i + 0.5) / 8, w = S(zeit * 2.4 + i * 1.3) * 0.5; vieleck(x, NEON[i % 4] + '3a', [a - 9 * E, -10, a + 9 * E, -10, a + S(w) * 640 * E + 90 * E, h * 0.95, a + S(w) * 640 * E - 90 * E, h * 0.95]); } for (let i = 0; i < 25; i++) { const H = (30 + Math.abs(S(zeit * 9 + i * 1.9)) * 130 * takt) * E; x.fillStyle = NEON[i % 4]; x.fillRect(W * i / 25 + 3, h * 0.8 - H, W / 25 - 6, H); } boden(k, 0.8, '#1a0a30'); zug(x, '#ff2fa8', 6 * E, -20, h * 0.8, W + 20, h * 0.8); }
 function boxen(k, a, s, takt) { const { x, h, E } = k; for (let i = 0; i < 3; i++) { const y = h * 0.86 - (i + 1) * 132 * s * E, b = 150 * s * E; kasten(x, '#1c1630', a - b / 2, y, b, 128 * s * E, 5 * E, 8 * E); for (const [u, r] of [[0.4, 0.31], [-0.32, 0.15]]) { const c = y + 64 * s * E + u * 60 * s * E; kreis(x, '#3a2f5a', a, c, b * r * (1 + takt * 0.14), 5 * E); kreis(x, NEON[i % 3], a, c, b * r * 0.62 * (1 + takt * 0.3)); kreis(x, '#120c22', a, c, b * r * 0.36); } } }

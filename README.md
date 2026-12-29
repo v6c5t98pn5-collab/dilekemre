@@ -4,7 +4,7 @@ Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, m
 
 **Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
-**Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Leon, Gül, Josef
+**Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Lina, Gül, Josef
 
 In Arena 3D, Endboss und Hasen retten ist die Bedienung gleich und wie in einem Handy-Shooter: Laufknopf (ganz nach vorn: rennen),
 Umschauen, Schießen, Zielen, Ducken, Rutschen, Springen, Nachladen, Granate, Waffenleiste (`spiele/steuerung.js`). Magazine, Nachladen,

@@ -7,7 +7,7 @@ export default ({ pieps, rausch, schlag, knall, akkord }) => {
   const wusch = (t, d = 0.4, f = 1400, l = 0.14) => rausch(d, f, l, t);
   const lauf = (t, noten, s = 0.08, art = 'triangle', l = 0.08) => noten.forEach((f, i) => pieps(f, t + i * s, s * 1.8, art, l));
   const bumm = (t, l = 0.4) => { schlag(t, l); pieps(120, t, 0.35, 'sine', 0.2, 38); };
-  const gebruell = (t, d = 0.8, l = 0.14) => { pieps(190, t, d, 'sawtooth', l, 70); pieps(143, t, d, 'square', l * 0.5, 55); rausch(d, 520, l, t); };
+  const gebruell = (t, d = 0.8, l = 0.14) => { pieps(420, t, d, 'sawtooth', l * 0.75, 210); pieps(315, t, d, 'square', l * 0.4, 158); pieps(143, t, d, 'sawtooth', l * 0.4, 60); rausch(d, 900, l, t); }; // Linas helle Stimme, darunter der Löwe
   const glocke = (t, f = 1050, l = 0.12) => [1, 2.01, 2.76, 4.1].forEach((m, i) => pieps(f * m, t, 0.85 / (i + 1), 'sine', l / (i + 1)));
   const blitz = (t, l = 0.16) => { rausch(0.12, 5200, l, t); pieps(1900, t, 0.14, 'sawtooth', 0.06, 180); };
   const schluss = (t, noten, art) => { knall(t); akkord(t + 0.05, noten, 0.9, art, 0.05); };
@@ -55,7 +55,7 @@ export default ({ pieps, rausch, schlag, knall, akkord }) => {
       pieps(500, 3.58, 0.6, 'sine', 0.12, 120); rausch(0.6, 900, 0.14, 3.58); mal(7, i => pieps(2400 + i * 260, 4.19 + i * 0.045, 0.06, 'triangle', 0.06));
       schluss(4.57, [294, 370, 440, 587], 'triangle'); mal(9, i => pieps(3000 + (i * 733 % 2200), 4.6 + i * 0.055, 0.07, 'triangle', 0.05));
     },
-    kino_leon_1: () => { // Stampfen 0 (0.38), Augenstrahlen 1.16, Königssprung 2.42, Goldbiss 3.47 (4.05), Statue 4.46
+    kino_leon_1: () => { // Stampfen 0 (0.38), Augenstrahlen 1.16, Königinnensprung 2.42, Goldbiss 3.47 (4.05), Statue 4.46
       pieps(82, 0, 0.4, 'triangle', 0.15); bumm(0.38, 0.5); gebruell(0.45, 0.65, 0.12); pieps(1320, 0.55, 0.15, 'sine', 0.06); pieps(1568, 0.75, 0.15, 'sine', 0.06);
       mal(6, i => { pieps(i % 2 ? 1500 : 1150, 1.17 + i * 0.208, 0.16, 'sawtooth', 0.07, 320); schlag(1.18 + i * 0.208, 0.25); });
       wusch(2.42, 0.6, 800, 0.2); akkord(2.5, [196, 294, 392, 494], 0.9, 'sawtooth', 0.05); gebruell(2.7, 0.7, 0.13);

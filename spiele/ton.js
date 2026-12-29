@@ -32,7 +32,7 @@ const glocke = (t = 0, l = 0.12) => { for (const [f, g] of [[1180, 1], [1770, 0.
 const knall = t => { rausch(0.7, 2200, 0.7, t); pieps(95, t, 0.95, 'sawtooth', 0.3, 22); }, akkord = (t, f, d = 0.55, a = 'sawtooth', l = 0.045) => f.forEach(q => pieps(q, t, d, a, l)), brumm = (t, d, von, bis, l = 0.16) => pieps(von, t, d, 'sawtooth', l, bis);
 const T = {
   zwitschern: () => { vogel(0, Math.floor(Math.random() * 3), 0.11, 0.9 + Math.random() * 0.25); }, glocke: () => glocke(), faust: () => { rausch(0.1, 1700, 0.42); pieps(160, 0, 0.13, 'square', 0.13, 52); }, dampf: () => { rausch(0.38, 5200, 0.12); rausch(0.3, 900, 0.12, 0.06); },
-  ball: () => { pieps(150, 0, 0.12, 'sine', 0.32, 78); rausch(0.04, 1200, 0.16); }, gebruell: () => { for (const [f, l] of [[118, 0.16], [171, 0.09], [83, 0.16]]) { pieps(f * 0.8, 0, 0.14, 'sawtooth', l * 0.7, f * 1.35); pieps(f * 1.35, 0.13, 0.42, 'sawtooth', l, f * 0.5); } rausch(0.5, 800, 0.24); },
+  ball: () => { pieps(150, 0, 0.12, 'sine', 0.32, 78); rausch(0.04, 1200, 0.16); }, gebruell: () => { for (const [f, l] of [[262, 0.13], [392, 0.08], [175, 0.12]]) { pieps(f * 0.8, 0, 0.14, 'sawtooth', l * 0.7, f * 1.35); pieps(f * 1.35, 0.13, 0.42, 'sawtooth', l, f * 0.5); } rausch(0.5, 800, 0.24); },
   glitzer: () => [1568, 2093, 2637, 3136].forEach((f, i) => pieps(f, i * 0.05, 0.3, 'sine', 0.05)), dorn: () => { for (let i = 0; i < 3; i++) { rausch(0.04, 6500, 0.18, i * 0.045); pieps(1500 - i * 260, i * 0.045, 0.06, 'triangle', 0.09, 500); } }, schuss: () => { rausch(0.16, 3800, 0.2); pieps(980, 0, 0.16, 'triangle', 0.1, 260); }, combo: () => { pieps(700, 0, 0.07, 'square', 0.08); pieps(1050, 0.06, 0.11, 'square', 0.08); },
   // Finisher: Zeiten passend zu den Szenen in spiele/brawlkino.js (Szenengrenze mal 5,5 Sekunden)
   kino_dilek: () => { // Blick 0, Schwarm 1.1, Sonnenaufgang 2.75, Sturzflug 4.2, Einschlag 4.85
@@ -48,7 +48,8 @@ const T = {
     pieps(260, 3.74, 0.42, 'sawtooth', 0.08, 2400); rausch(0.5, 5200, 0.18, 3.74); pieps(4200, 4.2, 0.45, 'sine', 0.12, 3900); pieps(1500, 4.6, 0.32, 'sawtooth', 0.1, 90); knall(4.92); akkord(5, [110, 165, 220, 262], 0.8);
   },
   kino_leon: () => { // Blick 0, Gebrüll 1.05, Pranken 2.3, Riesenpranke 3.5, Krater 4.62
-    [0, 0.2, 0.4, 0.5, 0.7, 0.9].forEach(t => { pieps(110, t, 0.16, 'sine', 0.34, 55); rausch(0.04, 900, 0.14, t); }); for (const [f, l] of [[112, 0.17], [168, 0.1], [79, 0.17]]) { pieps(f * 0.75, 1.1, 0.25, 'sawtooth', l * 0.8, f * 1.4); pieps(f * 1.4, 1.34, 0.95, 'sawtooth', l, f * 0.45); } rausch(1.1, 900, 0.32, 1.15); for (let i = 0; i < 9; i++) { rausch(0.12, 4200, 0.3, 2.32 + i * 0.13); schlag(2.35 + i * 0.13, 0.24); }
+    [0, 0.2, 0.4, 0.5, 0.7, 0.9].forEach(t => { pieps(110, t, 0.16, 'sine', 0.34, 55); rausch(0.04, 900, 0.14, t); }); for (const [f, l] of [[112, 0.17], [168, 0.1], [79, 0.17]]) { pieps(f * 0.75, 1.1, 0.25, 'sawtooth', l * 0.8, f * 1.4); pieps(f * 1.4, 1.34, 0.95, 'sawtooth', l, f * 0.45); } for (const [f, l] of [[330, 0.08], [494, 0.05]]) { pieps(f * 0.8, 1.06, 0.24, 'sawtooth', l * 0.8, f * 1.3); pieps(f * 1.3, 1.29, 0.8, 'sawtooth', l, f * 0.7); } rausch(1.1, 900, 0.32, 1.15); // Löwe tief, Lina hell darüber
+    for (let i = 0; i < 9; i++) { rausch(0.12, 4200, 0.3, 2.32 + i * 0.13); schlag(2.35 + i * 0.13, 0.24); }
     [147, 196, 220, 294].forEach((f, i) => akkord(3.5 + i * 0.17, [f, f * 1.26, f * 1.5], 0.4, 'sawtooth', 0.045)); pieps(900, 4.2, 0.4, 'sawtooth', 0.11, 60); knall(4.55); knall(4.75); rausch(0.9, 380, 0.4, 4.7);
   },
   kino_aylin: () => { // Blick 0, Ranken 1.05, Dornen 2.4, Riesenrose 3.63, Blütenknall 4.62

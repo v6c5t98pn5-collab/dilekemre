@@ -4,7 +4,7 @@ m-*, s-*, k-zweig, k-tanne, k-gras, k-busch
   Modelle und Oberflächen von Poly Haven (https://polyhaven.com), Lizenz CC0 1.0 (gemeinfrei).
   Verkleinert, vereinfacht und in ein eigenes Format umgewandelt.
 
-laida*, emre, leon, kaan, dilek, mira, aylin, haut-*, haar-*, auge, braue, zaehne, übrige k-*
+laida*, emre, leon, kaan, dilek, mira, aylin, haut-*, haar-*, auge*, braue*, zaehne, übrige k-*
   Figuren aus MakeHuman (http://www.makehumancommunity.org), Grundmodell und Zubehör CC0 1.0 (gemeinfrei).
   Verändert, verkleinert und in ein eigenes Format umgewandelt.
 

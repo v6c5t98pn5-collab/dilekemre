@@ -3,7 +3,7 @@ export const FIG = {
   dilek: { name: 'Dilek', haut: '#f6cfae', haar: '#6f4122', haar2: '#8a5530', auge: '#1f9ea3', auge2: '#3c86d6', brau: '#54301a', top: '#f27fb0', hose: '#1f2029', schuh: '#e0558f', bg: '#ffe487', stil: 'lang', frau: true },
   emre: { name: 'Emre', haut: '#eebf97', haar: '#5a3519', haar2: '#7a4b27', auge: '#2f9b4a', auge2: '#58b96a', brau: '#452711', top: '#8c1c2c', hose: '#1f2029', schuh: '#f1f1f1', bg: '#bfe8c8', stil: 'locken', bart: 'voll' },
   mira: { name: 'Ayla', haut: '#d79f74', haar: '#1d1a26', haar2: '#373146', auge: '#5b3a22', auge2: '#7a5232', brau: '#1d1a26', top: '#e5484d', hose: '#2a2a3a', schuh: '#ffd33d', bg: '#ffc9c4', stil: 'bob', frau: true },
-  leon: { name: 'Leon', haut: '#fbdcc0', haar: '#e3b04b', haar2: '#f2cb74', auge: '#3a7fd0', auge2: '#6aa7ea', brau: '#b98a32', top: '#f07f2e', hose: '#4c5a70', schuh: '#2b2b38', bg: '#cde3ff', stil: 'kurz' },
+  leon: { name: 'Lina', haut: '#fbdcc0', haar: '#ecbb52', haar2: '#f9d987', auge: '#3a7fd0', auge2: '#6aa7ea', brau: '#b98a32', top: '#f07f2e', hose: '#c2491c', schuh: '#6b3f22', bg: '#cde3ff', stil: 'zoepfe', frau: true },
   aylin: { name: 'Gül', haut: '#f9d3b7', haar: '#b5432a', haar2: '#d0603f', auge: '#7d6a28', auge2: '#a58d3c', brau: '#8c3320', top: '#1f8fb0', hose: '#6a3f6b', schuh: '#ffffff', bg: '#d8ccff', stil: 'dutt', frau: true, brille: true },
   kaan: { name: 'Josef', haut: '#c98d61', haar: '#17151b', haar2: '#2d2933', auge: '#4a3020', auge2: '#6b4a33', brau: '#17151b', top: '#22304a', hose: '#6b7280', schuh: '#e5484d', bg: '#a9e4de', stil: 'kappe', kappe: '#12a594' }
 };
