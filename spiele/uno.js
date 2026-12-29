@@ -30,20 +30,22 @@ export default function (feld, api) {
     altDran = v.dran;
     let t = dran ? (v.gezogen !== null ? 'Karte legen oder weiter?' : 'Du bist dran') : `${api.name(v.dran)} ist dran`;
     if (plus) t = dran ? (passtWas ? `Kontern oder ${plus} nehmen?` : `Kontern geht nicht: ${plus} Karten nehmen`) : `${api.name(v.dran)} muss kontern oder ${plus} nehmen`;
+    let ruf = '';
     if (l) {
       const w = api.name(l.i), du = l.i === api.ich;
       if (l.tu === 'vergessen') t = `${w} ${du ? 'hast' : 'hat'} „Uno!“ vergessen: 2 Strafkarten. ${t}`;
       else if (l.uno) t = `${w}: Uno! ${t}`;
-      else if (l.kontert && plus) t = `${w} ${du ? 'konterst' : 'kontert'}! ${t}`;
-      else if (l.tu === 'nimmt') t = `${w} ${du ? 'nimmst' : 'nimmt'} ${l.n} Karten. ${t}`;
+      if (l.kontert && plus) ruf = `${w} ${du ? 'konterst' : 'kontert'}! `;
+      if (l.tu === 'nimmt') t = `${w} ${du ? 'nimmst' : 'nimmt'} ${l.n} Karten. ${t}`;
       else if (l.tu === 'zieht' && !du) t = `${w} zieht. ${t}`;
     }
-    ansage.textContent = t;
+    ansage.textContent = t; if (ruf) { const e = document.createElement('em'); e.textContent = ruf; ansage.prepend(e); }
     feld.firstElementChild.className = `uno k${v.farbe} ${plus ? 'offen' : ''}`; if (frisch) { vorher = jetzt; jetzt = v.oben; }
-    mitte.innerHTML = `<button class="stapel ${dran && v.gezogen === null && !passtWas ? 'ruf' : ''}" aria-label="${plus && dran ? `${plus} Karten nehmen` : 'Karte ziehen'}"><div class="karte rueck"><b>Uno</b></div>${plus && dran ? `${plus} nehmen` : 'Ziehen'}</button><div><div class="wurf">${vorher ? `<div class="karte alt k${vorher.f}">${innen(vorher)}</div>` : ''}<div class="karte k${v.oben.f} ${frisch ? 'oben' : ''}" role="img" aria-label="${name(v.oben)}">${innen(v.oben)}</div>${plus ? `<div class="summe ${frisch ? 'neu' : ''}">+${plus}</div>` : ''}</div><div class="farbe k${v.farbe}">${plus ? `<span class="wen">${l?.kontert ? 'Gekontert! ' : ''}Für ${dran ? 'dich' : api.esc(api.name(v.dran))}</span>` : FARBEN[v.farbe]}</div></div>`;
+    mitte.innerHTML = `<button class="stapel ${dran && v.gezogen === null && !passtWas ? 'ruf' : ''}" aria-label="${plus && dran ? `${plus} Karten nehmen` : 'Karte ziehen'}"><div class="karte rueck"><b>Uno</b></div>${plus && dran ? `${plus} nehmen` : 'Ziehen'}</button><div><div class="wurf">${vorher ? `<div class="karte alt k${vorher.f}">${innen(vorher)}</div>` : ''}<div class="karte k${v.oben.f} ${frisch ? 'oben' : ''}" role="img" aria-label="${name(v.oben)}">${innen(v.oben)}</div>${plus ? `<div class="summe ${frisch ? 'neu' : ''}">+${plus}</div>` : ''}</div><div class="farbe k${v.farbe}">${plus ? `Für ${dran ? 'dich' : api.esc(api.name(v.dran))}` : FARBEN[v.farbe]}</div></div>`;
     altOben = v.oben.id; altPlus = plus;
     mitte.firstElementChild.onclick = ziehe;
-    const h = v.hand.slice().sort((a, b) => a.f - b.f || a.w.localeCompare(b.w));
+    const vorn = k => (plus && v.hand.length > 12 && passt(k, v) ? 0 : 1); // volle Hand: konterbare Karten nach vorn, damit man nicht suchen muss
+    const h = v.hand.slice().sort((a, b) => vorn(a) - vorn(b) || a.f - b.f || a.w.localeCompare(b.w));
     hand.className = `hand ${dran ? 'dran' : ''} ${h.length > 12 ? 'klein' : ''}`;
     hand.replaceChildren(...h.map(k => {
       const b = document.createElement('button');

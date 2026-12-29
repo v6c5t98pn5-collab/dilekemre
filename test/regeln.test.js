@@ -119,6 +119,15 @@ test('uno: viele Computerrunden enden immer', () => {
   console.log('Uno: gekontert', konter, 'höchste Summe', hoch);
   expect(konter).toBeGreaterThan(50);
 }, 60000);
+test('uno: Computer übernimmt bei offener Summe', async () => {
+  const b = [], r = new Raum({ code: 'TEST', spiel: 'uno' });
+  r.rein('a', { name: 'A', fig: 'dilek' }, () => {}); r.rein('b', { name: 'B', fig: 'emre' }, m => b.push(m)); r.nachricht('a', { t: 'start' });
+  const t = unoTisch([[P2[0], R], [P2[1], R]], { dran: 1 }); r.s = t.s;
+  r.nachricht('b', { t: 'zug', z: { tu: 'legen', id: t.s.hand[1][0].id, uno: false } }); expect([t.s.dran, t.s.plus]).toEqual([0, 2]);
+  r.raus('a'); await new Promise(f => setTimeout(f, 2300));
+  expect(['nimmt', 'legt']).toContain(t.s.log.tu); expect([t.s.dran, t.s.log.i, t.s.plus]).toEqual([1, 0, t.s.log.tu === 'legt' ? 4 : 0]);
+  expect(b.findLast(m => m.t === 'stand').v.plus).toBe(t.s.plus); r.raus('b');
+});
 test('raum: beitreten, gehen, Computer übernimmt', async () => {
   const a = [], b = []; let zu = false;
   const r = new Raum({ code: 'TEST', spiel: 'viergewinnt', leer: () => { zu = true; } });
