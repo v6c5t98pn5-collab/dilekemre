@@ -12,5 +12,6 @@ import schere from './schere.js';
 import flug from './flug.js';
 import wald from './wald.js';
 import hasen from './hasen.js';
-export const SPIELE = { hasen, wald, uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
+import hotel from './hotel.js';
+export const SPIELE = { hasen, wald, hotel, uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
 export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Ayla', leon: 'Lina', aylin: 'Gül', kaan: 'Josef' };

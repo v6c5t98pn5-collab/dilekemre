@@ -27,7 +27,9 @@ function zisch(c, t, d, von, bis, l, { art = 'bandpass', q = 1, auf = 0.005, pan
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(b).connect(g).connect(weg(c, pan, raum)); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05);
 }
 
-export { bereit, klang, zisch };
+export { bereit, klang, stelle, zisch };
+/* Leiser Weg am Kompressor vorbei, für Dauerklänge */
+export const unterlage = () => bett;
 
 /* Schrei: verzerrte, gegeneinander verstimmte Stimmen mit Rauschen. art 0 = kurz, 1 = lang und voll, 2 = schrilles Kreischen, 3 = tiefes Brüllen */
 export function schrei(c, art = 1, pan = 0, l = 1) {

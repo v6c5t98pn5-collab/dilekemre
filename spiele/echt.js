@@ -33,7 +33,7 @@ function lies(puffer) {
     g.setIndex(new T.BufferAttribute(t.i[2] === 2 ? new Uint16Array(puffer, o + t.i[0], t.i[1]) : new Uint32Array(puffer, o + t.i[0], t.i[1]), 1));
     const w = t.mat, mat = new T.MeshStandardMaterial({ roughness: w.r ?? 0.8, color: w.f || '#ffffff', vertexColors: t.f !== undefined });
     if (w.t) mat.map = bild(w.t, true, true).t; if (w.n) mat.normalMap = bild(w.n, false, true).t; if (w.a) mat.alphaTest = w.a; if (w.d) mat.side = T.DoubleSide; if (w.e) { mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = w.e; }
-    return { geo: g, mat, name: w.t || '' };
+    return { geo: g, mat, name: w.t || '', knoten: w.k, ursprung: w.o };
   }) };
   return aus;
 }

@@ -1,8 +1,8 @@
 # dilekemre – Spiele
 
-Spieleseite für https://www.dilekemre.de: zwölf Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
+Spieleseite für https://www.dilekemre.de: fünfzehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Lina, Gül, Josef
 
@@ -13,7 +13,7 @@ Leertaste springen, 1 bis 3 oder Mausrad Waffen, linke Maustaste schießen, rech
 
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
 „Charlottenburg“, „Park“, „München“ und „Berlin“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
-3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle. Ausnahme ist Laidas Wald: Dieses Spiel ist realistisch und nutzt freie Modelle aus `welt/` (Herkunft: `welt/LIZENZ.txt`).
+3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle. Ausnahmen sind Laidas Wald und Hotel Nachtruh: Diese Spiele sind realistisch und nutzen freie Modelle aus `welt/` (Herkunft: `welt/LIZENZ.txt`).
 
 **Federkampf** steht in `regeln/brawl.js` (Kampf, Computergegner) und `spiele/brawl*.js` (Ansicht,
 gezeichnete Figuren, Bühnen, Finisher). Tastatur: WASD oder Pfeile, Leertaste springen, J leicht,
@@ -41,7 +41,9 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `spiele/lobbyfigur.js`, `werkzeug/lobby.html` | Große, bewegte Figur auf der Startseite; das Werkzeug rendert ihr Standbild (`lobby-*.webp`) und den Hintergrund (`halle-*.webp`) |
 | `server/` | Spielserver (WebSocket) und sein Dienst |
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche (`waldton.js`) und alle Schreckmomente (`waldschreck.js`, neue einfach in die Liste eintragen) |
-| `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald |
+| `regeln/hotelkarte.js`, `regeln/hoteltexte.js`, `regeln/hotel.js` | Hotel Nachtruh: Grundriss mit Möbeln und Wegen, Fundstücke und Tipps, Ablauf der Rätsel (Codes und Fundorte jedes Mal neu) und der Verfolger |
+| `spiele/hotel*.js` | Hotel Nachtruh: Ansicht, Haus (`hotelwelt.js`), Blut (`hotelblut.js`), Figuren (`hotelfigur.js`), Geräusche (`hotelton.js`) und alle Schreckmomente (`hotelschreck.js`, neue einfach in die Liste eintragen) |
+| `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald und Hotel Nachtruh |
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
 | `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |

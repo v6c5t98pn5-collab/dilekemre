@@ -1,6 +1,7 @@
 /* Kurze Töne ohne Dateien */
 import * as W from './waffenton.js';
 import * as G from './waldton.js';
+import * as N from './hotelton.js';
 import kinotoene from './kinotoene.js';
 import * as H from './hasenton.js';
 import bosstoene from './bosston.js';
@@ -81,6 +82,8 @@ const T = {
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
 Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }));
 /* Geräusche aus dem Wald (spiele/waldton.js) */
+/* Geräusche im Hotel Nachtruh: eigene aus spiele/hotelton.js, den Rest aus dem Wald */
+export function haus(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return (N[was] || G[was])(ctx, ...a); }
 /* Töne von „Hasen retten“ */
 export function tier(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return H[was](ctx, ...a); }
 export function grusel(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return G[was](ctx, ...a); }

@@ -12,6 +12,7 @@ export const BILD = {
   viergewinnt: svg('<rect x="24" y="14" width="112" height="92" rx="12" fill="#1f5fc4"/>' + [0, 1, 2].flatMap(y => [0, 1, 2, 3].map(x => K(41 + x * 26, 31 + y * 26, 10, { '3,0': '#e5484d', '2,1': '#e5484d', '1,2': '#e5484d', '2,2': '#ffd33d', '3,1': '#ffd33d', '3,2': '#ffd33d', '0,2': '#ffd33d' }[x + ',' + y] || '#cfe2ff'))).join('')),
   arena: '<img src="bilder/arena.webp" width="900" height="430" alt="">',
   wald: '<img src="bilder/wald.webp" width="900" height="430" alt="">',
+  hotel: '<img src="bilder/hotel.webp" width="900" height="430" alt="">',
   hasen: '<img src="bilder/hasen.webp" width="900" height="430" alt="">',
   boss: '<img src="bilder/boss.webp" width="900" height="430" alt="">',
   brawl: '<img src="bilder/brawl.webp" width="900" height="430" alt="">',
