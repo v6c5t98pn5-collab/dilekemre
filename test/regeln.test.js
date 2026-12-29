@@ -4,6 +4,15 @@ import { SPIELE } from '../regeln/alle.js';
 import { felder, gueltig, zufall } from '../regeln/schiffe.js';
 import { KARTEN, bewege, weg } from '../regeln/karten.js';
 import { Raum } from '../regeln/raum.js';
+import { FELD, SICHER } from '../regeln/mensch.js';
+
+/* Mensch ärgere dich nicht: überall höchstens eine Figur, auf Sicherheitsfeldern höchstens zwei. Gibt die Zahl der Paare zurück. */
+function felderPruefen(s) {
+  const n = {};
+  s.fig.forEach((f, i) => f.forEach(p => { if (p >= 0) { const o = p < 40 ? FELD(s.farben[i], p) : `${i}-${p}`; n[o] = (n[o] || 0) + 1; } }));
+  for (const [o, z] of Object.entries(n)) if (z > (SICHER.includes(+o) ? 2 : 1)) throw new Error(`${z} Figuren auf Feld ${o}`);
+  return Object.values(n).filter(z => z === 2).length;
+}
 
 for (const g of Object.values(SPIELE)) if (!g.takt && g.id !== 'flug') for (let n = g.min; n <= g.max; n++)
   test(`${g.id} zu ${n}`, () => {
@@ -17,7 +26,7 @@ for (const g of Object.values(SPIELE)) if (!g.takt && g.id !== 'flug') for (let 
         if (g.auto?.(s)) g.weiter(s);
         else { expect(d.length).toBeGreaterThan(0); g.zug(s, d[0], g.bot(s, d[0])); }
         if (g.id === 'uno') expect(s.hand.flat().length + s.stapel.length + s.ablage.length + 1).toBe(108);
-        if (g.id === 'mensch') for (const f of s.fig) { const u = f.filter(p => p >= 0); expect(new Set(u).size).toBe(u.length); }
+        if (g.id === 'mensch') felderPruefen(s);
       }
       for (const i of g.ende(s).sieger) expect(i).toBeLessThan(n);
     }
@@ -47,6 +56,60 @@ for (let n = 1; n <= 4; n++) test(`boss: ${n} Computer gegen Laida`, () => {
   console.log(n, art, aus.join(' | '));
   expect(art.wurf).toBeGreaterThan(5);
 }, 120000);
+/* Mensch ärgere dich nicht: Stellung vorgeben, Spieler 0 hat gewürfelt */
+const stellung = (fig, wurf) => { const g = SPIELE.mensch; return { ...g.neu(fig.length, Math.random), fig, dran: 0, phase: 'zieh', wurf }; };
+const kann = s => SPIELE.mensch.sicht(s, 0).kann;
+test('mensch: Sicherheitsfelder liegen für alle Farben gleich und sind keine Startfelder', () => {
+  for (const farbe of [0, 1, 2, 3]) { expect(SICHER.map(f => (f + 10 * farbe) % 40).sort((a, b) => a - b)).toEqual(SICHER); expect(SICHER).not.toContain(FELD(farbe, 0)); }
+});
+test('mensch: zwei Figuren stehen auf dem Sicherheitsfeld, keine wird geschlagen', () => {
+  const g = SPIELE.mensch, fremd = stellung([[3, -1, -1, -1], [25, -1, -1, -1]], 2); // bei zwei Spielern: Feld 5 = Position 25 der zweiten Farbe
+  g.zug(fremd, 0, { tu: 'zieh', k: 0 });
+  expect(fremd.fig).toEqual([[5, -1, -1, -1], [25, -1, -1, -1]]); expect(fremd.log).toBeNull(); expect(fremd.sicher).toBe(0);
+  const eigen = stellung([[3, 5, -1, -1], [30, -1, -1, -1]], 2);
+  g.zug(eigen, 0, { tu: 'zieh', k: 0 }); expect(eigen.fig[0]).toEqual([5, 5, -1, -1]);
+  // Von zwei gleichen zieht nur die gewählte weiter
+  Object.assign(eigen, { dran: 0, phase: 'zieh', wurf: 1 }); expect(kann(eigen)).toEqual([0, 1]);
+  g.zug(eigen, 0, { tu: 'zieh', k: 1 }); expect(eigen.fig[0]).toEqual([5, 6, -1, -1]); expect(eigen.sicher).toBeFalsy();
+});
+test('mensch: eine dritte Figur kommt nicht aufs Sicherheitsfeld, aber daran vorbei', () => {
+  const g = SPIELE.mensch;
+  for (const [fig, name] of [[[[3, 5, -1, -1], [25, -1, -1, -1]], 'gemischt'], [[[3, 5, 5, -1], [-1, -1, -1, -1]], 'zwei eigene'], [[[3, -1, -1, -1], [25, 25, -1, -1]], 'zwei fremde']]) {
+    const voll = stellung(structuredClone(fig), 2);
+    expect([name, kann(voll).includes(0)]).toEqual([name, false]); expect(() => g.zug(voll, 0, { tu: 'zieh', k: 0 })).toThrow('nicht ziehen');
+    const vorbei = stellung(structuredClone(fig), 3); g.zug(vorbei, 0, { tu: 'zieh', k: 0 });
+    expect(vorbei.fig[0][0]).toBe(6); expect(vorbei.fig[1]).toEqual(fig[1]);
+  }
+  // Kein Zug möglich: Der Nächste ist dran, nichts hängt
+  const s = stellung([[3, 40, 41, 42], [25, 25, -1, -1]], 0); Object.assign(s, { phase: 'wurf', rnd: () => 0.2 });
+  g.zug(s, 0, { tu: 'wurf' }); expect(s.wurf).toBe(2); expect(s.phase).toBe('zeig'); g.weiter(s); expect([s.dran, s.phase]).toEqual([1, 'wurf']);
+});
+test('mensch: auf normalen Feldern wird geschlagen, die eigene Figur blockiert', () => {
+  const g = SPIELE.mensch, s = stellung([[4, 3, -1, -1], [26, 25, -1, -1]], 2);
+  g.zug(s, 0, { tu: 'zieh', k: 0 }); expect(s.fig).toEqual([[6, 3, -1, -1], [-1, 25, -1, -1]]); expect(s.log).toEqual({ i: 0, j: 1 });
+  expect(kann(stellung([[6, 8, -1, -1], [-1, -1, -1, -1]], 2))).toEqual([1]);
+  const start = stellung([[-1, 12, -1, -1], [20, -1, -1, -1]], 6); // Herauskommen ist Pflicht und schlägt
+  expect(kann(start)).toEqual([0, 2, 3]); g.zug(start, 0, { tu: 'zieh', k: 0 }); expect(start.fig[1][0]).toBe(-1);
+  expect(kann(stellung([[0, 12, -1, -1], [-1, -1, -1, -1]], 4))).toEqual([0]); // Startfeld freimachen
+  expect(kann(stellung([[0, 12, -1, -1], [25, 25, -1, -1]], 5))).toEqual([1]); // außer das Sicherheitsfeld davor ist voll
+});
+for (const n of [2, 3, 4]) test(`mensch: 150 Computerrunden zu ${n} enden, die Sicherheitsfelder werden genutzt`, () => {
+  const g = SPIELE.mensch; let paare = 0;
+  for (let r = 0; r < 150; r++) {
+    const s = g.neu(n, Math.random);
+    for (let z = 0; !g.ende(s); z++) {
+      if (z > 20000) throw new Error('kein Ende');
+      if (g.auto(s)) g.weiter(s); else g.zug(s, s.dran, g.bot(s, s.dran));
+      paare += felderPruefen(s);
+    }
+  }
+  expect(paare).toBeGreaterThan(50);
+}, 60000);
+test('mensch: eine Runde von vor den Sicherheitsfeldern läuft weiter', () => {
+  const g = SPIELE.mensch, s = g.neu(4, Math.random); delete s.sicher; Object.assign(s, { fig: [[5, 6, -1, -1], [15, 3, -1, -1], [40, 2, -1, -1], [35, 9, -1, -1]] });
+  JSON.stringify(g.sicht(s, 0));
+  while (!g.ende(s)) { if (g.auto(s)) g.weiter(s); else g.zug(s, s.dran, g.bot(s, s.dran)); felderPruefen(s); }
+});
 test('schiffe: Aufstellung', () => { for (let i = 0; i < 200; i++) { const f = zufall(); expect(gueltig(f)).toBe(true); expect(new Set(f.flatMap(felder)).size).toBe(17); } });
 test('uno: fremde Handkarten bleiben geheim', () => {
   const g = SPIELE.uno, s = g.neu(2, Math.random);

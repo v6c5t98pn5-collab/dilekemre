@@ -202,8 +202,18 @@ dialog::backdrop{background:#000000b8}
 
 /* Brettspiele */
 .brettspiel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:6px 10px 14px;min-height:0}
-.mensch svg.brett{width:min(96cqw,calc(100cqh - 150px));height:auto;background:linear-gradient(145deg,#2a2a3a,#181822);border-radius:22px;display:block;box-shadow:0 14px 40px #000a}
-.mensch .fig{transition:transform .32s ease-in-out}.mensch .kann{cursor:pointer}.mensch .kann .ring{animation:puls .7s infinite alternate}@keyframes puls{to{stroke-width:.2;stroke:#fff}}
+/* Mensch ärgere dich nicht: Das Brett bekommt allen Platz. Je nach Form des Spielfelds steht der Würfel darunter, neben dem Text oder rechts. */
+.brettspiel.mensch{display:grid;grid-template:minmax(0,1fr) auto minmax(0,1fr)/100%;justify-items:center;padding:2px 0;gap:10px}.brettspiel.mensch>.ansage{border-radius:20px;max-width:calc(100% - 16px);align-self:end}.mensch .wuerfel{align-self:start}
+.mensch svg.brett{width:min(100cqw - 4px,100cqh - 144px);height:auto;aspect-ratio:1;flex:none;background:linear-gradient(145deg,#2a2a3a,#181822);border-radius:18px;display:block;box-shadow:0 14px 40px #000a}
+@container (min-aspect-ratio:67/100){.brettspiel.mensch{grid-template:"b b" auto "a w" 76px/minmax(0,1fr) auto;align-content:center;align-items:center;gap:6px 12px;padding:2px 12px 4px}
+.mensch svg.brett{grid-area:b;width:min(100cqw - 4px,100cqh - 90px);margin:0 -10px}.brettspiel.mensch>.ansage{grid-area:a;align-self:center;max-width:100%;font-size:16px;line-height:1.2;padding:8px 14px}.mensch .wuerfel{grid-area:w}}
+@container (min-aspect-ratio:125/100){.brettspiel.mensch{grid-template:"b a" 1fr "b w" 1fr/auto minmax(150px,240px);justify-content:center;gap:14px;padding:4px 6px}
+.mensch svg.brett{width:min(100cqh - 8px,100cqw - 176px);margin:0}.brettspiel.mensch>.ansage{align-self:end}}
+/* Computer und Tablet quer: Spieler links, damit das Brett die ganze Höhe nutzt */
+@media(orientation:landscape) and (min-height:521px){#raum:has(.mensch){display:grid;grid-template:auto minmax(0,1fr)/clamp(200px,20vw,280px) minmax(0,1fr)}
+#raum:has(.mensch) #feld{grid-area:1/2/3/3}#raum:has(.mensch) .kopfzeile h2{font-size:17px;line-height:1.15;white-space:normal}#raum:has(.mensch) #getrennt{grid-column:1/-1;position:absolute;inset:0 0 auto;z-index:30}
+#raum:has(.mensch) .leiste{flex-direction:column;justify-content:flex-start;gap:10px;padding:6px 0 6px 12px}#raum:has(.mensch) .leiste>div{flex:0 0 auto;max-width:none;flex-direction:row;text-align:left;gap:12px;padding:8px}}
+.mensch .fig{transition:transform .32s ease-in-out}.mensch .schild{transition:opacity .3s}.mensch .schild.weg{opacity:0}.mensch .kann{cursor:pointer}.mensch .kann .ring{animation:puls .7s infinite alternate}@keyframes puls{to{stroke-width:.2;stroke:#fff}}
 .wuerfel{width:76px;height:76px;background:#fff;border-radius:18px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px;box-shadow:inset 0 -6px 0 #c9c9d8,0 8px 20px #0009;place-items:center;border:3px solid transparent}
 .wuerfel i{width:13px;height:13px;border-radius:50%;background:transparent}.wuerfel i.p{background:#e01337}
 .wuerfel.bereit{border-color:var(--rot);animation:huepf .5s infinite alternate}.wuerfel.rollt{animation:roll .4s}@keyframes roll{from{transform:rotate(-200deg) scale(.6)}}
@@ -245,7 +255,6 @@ dialog::backdrop{background:#000000b8}
 .leiste>div,.leiste.vier>div{flex:0 0 auto;max-width:none;flex-direction:row;text-align:left;gap:7px;padding:4px 7px 4px 4px}
 #getrennt{grid-column:1/-1;position:absolute;inset:0 0 auto;z-index:30}
 .lobby{flex-direction:column}
-.mensch{flex-direction:row;gap:18px}.mensch .ansage{order:2;width:150px}.mensch svg.brett{width:min(60cqw,calc(100cqh - 16px))}
 .uno .mitte{min-height:0}.uno .mitte .karte{--b:min(15cqw,22cqh)}.uno .hand{padding:8px;max-height:44cqh}.uno .hand .karte{--b:min(9cqw,20cqh)}.uno .tasten{min-height:0}.uno .ansage em{display:inline;font-size:20px}
 .uno{position:relative}.uno .hand.klein .karte{--b:min(7.5cqw,13cqh)}.uno .summe{font-size:34px;min-width:64px;right:-46px}
 .uno.offen .hand{padding-top:14px}.uno.offen .mitte{padding-right:190px}.uno.offen .mitte .karte{--b:min(13cqw,17cqh)}.uno.offen .tasten{position:absolute;right:10px;top:64px;flex-direction:column;padding:0;z-index:2}
