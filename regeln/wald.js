@@ -130,7 +130,7 @@ export default {
   ende: s => s.aus,
   sicht: s => ({
     zeit: Math.ceil(s.zeit), n: s.n, wo: s.wo, seiten: s.seiten.map(q => q !== false), akkus: s.akkus.map(q => !q), ev: s.ev, schluss: s.ende > 0,
-    sp: s.sp.map(m => ({ p: m.p.map(rund), l: m.l, hp: m.hp, tot: m.tot > 0 ? rund(m.tot) : 0, licht: m.licht && m.akku > 0, akku: Math.round(m.akku), raus: m.raus, sch: m.schutz > 0 })),
+    sp: s.sp.map(m => ({ p: m.p.map(rund), l: m.l, hp: m.hp, tot: m.tot > 0 ? Math.max(0.01, rund(m.tot)) : 0, licht: m.licht && m.akku > 0, akku: Math.round(m.akku), raus: m.raus, sch: m.schutz > 0 })),
     laida: s.laida.art === 'weg' ? null : { p: s.laida.p.map(rund), art: s.laida.art, wie: s.laida.art === 'jagt' && s.laida.anlauf > 0 ? 'schreit' : s.laida.wie, ziel: s.laida.ziel, licht: !!s.laida.licht }
   })
 };

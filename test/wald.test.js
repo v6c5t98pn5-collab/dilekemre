@@ -46,3 +46,9 @@ test('Aus dem Stand schreit sie erst und läuft dann los', () => {
 test('Nach dem Abhängen kommt sie nie zweimal nacheinander sofort zurück', () => {
   const s = szene(0, 4); let vor = false, oft = 0; for (let i = 0; i < 300; i++) { Object.assign(s.laida, { art: 'jagt', wie: 'rennt', p: [0, 0, -40, 0], k: { x: 0, y: 0, z: -40, vy: 0 }, t: 0.01, blind: 0, anlauf: 0 }); wald.tick(s, 0.05, []); expect(s.laida.art).toBe('weg'); expect(vor && s.laida.doch).toBe(false); vor = s.laida.doch; oft += vor; s.zeit = 900; } expect(oft).toBeGreaterThan(20);
 });
+
+test('Aufwachen: „wieder wach“ und das neue Leben kommen immer im selben Moment an', () => {
+  const s = wald.neu(1, Math.random, ['A'], ['emre'], 'wald'), m = s.sp[0]; m.hp = 2; m.tot = 6; let l = wald.sicht(s, 0).sp[0].l;
+  for (let i = 0; i < 200 && l === 1; i++) { wald.tick(s, 0.05, []); const q = wald.sicht(s, 0).sp[0]; l = q.l; expect(q.tot > 0).toBe(l === 1); }
+  expect(l).toBe(2);
+});
