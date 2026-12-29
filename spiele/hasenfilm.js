@@ -16,6 +16,8 @@ export function sirtoPose(S, g, { s, dt, l, seit }) {
   if (tut === 'pranke') { neig = k < 0.75 ? 0.32 * k : -0.12; b[1] = k < 0.75 ? 1.9 * k : -0.5; u[1] = -0.3; maul = 0.7; tempo = k < 0.75 ? 10 : 30; }
   if (tut === 'sturm') { if (renn) { neig = -0.06; kopf = 0.3; maul = 0.85; kz = -0.15; b = b.map((_, i) => Math.sin(s * 19 + (i > 1 ? 2.4 : 0)) * 1); u = u.map(() => -0.3); hoch = Math.abs(Math.sin(s * 9.5)) * 0.25; tempo = 24; } else { neig = -0.14; hoch -= 0.3 * k; kopf = -0.28; maul = 0.4; b[0] = Math.sin(s * 15) * 0.55; b[2] = b[3] = -0.35; sch = 0.3; } }
   if (tut === 'splitter' || tut === 'stampf') { neig = k < 0.8 ? 0.75 * weich(k * 1.4) : -0.1; b[0] = b[1] = k < 0.8 ? 1.35 : 0; u[0] = u[1] = k < 0.8 ? -0.9 : 0; kopf = 0.2; maul = 0.8; tempo = k < 0.8 ? 8 : 34; }
+  if (tut === 'satz') { neig = -0.16 * k; hoch -= 0.42 * k; kopf = 0.1; maul = 0.6; b = [0.7 * k, 0.6 * k, -0.6 * k, -0.7 * k]; u = b.map(() => -0.7 * k); sch = 0.4; }
+  if (tut === 'flug') { neig = seit < 0.35 ? 0.3 : -0.25; b = [1.5, 1.4, -1.1, -1.2]; u = [-0.3, -0.3, 0, 0]; kopf = 0.35; maul = 1; tempo = 22; }
   if (tut === 'heulen' || tut === 'wandel') { kopf = 0.95; maul = 0.75; neig = 0.12; hoch += Math.sin(s * 43) * 0.015; }
   if (tut === 'spiegel') { hoch += k * 0.5; kopf = 0.3; maul = 0.2; }
   if (tut === 'atem') { kopf = g.an ? -0.12 : 0.5; maul = g.an ? 1.05 : 0.3; neig = g.an ? -0.05 : 0.15; hoch += g.an ? Math.sin(s * 50) * 0.012 : 0; }

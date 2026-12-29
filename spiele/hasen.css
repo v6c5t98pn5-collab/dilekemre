@@ -20,9 +20,20 @@
 .hasen.kino :is(.konto,.kraefte2,.kauf){visibility:hidden}
 .hasen .waffen button{width:min(74px,calc((100vw - 40px)/5))}.hasen .waffen button[hidden]{display:none}.hasen .waffen [data-w="4"]{border-color:var(--x)}
 /* Sirto: eisblauer Balken mit fünf Abschnitten */
-.hasen .bossbalken b>span{all:unset}.hasen .bossbalken.sirto b{color:#9fe2ff}.hasen .bossbalken.sirto div>span>i{background:linear-gradient(#d4f3ff 50%,#4aa8e8 50%)}.hasen .bossbalken.sirto div>span::after{background:repeating-linear-gradient(90deg,#0000 0 19.6%,#101b30 19.6% 20%)}.hasen .bossbalken.schild div>span{border-color:#9fe2ff;box-shadow:0 0 10px #5fc4ff}
+.hasen .bossbalken b>span{all:unset}.hasen .bossbalken.sirto b{color:#9fe2ff}.hasen .bossbalken.sirto div>span>i{background:linear-gradient(#d4f3ff 50%,#4aa8e8 50%)}.hasen .bossbalken.sirto div>span::after{background:linear-gradient(90deg,#0000 30.8%,#101b30 30.8% 31.4%,#0000 31.4% 47.8%,#101b30 47.8% 48.4%,#0000 48.4% 65.8%,#101b30 65.8% 66.4%,#0000 66.4% 82.8%,#101b30 82.8% 83.4%,#0000 83.4%)}.hasen .bossbalken.schild div>span{border-color:#9fe2ff;box-shadow:0 0 10px #5fc4ff}
 .hasen .fluchbild.kalt{opacity:1;background:radial-gradient(circle,#0000 45%,#bfeaff90)}
 @media (orientation:landscape) and (max-height:520px){.hasen .konto{top:calc(142px + env(safe-area-inset-top,0px));width:92px}.hasen .kauf{bottom:calc(62px + var(--b0))}.hasen .kraefte2{top:calc(50px + env(safe-area-inset-top,0px));right:calc(160px + var(--r0))}.hasen .waffen button{width:62px}}
 .hasen.kino .ansage{top:14%}
 .hasen .verlauf{top:calc(238px + env(safe-area-inset-top,0px))}
 @media (orientation:landscape) and (max-height:520px){.hasen .verlauf{top:calc(6px + env(safe-area-inset-top,0px))}}
+/* Filme mit Sirto: Text, Überspringen, heller Blitz */
+.hasen .filmtext{left:4%;right:4%;bottom:calc(13% + env(safe-area-inset-bottom,0px));text-align:center;z-index:4;animation:filmrein .5s both}.hasen .filmtext[hidden]{display:none}.hasen .filmtext b{display:block;font-size:clamp(25px,7.2vmin,50px);line-height:1.08;font-weight:700;color:#fff;text-shadow:0 3px 0 #0a0d18,0 0 18px #000,0 0 5px #000}.hasen .filmtext span{display:inline-block;margin-top:7px;font-size:clamp(16px,4.2vmin,26px);font-weight:600;color:#cfe8ff;text-shadow:0 2px 0 #0a0d18,0 0 10px #000}
+.hasen .filmtext.riesig b{font-size:clamp(64px,21vmin,150px);letter-spacing:.06em;color:#ff2b35;text-shadow:0 5px 0 #4a040a,0 0 40px #ff2b3590}.hasen .filmtext.titel{bottom:calc(11% + env(safe-area-inset-bottom,0px));animation:titelrein .45s both cubic-bezier(.2,1.5,.4,1)}.hasen .filmtext.titel b{font-size:clamp(38px,11.5vmin,92px);color:#ffe9a8;text-shadow:0 4px 0 #7a1420,0 0 30px #ff4a35}.hasen .filmtext.titel span{color:#fff}.hasen .filmtext.planet b{color:#ffb48a;letter-spacing:.2em;margin-right:-.2em}.hasen .filmtext.planet span{color:#fff}
+@keyframes filmrein{from{opacity:0;transform:translateY(12px)}}@keyframes titelrein{from{opacity:0;transform:scale(2.4)}}
+.hasen .weiss{inset:0;background:#fff;opacity:0;z-index:3}.hasen .weiss.da{animation:weiss .5s}@keyframes weiss{from{opacity:.95}to{opacity:0}}
+.hasen .weiter{position:absolute;z-index:6;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));min-height:46px;padding:0 18px;border-radius:14px;background:#0d1322d0;border:2px solid #ffffff70;color:#fff;font:600 17px Fredoka,sans-serif;touch-action:none}.hasen .weiter[hidden]{display:none}.hasen .weiter:disabled{opacity:.7}
+.hasen.kino .ansage{visibility:visible}
+/* Stufe und Erfahrung */
+.hasen .konto .lv{grid-column:1/3;display:flex;align-items:center;gap:5px;margin:3px 0 0;--r:#7fd4ff}.hasen .lv strong{min-width:21px;padding:0 3px;height:20px;display:grid;place-items:center;border-radius:6px;border:2px solid var(--r);background:#101b30d0;color:var(--r);font-size:12px;line-height:1;text-shadow:none}.hasen .lv span{flex:1;height:8px;border-radius:5px;background:#101b30c0;border:1px solid #ffffff50;overflow:hidden}.hasen .lv u{display:block;height:100%;width:0;background:var(--r);transition:width .4s}.hasen .konto.auf .lv{animation:plopp .5s 3}
+@media (orientation:landscape) and (max-height:520px){.hasen .filmtext{bottom:12%}.hasen .filmtext.titel{bottom:10%}}
+@media(prefers-reduced-motion:reduce){.hasen .filmtext,.hasen .weiss.da{animation:none}}

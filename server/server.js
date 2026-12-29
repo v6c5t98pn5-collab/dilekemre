@@ -42,7 +42,7 @@ function bearbeiten(ws, m) {
   const d = ws.data;
   if (m.t === 'hallo') {
     if (d.key || !/^[0-9a-f]{32}$/.test(m.key)) return;
-    Object.assign(d, { key: m.key, name: sauber(m.name, 14), fig: String(m.fig) });
+    Object.assign(d, { key: m.key, name: sauber(m.name, 14), fig: String(m.fig), ep: m.ep });
     const alt = leute.get(d.key);
     if (alt) { d.raum = alt.data.raum; alt.data.raum = null; alt.data.ersetzt = true; alt.close(4001, 'ersetzt'); }
     leute.set(d.key, ws); ws.subscribe('alle'); melden();
@@ -52,7 +52,7 @@ function bearbeiten(ws, m) {
     return;
   }
   if (!d.key) return;
-  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig }); return; }
+  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); d.ep = m.ep; if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig, ep: d.ep }); return; }
   if (m.t === 'neu' || m.t === 'schnell') {
     if (!Object.hasOwn(SPIELE, m.spiel)) return;
     if (m.tv === true) { // Fernseher: nur Bildschirm, kein Platz

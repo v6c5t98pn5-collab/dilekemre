@@ -2,6 +2,7 @@
    Läuft unverändert auf dem Server (online) und im Browser (gegen den Computer). */
 import { SPIELE, FIGUREN } from './alle.js';
 import { Regel, nein, mischen } from './hilfe.js';
+import { epGut, stufeVon } from './hasenstufen.js';
 
 const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
 export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
@@ -26,7 +27,7 @@ export class Raum {
     this.tv = { key, da: true, senden };
     clearTimeout(this.tvUhr); this.allen();
   }
-  rein(key, { name, fig }, senden) {
+  rein(key, { name, fig, ep }, senden) {
     if (this.tv?.key === key) return this.fernseher(key, senden);
     let i = this.platz(key);
     if (i >= 0) { Object.assign(this.plaetze[i], { da: true, senden }); this.uhrWeg(i); }
@@ -40,7 +41,7 @@ export class Raum {
       const basis = sauber(name, 14) || 'Gast';
       let n = basis;
       for (let k = 2; this.plaetze.some(p => p.name === n); k++) n = `${basis} ${k}`;
-      this.plaetze.push({ key, name: n, fig: FIGUREN[fig] ? fig : 'emre', bot: false, da: true, senden, siege: 0 });
+      this.plaetze.push({ key, name: n, fig: FIGUREN[fig] ? fig : 'emre', bot: false, da: true, senden, siege: 0, ep: epGut(ep) });
       this.sage(`${n} ist dabei.`);
     }
     clearTimeout(this.ende);
@@ -128,7 +129,7 @@ export class Raum {
     while (this.plaetze.length < this.regeln.min) this.botDazu();
     this.plaetze.forEach(p => { p.bereit = false; });
     this.status = 'spiel'; this.runde++;
-    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte);
+    this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte, this.plaetze.map(p => (p.bot ? 0 : p.ep || 0)));
     if (this.regeln.takt) {
       let vor = Date.now(), k = 0;
       clearInterval(this.takt);
@@ -172,7 +173,7 @@ export class Raum {
         return this.allen();
       case 'fig':
         if (this.status === 'spiel' || !FIGUREN[m.fig]) return;
-        p.fig = m.fig;
+        p.fig = m.fig; if (m.ep !== undefined) p.ep = epGut(m.ep); // Erfahrung in „Hasen retten“, geprüft und begrenzt
         return this.allen();
       case 'nochmal':
         if (this.status !== 'ende') return;
@@ -236,7 +237,7 @@ export class Raum {
   }
   allen() {
     if (this.zu) return;
-    const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit }));
+    const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit, ...(this.spiel === 'hasen' && !p.bot ? { st: stufeVon(p.ep) } : {}) }));
     const an = (p, i) => {
       if (p.da && p.senden) p.senden({
         t: 'raum', tv: !!this.tv, tvDa: !!this.tv?.da, code: this.code, spiel: this.spiel, karte: this.karte, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),

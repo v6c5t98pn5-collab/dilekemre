@@ -8,13 +8,14 @@ import { Raum, Regel } from './regeln/raum.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
 import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
+import { abzeichen, erfahrung, merkeErfahrung, randfarbe, stufe, stufenkasten, uebersicht } from './spiele/hasenstufe.js';
 
 const SHOOTER = 'Links laufen, ganz nach vorn ziehen heißt rennen. Rechts umschauen. Knöpfe: Schießen, Zielen (näher und genauer), Ducken (hinter Kisten bist du sicher), Springen, Nachladen. Beim Rennen ducken: rutschen. Unten wechselst du die Waffe. Mit dem Zahnrad stellst du die Empfindlichkeit ein. Am Computer: WASD und Maus, rechte Maustaste zielen, Umschalt rennen, C ducken, R nachladen, 1 bis 3 Waffen.'; // gleiche Bedienung in Arena, Endboss und Hasen retten
 export const INFO = {
   arena: { name: 'Arena 3D', kurz: '1 gegen 1, wer zuerst 10 Treffer schafft', f: '#8fd0f5', hilfe: 'Wer zuerst 10 Punkte hat, gewinnt. Herzen heilen dich. Mit dem Granaten-Knopf (Taste G) wirfst du eine Granate. Auf der Map tauchen Kräfte auf: mehr Schaden, mehr Tempo oder ein Schild. Jede Figur hat eigene Waffen. ' + SHOOTER },
   wald: { name: 'Laidas Wald', kurz: 'Horror: Wald, Krankenhaus oder Friedhof. Finde acht Seiten, bevor Laida dich findet', f: '#2b3a5a', hilfe: 'Allein oder bis zu 4 zusammen. Drei Maps: Wald, verlassenes Krankenhaus und Friedhof. Sucht mit der Taschenlampe die acht Seiten aus Laidas Rezeptbuch, danach öffnet sich im Norden der Ausgang. Laida ist schnell und hört, wenn ihr rennt. Hängt sie ab oder leuchtet ihr ins Gesicht, das bremst sie. Batterien liegen herum. Du hast drei Herzen. Achtung: sehr gruselig, mit lauten Geräuschen und flackerndem Licht!', ende: s => (s.length ? 'Entkommen!' : 'Laida hat gewonnen!') },
   hotel: { name: 'Hotel Nachtruh', kurz: 'Horror im alten Hotel: Such Hinweise, knack die Rätsel und versteck dich vor Herrn Schweig', f: '#4a2a1c', hilfe: 'Allein oder bis zu 4 zusammen. Die Tür ist verriegelt, ihr müsst einen Weg hinaus finden. Durchsucht Schubladen und Truhen nach Schlüsseln und Zetteln. Oben steht immer, was als Nächstes zu tun ist, und im Notizbuch könnt ihr alles nachlesen. Jede Runde sind Codes und Fundorte anders. Herr Schweig hört Rennen, Türen und Scherben und sieht euer Licht. Sein abgerissener Arm schleift und tropft beim Gehen. Hört ihr das, versteckt euch im Schrank, unterm Bett oder unterm Tisch und haltet die Luft an, wenn er davorsteht. Sieht er euch hineinklettern, holt er euch heraus. Achtung: viel Blut und sehr gruselig, mit lauten Geräuschen und flackerndem Licht! Nichts für Kinder.', ende: s => (s.length ? 'Entkommen!' : 'Herr Schweig hat gewonnen!') },
-  hasen: { name: 'Hasen retten', kurz: 'Rette mehr Hasen als die anderen, bevor die Wölfe sie holen', f: '#3a4a5e', hilfe: 'Allein oder bis zu 4 zusammen. Lauf zu den Hasen und sammel sie ein, bevor die Wölfe sie holen. Am Anfang hast du nur deine Fäuste, Waffen liegen auf der Map: Folge den gelben Punkten auf der kleinen Karte. Für Treffer und Hasen bekommst du Punkte. Damit kaufst du an den bunten Automaten Perks: mehr Leben, schneller laden, mehr Schaden, schneller laufen, heilen, Hasen anziehen. Die Glückskiste gibt dir eine Sonderwaffe, die Schmiede macht alle Waffen stärker. Manche Wölfe lassen eine Kraft fallen, zum Beispiel Sofort-K.O. Erst kommen drei Rudel, dann wird es richtig gefährlich. Und danach? Sechs Rudel sind es insgesamt … Nur wenn ihr bis zum Ende durchhaltet, gewinnt, wer die meisten Hasen gerettet hat. Jeder hat drei Leben. Achtung: gruselig! Mit den Fäusten gibt es kein Magazin, jede Waffe hat eins, der Rest steckt in deiner Tasche. ' + SHOOTER, ende: s => (s.length ? null : 'Das Rudel hat gewonnen!') },
+  hasen: { name: 'Hasen retten', kurz: 'Rette mehr Hasen als die anderen, bevor die Wölfe sie holen', f: '#3a4a5e', hilfe: 'Allein oder bis zu 4 zusammen. Lauf zu den Hasen und sammel sie ein, bevor die Wölfe sie holen. Am Anfang hast du nur deine Fäuste, Waffen liegen auf der Map: Folge den gelben Punkten auf der kleinen Karte. Für Treffer und Hasen bekommst du Punkte. Damit kaufst du an den bunten Automaten Perks: mehr Leben, schneller laden, mehr Schaden, schneller laufen, heilen, Hasen anziehen. Die Glückskiste gibt dir eine Sonderwaffe, die Schmiede macht alle Waffen stärker. Manche Wölfe lassen eine Kraft fallen, zum Beispiel Sofort-K.O. Erst kommen drei Rudel, dann wird es richtig gefährlich. Und danach? Sechs Rudel sind es insgesamt … Nur wenn ihr bis zum Ende durchhaltet, gewinnt, wer die meisten Hasen gerettet hat. Jeder hat drei Leben. Deine Figur sammelt Erfahrung, auch wenn ihr verliert: Bis Stufe 20 bekommt sie mehr Leben, Schaden und Tempo, dazu Startpunkte, Titel und einen Leuchtrand. Achtung: gruselig und blutig! Mit den Fäusten gibt es kein Magazin, jede Waffe hat eins, der Rest steckt in deiner Tasche. ' + SHOOTER, ende: s => (s.length ? null : 'Das Rudel hat gewonnen!') },
   boss: { name: 'Endboss', kurz: 'Drei Level, allein oder bis zu 4 zusammen: Laida, der Clown und der Löwe', f: '#ffb38a', hilfe: 'Drei Level, jedes schwerer: Laida, der Clown und der Löwe. Lauft aus roten Feldern, bevor sie voll sind, und springt, wenn Laida stampft oder der Löwe brüllt. Wenn Laida nascht, schießt sofort, sonst heilt sie sich. Lockt den Löwen gegen eine Wand, dann ist er benommen und nimmt mehr Schaden. Jeder hat drei Leben. Treffer am Kopf zählen mehr. ' + SHOOTER, ende: s => { const n = { berlin: 'Der Clown', muenchen: 'Der Löwe' }[raum?.karte] || 'Laida'; return s.length ? `${n} ist besiegt!` : `${n} hat gewonnen!`; } },
   brawl: { name: 'Federkampf', kurz: '2D-Kampf: Schlag alle von der Plattform', f: '#ffc6dc', hilfe: 'Jeder Treffer macht dich röter, und wer rot ist, fliegt weiter. Wirf die anderen von der Plattform! Heb Waffen mit „Leicht“ auf, jede Figur hat zwei eigene. „Spezial“ sieht mit Richtung hoch, zur Seite und runter immer anders aus, und wer damit rauswirft, löst seinen Finisher aus. Zum Ausprobieren gibt es die Map „Übung“. Geht auch am Fernseher: Dann ist dein Handy der Controller.' },
   uno: { name: 'Uno', f: '#2a8f74', hilfe: 'Leg gleiche Farbe oder gleiches Zeichen. Bei deiner vorletzten Karte vorher auf „Uno!“ tippen, sonst ziehst du zwei Strafkarten. Eine +2 oder +4 kannst du kontern: auf +2 passt +2 oder +4, auf +4 nur +4. Alles zählt zusammen und geht an den Nächsten. Wer nicht kontert, nimmt alle Karten.' },
@@ -39,6 +40,7 @@ const lager = {
 };
 
 const profil = { name: lager.get('name') || '', fig: FIG[lager.get('fig')] ? lager.get('fig') : 'dilek' };
+const ichBin = () => ({ ...profil, ep: erfahrung(profil.fig) }); // was der Server über mich wissen muss; ep = Erfahrung der Figur in „Hasen retten“
 let schluessel = lager.get('key');
 if (!/^[0-9a-f]{32}$/.test(schluessel || '')) lager.set('key', schluessel = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 
@@ -64,7 +66,7 @@ blatt.addEventListener('close', () => halle?.weiter());
 function verbinden() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws');
   const w = ws;
-  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, ...profil })); netz(); };
+  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, ...ichBin() })); netz(); };
   w.onmessage = e => empfang(JSON.parse(e.data), false);
   w.onclose = e => {
     if (ws !== w) return;
@@ -97,7 +99,7 @@ function gegenComputer(spiel, n, karte) {
   verlassen();
   const r = new Raum({ code: '', spiel, karte });
   lokal = r; chat = [];
-  r.rein('ich', { ...profil, name: profil.name || FIG[profil.fig].name }, m => { const k = JSON.parse(JSON.stringify(m)); queueMicrotask(() => { if (lokal === r) empfang(k, true); }); });
+  r.rein('ich', { ...ichBin(), name: profil.name || FIG[profil.fig].name }, m => { const k = JSON.parse(JSON.stringify(m)); queueMicrotask(() => { if (lokal === r) empfang(k, true); }); });
   while (r.plaetze.length < Math.max(n, SPIELE[spiel].min)) r.botDazu();
   r.starten();
 }
@@ -198,7 +200,7 @@ function halleWeg() { halle?.weg(); halle = null; }
 /* Figur wechseln, während die Startseite zu sehen ist */
 function figurNehmen(id) {
   if (id === profil.fig) return;
-  profil.fig = id; lager.set('fig', id); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...profil }));
+  profil.fig = id; lager.set('fig', id); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...ichBin() }));
   halleText(); $('kProfil').innerHTML = kopf(id); ton('flatter'); halle?.zeige(id);
   const st = $('kFigur').querySelector('.stand'), neu = st.cloneNode(); neu.src = `bilder/lobby-${id}.webp`; neu.classList.add('neu'); st.replaceWith(neu);
   const h = $('start').querySelector('.hinten'), b = el(`<img src="bilder/halle-${id}.webp" alt="" style="opacity:0">`); h.append(b);
@@ -208,16 +210,16 @@ addEventListener('scroll', () => $('start').querySelector('.oben-leiste')?.class
 $('herzen').innerHTML = Array.from({ length: 16 }, (_, i) => HERZ.replace('<svg', `<svg style="--x:${(i * 37 + 4) % 97}%;--g:${14 + (i * 29) % 46}px;--o:${(0.09 + (i * 7 % 10) / 55).toFixed(2)};--d:${15 + (i * 11) % 17}s;--v:-${(i * 13) % 31}s"`)).join('');
 const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${max} Spieler` : `${min} bis ${max} Spieler`; };
 function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
-function profilWahl(danach) {
+function profilWahl(danach, inHasen = raum?.spiel === 'hasen') {
   const i = zeige(`<h2>Wer bist du?</h2><input type="text" id="pname" maxlength="14" placeholder="Dein Name" autocomplete="nickname" aria-label="Dein Name" value="${esc(profil.name)}">
-  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}</button>`).join('')}</div><button class="knopf haupt" id="pok">Fertig</button>`);
+  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}${inHasen || stufe(k) > 1 ? abzeichen(stufe(k)) : ''}</button>`).join('')}</div>${inHasen ? '<p style="font-size:14px;color:var(--leise)">Die Stufen gelten in „Hasen retten“.</p>' : ''}<button class="knopf haupt" id="pok">Fertig</button>`);
   for (const b of i.querySelectorAll('[data-f]')) b.onclick = () => { if (raum) profil.fig = b.dataset.f; else figurNehmen(b.dataset.f); for (const x of i.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); };
   $('pok').onclick = () => {
     const alt = FIG[profil.fig].name;
     profil.name = $('pname').value.trim() || profil.name || alt;
     lager.set('name', profil.name); lager.set('fig', profil.fig);
-    if (raum) sende({ t: 'fig', fig: profil.fig });
-    if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...profil }));
+    if (raum) sende({ t: 'fig', fig: profil.fig, ep: erfahrung(profil.fig) });
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...ichBin() }));
     schliess(); if (!raum) startseite(); danach?.();
   };
 }
@@ -237,6 +239,7 @@ function spielWahl(k) {
   const zahlen = Array.from({ length: g.max - ab + 1 }, (_, i) => ab + i);
   const i = zeige(`${HELDEN.includes(k) ? `<div class="banner">${BILD[k]}</div>` : kachel(k).replace('<button class="kachel"', '<div class="kachel schau"').replace('</button>', '</div>').replace(/data-s="\w+"/, '')}<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
   ${k === 'arena' || k === 'boss' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
+  ${k === 'hasen' ? stufenkasten(profil.fig) : ''}
   ${kartenWahl(g, karte)}
   <button class="knopf haupt" data-netz id="wZufall">${ALLEIN.includes(k) ? 'Online mit anderen' : 'Online gegen irgendwen'}</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
@@ -250,7 +253,7 @@ function spielWahl(k) {
   $('wZufall').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'schnell', spiel: k, karte: karte === 'uebung' ? 'schloss' : karte }); }); // geübt wird nicht mit Fremden
   $('wFreund').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte }); });
   if ($('wTv')) $('wTv').onclick = () => tvWahl(k);
-  $('wFig').onclick = () => profilWahl(() => spielWahl(k));
+  $('wFig').onclick = () => profilWahl(() => spielWahl(k), k === 'hasen');
   netz();
 }
 
@@ -315,7 +318,7 @@ addEventListener('keydown', e => {
 function lobby() {
   if (istTv()) return tvLobby();
   const chef = raum.ich === raum.chef, voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), fehlen = raum.min - raum.plaetze.length;
-  $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz">${figur(p.fig)}${esc(p.name)}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
+  $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz${randfarbe(p.st) ? ' rand' : ''}"${randfarbe(p.st) ? ` style="--r:${randfarbe(p.st)}"` : ''}>${figur(p.fig)}${esc(p.name)}${p.st ? `<br>${abzeichen(p.st)}` : ''}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
   ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `${raum.tv ? '<p style="text-align:center;font-weight:600">Du bist dabei! Schau auf den Fernseher. Dein Handy ist gleich der Controller.</p>' : ''}<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
   ${raum.max > 2 && chef && !raum.offen && !SPIELE[raum.spiel].ohneHelfer ? `<div class="reihe"><button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button></div>` : ''}
   ${raum.offen ? '' : chef ? kartenWahl(SPIELE[raum.spiel], raum.karte) : SPIELE[raum.spiel].karten?.length > 1 ? `<p style="text-align:center">${raum.spiel === 'boss' ? '' : `${SPIELE[raum.spiel].wahlName || 'Map'}: `}${mapName(SPIELE[raum.spiel], raum.karte)}</p>` : ''}
@@ -386,13 +389,15 @@ function ende(alt) {
   const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && !ALLEIN.includes(raum.spiel);
   if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); if (s.length && !allein && (ich || schirm)) konfetti($('raum'), 7); }
   const text = INFO[raum.spiel].ende?.(s) ?? (allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`);
-  const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm, over = raum.spiel === 'hasen' && !ich;
+  const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm, over = raum.spiel === 'hasen' && !ich; if (raum.spiel === 'hasen') merkeErfahrung(raum.plaetze[raum.ich]?.fig, stand?.sp?.[raum.ich]?.ep);
   const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
+  ${raum.spiel === 'hasen' ? uebersicht(stand?.sp?.[raum.ich], raum.plaetze[raum.ich]?.fig) : ''}
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
   <div class="reihe"><button class="knopf" id="eHeim">${schirm ? 'Zur Lobby' : 'Andere Spiele'}</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>
   ${!schirm && menschen.length > 1 && !bereit && raum.plaetze.some(p => p.bereit) ? '<p>Die andere Person will noch einmal spielen!</p>' : ''}</div>`);
-  if (alt?.status === 'ende') e.style.animation = 'none';
-  $('feld').append(e);
+  if (alt?.status === 'ende') { e.style.animation = 'none'; e.classList.add('schonda'); }
+  $('feld').append(e); if (raum.spiel === 'hasen' && alt?.status === 'spiel') sende({ t: 'fig', fig: raum.plaetze[raum.ich].fig, ep: erfahrung(raum.plaetze[raum.ich].fig) }); // neue Erfahrung gleich melden, damit sie in der nächsten Runde zählt
+
   $('eHeim').onclick = schirm ? () => sende({ t: 'lobby' }) : heim; if (schirm) $('eNoch').focus(); $('eNoch').onclick = () => sende({ t: 'nochmal' });
 }
 

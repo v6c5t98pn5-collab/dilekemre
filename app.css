@@ -272,3 +272,12 @@ dialog::backdrop{background:#000000b8}
 #ende.over{background:radial-gradient(circle at 50% 35%,#3d0508,#050306 72%)}#ende.over h2{font-size:19px;font-weight:500;color:var(--leise)}#ende.over .sieger .figur{width:min(18vw,13vh)}#ende.over .sieger{gap:16px}
 .gameover{display:grid;gap:2px;animation:gameover .6s 1s both cubic-bezier(.2,1.6,.4,1)}.gameover b{font-size:clamp(48px,15vmin,120px);line-height:1;color:#ff2b2b;text-shadow:0 5px 0 #5c0509,0 0 34px #ff2b2b90}.gameover span{font-size:clamp(26px,8vmin,60px);font-weight:700;color:#fff}
 @keyframes gameover{from{opacity:0;transform:scale(2.4)}}
+/* Hasen retten: Stufen der Figuren */
+.stufe{display:inline-block;padding:1px 8px;border-radius:9px;border:2px solid var(--r);color:var(--r);font-size:13px;font-weight:700;line-height:1.35;background:#0a0a14b0;white-space:nowrap}.stufe.voll{box-shadow:0 0 12px var(--r)}
+.auswahl .stufe{display:block;width:max-content;margin:3px auto 0}.lobby .sitz .stufe{margin-top:3px}.figur.rand,.rand>.figur{filter:drop-shadow(0 0 5px var(--r)) drop-shadow(0 0 11px var(--r))}
+.stufenkasten{display:grid;gap:6px;padding:11px 14px;border-radius:16px;background:#1b1b2a;border:2px solid var(--r);text-align:left;margin:4px 0}.stufenkasten>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.stufenkasten b{font-size:17px}.stufenkasten span{color:var(--r);font-weight:600;font-size:14px;text-align:right}.stufenkasten small{color:#c5c5d6;font-size:13px;line-height:1.3}.stufenkasten strong{color:var(--r);font-size:15px}
+.epbalken{position:relative;height:11px;border-radius:6px;background:#ffffff1c;overflow:hidden}.epbalken i,.epbalken u{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--r)}.epbalken u{background:#ffffff66;border-radius:6px 0 0 6px}.stufenkasten.ende .epbalken i{animation:epfuellt 1.4s 1.2s both ease-out}@keyframes epfuellt{from{width:0}}
+#ende .stufenkasten{width:min(100%,420px);margin:0}.stufenkasten.auf{animation:stufeauf 1s 1.6s both}@keyframes stufeauf{0%{transform:scale(1)}35%{transform:scale(1.06);box-shadow:0 0 34px var(--r)}100%{transform:scale(1);box-shadow:0 0 12px var(--r)}}
+@media (orientation:landscape) and (max-height:520px){#ende .stufenkasten{padding:7px 12px;gap:4px}#ende.over .sieger{display:none}#ende .stufenkasten small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.stufenkasten.ende .epbalken i,.stufenkasten.auf{animation:none}}
+.schonda :is(.stufenkasten.auf,.epbalken i){animation:none!important}
