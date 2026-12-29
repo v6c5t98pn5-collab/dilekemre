@@ -193,6 +193,10 @@ dialog::backdrop{background:#000000b8}
 .uno .hand.dran .karte:not(.geht){filter:brightness(.62)}.uno .hand.dran .geht{transform:translateY(-6px)}
 .uno .tasten{display:flex;gap:10px;justify-content:center;padding:0 12px 4px;min-height:52px}
 .uno .tasten .knopf{min-height:48px}.uno #uUno{background:#fff;color:#12121a;font-size:22px;padding:0 30px}.uno #uUno.an{background:var(--rot);color:#fff}
+.uno .summe{position:absolute;right:-34px;top:-26px;z-index:3;min-width:76px;padding:4px 12px 6px;border-radius:99px;background:#fff;color:#e01337;border:4px solid #e01337;font-size:42px;font-weight:700;line-height:1;text-align:center;box-shadow:0 6px 18px #000a}.uno .summe.neu{animation:summe .5s cubic-bezier(.2,1.6,.4,1)}@keyframes summe{from{transform:scale(2.2);opacity:0}}
+.uno.offen .farbe{background:#fff;color:#12121a;font-size:17px;padding:4px 16px}
+.uno.offen .hand.dran .karte:not(.geht){filter:brightness(.4) saturate(.6)}.uno.offen .hand.dran .geht{box-shadow:0 0 0 4px #ffd33d,0 0 22px #ffd33da0}
+.uno #uNimm{background:#34344a;color:#fff;font-size:19px;border:2px solid #ffffff70}.uno #uNimm.ruf{background:var(--rot);border-color:#fff;animation:huepf .5s infinite alternate}
 .farbwahl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.farbwahl button{height:84px;border-radius:18px;background:var(--k);color:#fff;font-weight:600;font-size:20px}
 
 /* Brettspiele */

@@ -53,6 +53,72 @@ test('uno: fremde Handkarten bleiben geheim', () => {
   const v = g.sicht(s, 0);
   expect(v.hand).toBe(s.hand[0]); expect(JSON.stringify(v)).not.toContain(JSON.stringify(s.hand[1]));
 });
+/* Uno-Runde mit festen Handkarten: Der Rest liegt im Stapel, es bleiben immer 108 Karten. */
+function unoTisch(haende, { dran = 0, richtung = 1, oben = [0, '5'] } = {}) {
+  const g = SPIELE.uno, s = g.neu(haende.length, Math.random), alle = [...s.hand.flat(), ...s.stapel, s.oben];
+  const hol = ([f, w]) => { const p = alle.findIndex(k => k.f === f && k.w === w); if (p < 0) throw new Error(`Karte fehlt: ${f} ${w}`); return alle.splice(p, 1)[0]; };
+  s.oben = hol(oben); s.farbe = s.oben.f; s.hand = haende.map((h, i) => h.flatMap(k => (k === R ? [0, 1, 2].map(f => [f, `${i + 1}`]) : [k])).map(hol)); s.stapel = alle; Object.assign(s, { dran, richtung });
+  return { g, s, zahl: () => s.hand.map(h => h.length), alle: () => s.hand.flat().length + s.stapel.length + s.ablage.length + 1,
+    lege: (i, w, mehr) => g.zug(s, i, { tu: 'legen', id: s.hand[i].find(k => k.w === w).id, farbe: 1, uno: true, ...mehr }), nimm: i => g.zug(s, i, { tu: 'ziehen' }) };
+}
+const R = 'drei Zahlenkarten', P2 = [[0, '+2'], [1, '+2'], [2, '+2'], [3, '+2']], P4 = [4, '+4'];
+test('uno: +2 auf +2 gibt dem ersten Leger vier Karten', () => {
+  const t = unoTisch([[P2[0], R], [P2[1], R]]);
+  t.lege(0, '+2'); expect([t.s.dran, t.s.plus, ...t.zahl()]).toEqual([1, 2, 3, 4]);
+  t.lege(1, '+2'); expect([t.s.dran, t.s.plus, t.s.log.kontert]).toEqual([0, 4, true]); expect(t.g.sicht(t.s, 0).plus).toBe(4);
+  t.nimm(0); expect([t.s.dran, t.s.plus, ...t.zahl()]).toEqual([1, 0, 7, 3]); expect(t.s.log).toEqual({ i: 0, tu: 'nimmt', n: 4 }); expect(t.alle()).toBe(108);
+});
+for (const richtung of [1, -1]) test(`uno: Konterkette zu viert, Richtung ${richtung}`, () => {
+  const t = unoTisch([[P2[0], R], [P2[1], P4, R], [P4, R], [P2[3], P4, R]], { richtung }), a = richtung === 1 ? 1 : 3;
+  t.lege(0, '+2'); expect(t.s.dran).toBe(a);
+  t.lege(a, '+2'); expect([t.s.dran, t.s.plus]).toEqual([2, 4]);
+  t.lege(2, '+4'); expect([t.s.dran, t.s.plus]).toEqual([4 - a, 8]);
+  t.lege(4 - a, '+4'); expect([t.s.dran, t.s.plus]).toEqual([0, 12]);
+  t.nimm(0); expect(t.zahl()[0]).toBe(15); expect([t.s.dran, t.s.plus, t.alle()]).toEqual([a, 0, 108]);
+});
+test('uno: was kontert und was nicht', () => {
+  const t = unoTisch([[P4, R], [P2[1], [4, 'wahl'], [1, 'aus'], [1, 'dreh'], R], [R]]);
+  t.lege(0, '+4', { farbe: 0 }); const vorher = JSON.stringify(t.s);
+  for (const w of ['+2', 'wahl', 'aus', 'dreh', '2']) expect(() => t.lege(1, w)).toThrow('nimm 4 Karten');
+  expect(() => t.g.zug(t.s, 1, { tu: 'weiter' })).toThrow(); expect(() => t.nimm(2)).toThrow('noch nicht dran');
+  expect(JSON.stringify(t.s)).toBe(vorher); expect(t.g.bot(t.s, 1)).toEqual({ tu: 'ziehen' });
+  t.nimm(1); expect([t.s.dran, t.zahl()[1], t.s.gezogen]).toEqual([2, 11, null]);
+  t.lege(2, '3'); expect(t.s.dran).toBe(0); // danach gilt wieder die gewählte Farbe
+});
+test('uno: letzte + Karte gewinnt, Uno-Strafe bleibt getrennt', () => {
+  let t = unoTisch([[P2[0], R], [P2[1]]]);
+  t.lege(0, '+2'); t.lege(1, '+2'); expect(t.g.ende(t.s)).toEqual({ sieger: [1] }); expect(t.zahl()).toEqual([3, 0]); expect(t.alle()).toBe(108);
+  t = unoTisch([[P2[0], [0, '1']], [P2[1], R]]);
+  t.lege(0, '+2', { uno: false }); expect([t.s.log.tu, t.s.plus, ...t.zahl()]).toEqual(['vergessen', 2, 3, 4]);
+});
+test('uno: leerer Stapel und alter Zustand hängen nicht', () => {
+  const t = unoTisch([[P2[0], R], [P2[1], R]]);
+  t.s.hand[1].push(...t.s.stapel.splice(1)); t.lege(0, '+2'); t.lege(1, '+2'); // übrig: eine Karte im Stapel, zwei in der Ablage
+  t.nimm(0); expect([t.s.log.n, t.s.dran, t.s.plus, t.alle()]).toEqual([3, 1, 0, 108]);
+  const a = unoTisch([[P2[0], R], [R]]); delete a.s.plus;
+  expect(a.g.sicht(a.s, 0).plus).toBe(0); a.lege(0, '+2'); expect(a.s.plus).toBe(2); a.nimm(1); expect(a.zahl()[1]).toBe(5);
+});
+test('uno: Computer kontert meistens', () => {
+  const t = unoTisch([[P2[0], R], [P2[1], R]]); t.lege(0, '+2');
+  let k = 0; for (let i = 0; i < 1000; i++) k += t.g.bot(t.s, 1).tu === 'legen';
+  expect(k).toBeGreaterThan(800); expect(k).toBeLessThan(1000);
+});
+test('uno: viele Computerrunden enden immer', () => {
+  let konter = 0, hoch = 0;
+  for (let k = 0; k < 900; k++) {
+    const g = SPIELE.uno, n = 2 + k % 3, s = g.neu(n, Math.random);
+    for (let z = 0; !g.ende(s); z++) {
+      if (z > 20000) throw new Error('kein Ende');
+      const i = s.dran, plus = s.plus, vor = s.hand[i].length, x = g.bot(s, i), da = s.stapel.length + s.ablage.length;
+      g.zug(s, i, x);
+      if (plus && x.tu === 'ziehen') { expect(s.hand[i].length - vor).toBe(Math.min(plus, da)); expect(s.dran).toBe((i + s.richtung + n) % n); }
+      konter += !!(plus && x.tu === 'legen'); hoch = Math.max(hoch, s.plus);
+      if (s.hand.flat().length + s.stapel.length + s.ablage.length + 1 !== 108) throw new Error('Karten verloren');
+    }
+  }
+  console.log('Uno: gekontert', konter, 'höchste Summe', hoch);
+  expect(konter).toBeGreaterThan(50);
+}, 60000);
 test('raum: beitreten, gehen, Computer übernimmt', async () => {
   const a = [], b = []; let zu = false;
   const r = new Raum({ code: 'TEST', spiel: 'viergewinnt', leer: () => { zu = true; } });
