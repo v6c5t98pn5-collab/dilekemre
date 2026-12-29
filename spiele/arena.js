@@ -7,6 +7,7 @@ import { MASS, FALL } from '../regeln/boss.js';
 import { mensch, haende, vogel, waffe, flattern, Bau, laida, schokolade, MUENDUNG, STOFF } from './modelle.js';
 import { welt, licht } from './welt.js';
 import { Effekte, stern } from './arenaeffekte.js';
+import { fingerWache } from './finger.js';
 import { konfetti } from './konfetti.js';
 import * as Ton from './ton.js';
 import { VOEGEL } from '../figuren.js';
@@ -150,6 +151,7 @@ export default function (feld, api) {
   const los = () => { tasten.clear(); feuer = false; blicke.clear(); $('.feuer').classList.remove('an'); if (stick) hoch({ pointerId: stick.id }); };
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', los);
   box.addEventListener('contextmenu', e => e.preventDefault());
+  const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, los);
   $('.sprung').onpointerdown = e => { e.preventDefault(); spring(); }; $('.zoom').onpointerdown = e => { e.preventDefault(); zoom = !zoom; }; $('.lad').onpointerdown = e => { e.preventDefault(); lade(); }; if (!mitBoss) $('.granate').onpointerdown = e => { e.preventDefault(); werfen(); };
   box.querySelectorAll('[data-w]').forEach(b => { b.onpointerdown = e => { e.preventDefault(); nimm(+b.dataset.w); }; });
 
@@ -310,7 +312,7 @@ export default function (feld, api) {
       hud();
     },
     weg() {
-      cancelAnimationFrame(rf); musik = null; Ton.musik?.(null); Ton.waffe('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
+      wache(); cancelAnimationFrame(rf); musik = null; Ton.musik?.(null); Ton.waffe('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
       removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', los);
       sz.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss();
     }

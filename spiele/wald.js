@@ -1,4 +1,5 @@
 /* Laidas Wald: Darstellung, Steuerung und alle Schreckmomente. Die Regeln stehen in regeln/wald.js. */
+import { fingerWache } from './finger.js';
 import * as T from '../vendor/three.js';
 import { kopf } from '../figuren.js';
 import { AUGE, bewege, frei } from '../regeln/karten.js';
@@ -104,6 +105,7 @@ export default function (feld, api) {
   const taste = e => { if (document.getElementById('blatt').open) return; if (e.type === 'keyup') return tasten.delete(e.code); if (!bereit && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return los(); } if (e.repeat) return; tasten.add(e.code); if (e.code === 'KeyF') lichtUm(); if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); nimm(); } };
   const stopp = () => { tasten.clear(); blicke.clear(); if (stick) hoch({ pointerId: stick.id }); };
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', stopp); box.addEventListener('contextmenu', e => e.preventDefault());
+  const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, stopp);
   $('.rennen').onpointerdown = e => { e.preventDefault(); rennUm(!rennt); }; $('.lampe').onpointerdown = e => { e.preventDefault(); lichtUm(); }; $('.nimm').onpointerdown = e => { e.preventDefault(); nimm(); };
   function los() { if (bereit) return; bereit = true; $('.anfang').hidden = true; seit = performance.now(); naechster = seit + 11000; setTimeout(() => { if (zu) return; G('klick'); G('grundton'); }, 60); try { speechSynthesis?.getVoices(); } catch { /* egal */ } meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, F Licht, E nehmen', 5000); if (!handy) try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* egal */ } }
   $('.anfang .knopf').onclick = los;
@@ -201,7 +203,7 @@ export default function (feld, api) {
   return {
     ohneLeiste: true, neu: neuerStand,
     weg() {
-      zu = true; uhren.forEach(clearTimeout); cancelAnimationFrame(rf); G('halt'); try { speechSynthesis?.cancel(); } catch { /* egal */ } beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
+      wache(); zu = true; uhren.forEach(clearTimeout); cancelAnimationFrame(rf); G('halt'); try { speechSynthesis?.cancel(); } catch { /* egal */ } beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
       removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', stopp);
       sz.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss();
     }

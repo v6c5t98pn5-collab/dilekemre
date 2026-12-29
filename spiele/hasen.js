@@ -10,6 +10,7 @@ import { Effekte, stern } from './arenaeffekte.js';
 import { faeuste, gundi, hase, herz, teil, wolf } from './hasenmodelle.js';
 import { hasenwelt } from './hasenwelt.js';
 import { Fressen, Gluecklich, gundiPose } from './hasenszenen.js';
+import { fingerWache } from './finger.js';
 import { konfetti } from './konfetti.js';
 import * as Ton from './ton.js';
 await Promise.all(['arena', 'hasen'].map(n => document.getElementById(n + 'css') || new Promise(r => { const l = document.createElement('link'); l.id = n + 'css'; l.rel = 'stylesheet'; l.href = `spiele/${n}.css`; l.onload = l.onerror = r; document.head.append(l); })));
@@ -61,7 +62,7 @@ export default function (feld, api) {
   const ziele = () => { const l = [...rudel.values()].filter(q => q.g.g.visible).map(q => ({ id: q.id, art: q.art, g: q.g })); if (G && !v.gundi.tot && !v.gundi.neu) l.push({ id: 'g', g: G }); return l; };
   function trifft(o, ri, liste) { let t = 1e9, z = null, k = false; for (const q of liste) for (const b of q.b ||= kugeln(q)) { const d = b.p.map((x, i) => x - o[i]), a = d[0] * ri[0] + d[1] * ri[1] + d[2] * ri[2]; if (a <= 0) continue; const n = b.r * b.r - (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - a * a); if (n < 0) continue; const e = Math.max(0.05, a - Math.sqrt(n)); if (e < t) { t = e; z = q; k = !!b.k; } } return z && { t, z, k }; }
   function schiess(jetzt) {
-    if (jetzt < bereitAb || szene) return; const A = w === 3 ? FAUST : WAFFEN[w]; if (w < 3 && !mun[w]) { const n = [0, 1, 2].find(i => mun[i]); return nimm(n ?? 3); }
+    if (jetzt < bereitAb || szene?.i === ich) return; const A = w === 3 ? FAUST : WAFFEN[w]; if (w < 3 && !mun[w]) { const n = [0, 1, 2].find(i => mun[i]); return nimm(n ?? 3); }
     bereitAb = jetzt + A.takt * 1000; letzterSchuss = jetzt; const o = [p.x, p.y + AUGE, p.z], l = ziele(); let ry = yaw, rp = pitch;
     if (w === 3) { // Faustschlag: das nächste Ziel vor dir
       hieb = 1; seite = 1 - seite; Ton.tier('faust'); let n = null, d = 9; for (const z of l) { const q = z.g.g.position, dx = q.x - p.x, dz = q.z - p.z, a = Math.hypot(dx, dz) - (z.id === 'g' ? 0.9 : 0.3), win = Math.abs(Math.atan2(Math.sin(Math.atan2(-dx, -dz) - yaw), Math.cos(Math.atan2(-dx, -dz) - yaw))); if (a < FAUST.weit && win < 0.75 && a < d) { d = a; n = z; } }
@@ -74,7 +75,7 @@ export default function (feld, api) {
   }
 
   // ---- Eingabe wie in der Arena ----
-  const st = $('.stick'), knopf = st.firstElementChild, RAD = 54, stelle = () => Object.assign(st.style, { left: stick.x - 62 + 'px', top: stick.y - 62 + 'px', bottom: 'auto' }), dreh = (dx, dy, k = 1) => { if (szene || ende) return; k *= 0.0052 / (zoom && w < 3 ? WAFFEN[w].zoom : 1); yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
+  const st = $('.stick'), knopf = st.firstElementChild, RAD = 54, stelle = () => Object.assign(st.style, { left: stick.x - 62 + 'px', top: stick.y - 62 + 'px', bottom: 'auto' }), dreh = (dx, dy, k = 1) => { if (szene?.i === ich || ende?.an) return; k *= 0.0052 / (zoom && w < 3 ? WAFFEN[w].zoom : 1); yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
   function runter(e) {
     if (e.target.closest('.waffen,.sprung,.zoom')) return; if (!handy && e.pointerType === 'mouse') { if (document.pointerLockElement !== box) { try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* ohne Mausfang */ } } if (e.button === 2) zoom = !zoom; else feuer = true; return; }
     e.preventDefault(); const q = box.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top, f = !!e.target.closest('.feuer'); if (f) { feuer = true; $('.feuer').classList.add('an'); } if (!f && x < q.width * 0.45 && !stick) { stick = { id: e.pointerId, x, y }; st.classList.add('an'); stelle(); } else blicke.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, feuer: f });
@@ -84,10 +85,11 @@ export default function (feld, api) {
     else if (blicke.has(e.pointerId)) { const f = blicke.get(e.pointerId), dx = e.clientX - f.x, dy = e.clientY - f.y, q = Math.hypot(dx, dy) / Math.max(4, e.timeStamp - f.t); dreh(dx, dy, Math.min(1.55, 0.75 + q * 0.55) * (aufZiel ? 0.6 : 1)); f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp; } else if (document.pointerLockElement === box) dreh(e.movementX * 0.45, e.movementY * 0.45);
   }
   function hoch(e) { if (stick?.id === e.pointerId) { stick = null; mx = mz = 0; knopf.style.transform = ''; st.removeAttribute('style'); st.classList.remove('an'); } if (blicke.get(e.pointerId)?.feuer) { feuer = false; $('.feuer').classList.remove('an'); } blicke.delete(e.pointerId); if (e.pointerType === 'mouse') feuer = false; }
-  const spring = () => { if (p.boden && !tot && !szene && v?.sp[ich].fluch !== 'langsam') { p.vy = 7.2; p.boden = false; } };
+  const spring = () => { if (p.boden && !tot && v?.sp[ich].fluch !== 'langsam') { p.vy = 7.2; p.boden = false; } };
   const taste = e => { if (document.getElementById('blatt').open) return; if (e.type === 'keyup') return tasten.delete(e.code); tasten.add(e.code); if (e.code === 'Space') { e.preventDefault(); spring(); } if (/^Digit[1234]$/.test(e.code)) nimm(+e.code[5] - 1); };
   const los = () => { tasten.clear(); feuer = false; blicke.clear(); $('.feuer').classList.remove('an'); if (stick) hoch({ pointerId: stick.id }); };
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', los); box.addEventListener('contextmenu', e => e.preventDefault());
+  const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, los);
   $('.sprung').onpointerdown = e => { e.preventDefault(); spring(); }; $('.zoom').onpointerdown = e => { e.preventDefault(); zoom = !zoom; }; knoepfe.forEach(b => { b.onpointerdown = e => { e.preventDefault(); nimm(+b.dataset.w); }; });
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.updateProjectionMatrix(); hand.scale.setScalar(cam.aspect < 1 ? 0.55 : 0.64); } const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); r.shadowMap.needsUpdate = true; hud();
 
@@ -207,7 +209,7 @@ export default function (feld, api) {
       if (api.raum().status === 'ende' && document.pointerLockElement === box) document.exitPointerLock(); hud();
     },
     weg() {
-      cancelAnimationFrame(rf); v = null; Ton.musik(null); Ton.tier('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock(); removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', los);
+      wache(); cancelAnimationFrame(rf); v = null; Ton.musik(null); Ton.tier('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock(); removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', los);
       sz.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss();
     }
   };

@@ -3,6 +3,7 @@ import { BUEHNEN, KINO, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
 import { GEIST, KONTUR, bombe, ding, handschuh, kaempfer, kopf, mix, mond, waffenbild, zigarette } from './brawlfigur.js';
 import { buehne, kinoBild, schrift } from './brawlwelt.js';
 import * as Ton from './ton.js';
+import { fingerWache } from './finger.js';
 if (!document.getElementById('brawlcss')) { const l = document.createElement('link'); l.id = 'brawlcss'; l.rel = 'stylesheet'; l.href = 'spiele/brawl.css'; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
 await Promise.race([document.fonts.load('700 20px Fredoka'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
 
@@ -29,7 +30,8 @@ function touch(box, ein) {
   const zieh = e => { if (stick?.id === e.pointerId) { let a = e.clientX - stick.x, b = e.clientY - stick.y; const l = Math.hypot(a, b), m = Math.min(1, 44 / (l || 1)); kn.style.transform = `translate(${a * m}px,${b * m}px)`; richtung = l < 13 ? 0 : (a < -l * 0.38 ? T.links : a > l * 0.38 ? T.rechts : 0) | (b < -l * 0.45 ? T.hoch : b > l * 0.45 ? T.runter : 0); los(); } else if (finger.has(e.pointerId)) { const b = unter(e); if (b && b !== finger.get(e.pointerId)) { finger.set(e.pointerId, b); rechne(); } } };
   const hoch = e => { if (stick?.id === e.pointerId) { stick = null; richtung = 0; kn.style.transform = ''; st.removeAttribute('style'); st.classList.remove('an'); los(); } if (finger.delete(e.pointerId)) rechne(); };
   pad.addEventListener('pointerdown', runter); addEventListener('pointermove', zieh); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); pad.addEventListener('contextmenu', e => e.preventDefault());
-  return () => { removeEventListener('pointermove', zieh); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); };
+  const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...finger.keys()], hoch, () => { finger.clear(); rechne(); if (stick) hoch({ pointerId: stick.id }); });
+  return () => { wache(); removeEventListener('pointermove', zieh); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); };
 }
 const TASTEN = { KeyA: T.links, ArrowLeft: T.links, KeyD: T.rechts, ArrowRight: T.rechts, KeyW: T.hoch | T.sprung, ArrowUp: T.hoch | T.sprung, KeyS: T.runter, ArrowDown: T.runter, Space: T.sprung, KeyJ: T.leicht, KeyC: T.leicht, KeyK: T.stark, KeyX: T.stark, KeyL: T.weich, KeyZ: T.weich, KeyY: T.weich, ShiftLeft: T.weich, KeyH: T.wurf, KeyV: T.wurf };
 function tastatur(ein) {
