@@ -1,6 +1,6 @@
 /* Federkampf: Darstellung, Steuerung, Fernseher und Handy-Controller. Die Regeln stehen in regeln/brawl.js. */
 import { BUEHNEN, KINO, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
-import { GEIST, KONTUR, bombe, ding, handschuh, kaempfer, kopf, mix, mond, waffenbild, zigarette } from './brawlfigur.js';
+import { GEIST, KONTUR, bombe, ding, handschuh, kaempfer, kopf, mix, mond, taste, waffenbild, zigarette } from './brawlfigur.js';
 import { buehne, kinoBild, schrift } from './brawlwelt.js';
 import * as Ton from './ton.js';
 import { fingerWache } from './finger.js';
@@ -53,7 +53,7 @@ function controller(feld, api, pl, ein) {
   return { ohneLeiste: true, neu(v) { const f = v.sp[ich]; if (f[7] !== alt) { alt = f[7]; $('strong').textContent = f[7]; box.style.setProperty('--s', schadenFarbe(f[7])); } $('.cleben').innerHTML = LP.repeat(Math.max(0, f[8])); $('.cmeld').textContent = v.kino ? (v.kino.von === ich ? 'FINISHER!!!' : v.kino.an === ich ? 'Oh nein …' : '') : f[8] <= 0 ? 'Du bist raus. Schau zu!' : ''; for (const e of v.ev) { if (e.e === 'hit' && e.j === ich) navigator.vibrate?.(Math.min(120, 20 + e.v * 4)); if (e.e === 'hit' && e.i === ich) navigator.vibrate?.(12); if (e.e === 'ko' && e.i === ich) navigator.vibrate?.([120, 60, 220]); if (e.e === 'kino' && (e.von === ich || e.an === ich)) navigator.vibrate?.([60, 40, 60, 40, 60, 900, 100, 400]); } }, weg };
 }
 
-const RUF = { dilek: { ns: 'zwitschern' }, emre: { ns: 'faust', ss: 'dampf', ds: 'glocke' }, mira: { ns: 'glitzer' }, leon: { ns: 'gebruell' }, aylin: { ns: 'dorn' }, kaan: { ns: 'ball' } };
+const RUF = { dilek: { ns: 'zwitschern' }, emre: { ns: 'faust', ss: 'dampf', ds: 'glocke' }, mira: { ns: 'glitzer' }, leon: { ns: 'gebruell' }, aylin: { ns: 'dorn' }, kaan: { ns: 'rechner', ds: 'klapper' } };
 /* Übung: Aufgaben zum Abhaken, damit man alle Tricks kennenlernt */
 const AUFGABEN = [['Zweimal springen', e => e.e === 'sprung' && e.luft], ['Leichte Attacke treffen', (e, i) => e.e === 'hit' && e.i === i && e.art[1] !== 's'], ['Am Boden mit Richtung ausweichen: Dash', e => e.e === 'dash'], ['Waffe aufheben (Leicht)', (e, i) => e.e === 'nimm' && e.i === i], ['Waffe werfen', (e, i) => e.e === 'wurf' && e.i === i],
   ['Spezial im Stehen', (e, i) => e.e === 'a' && e.i === i && e.n === 'ns'], ['Spezial zur Seite', (e, i) => e.e === 'a' && e.i === i && e.n === 'ss'], ['Spezial nach unten', (e, i) => e.e === 'a' && e.i === i && e.n === 'ds'], ['3er-Kombo schaffen', (e, i) => e.e === 'hit' && e.i === i && e.c > 2], ['Finisher auslösen', (e, i) => e.e === 'kino' && e.von === i]];
@@ -82,7 +82,7 @@ function spiel(feld, api, pl, ein, karte) {
     if (e.e === 'sprung') { teil(e.x, e.y, 6, '#ffffff', 3, { g: 8 }); if (e.luft) ring(e.x, e.y, 36, '#fff', 0.09); api.ton('hopp'); }
     if (e.e === 'land') teil(e.x, e.y, 4, '#ffffff', 2.4, { g: 7 });
     if (e.e === 'beben') { ring(e.x, e.y, 120, '#ffe56b'); teil(e.x, e.y, 16, ['#fff', '#d8c9a8'], 8, { vy: -4 }); beben = 14; api.ton('wumms'); }
-    if (e.e === 'prall') { api.ton('ball'); teil(e.x, e.y, 4, '#ffffff', 3, { g: 6 }); }
+    if (e.e === 'prall') { api.ton('klapper'); teil(e.x, e.y, 6, ['#ffffff', '#3a3f50', '#7fe8ff'], 4, { g: 6 }); }
     if (e.e === 'bumm') { ring(e.x, e.y, 150, '#ffb52e', 0.05); ring(e.x, e.y, 90, '#fff'); teil(e.x, e.y, 34, ['#fff', '#ffb52e', '#ff4a2e', '#4a4456'], 15, { g: 13 }); beben = 22; blitz = 0.5; api.ton('explosion'); }
     if (e.e === 'nimm') { api.ton('herz'); if (e.i === ich) name = { t: e.w === 3 ? 'Bombe' : WAFFEN[figs[e.i]][e.w - 1][1], ab: performance.now() }; }
     if (e.e === 'ko') { jubel = performance.now() + 2600; const a = Math.max(-960, Math.min(960, e.x)), b = Math.max(-780, Math.min(540, e.y)); for (let i = 0; i < 4; i++) ring(a, b, 160 + i * 130, i % 2 ? '#fff' : fig(e.i).glut, 0.03); teil(a, b, 60, ['#fff', fig(e.i).glut, fig(e.i).glut2], 22, { g: 11 }); teil(a, b, 24, fig(e.i).farben.flat(), 13, { feder: 1, g: 14 }); beben = 34; blitz = 0.8; api.ton('explosion'); zeige(e.von >= 0 ? `${pl[e.von].name} schlägt ${pl[e.i].name} raus!` : `${pl[e.i].name} ist rausgefallen!`, FARBEN[Math.max(0, e.von)]); }
@@ -116,7 +116,9 @@ function spiel(feld, api, pl, ein, karte) {
       else if (key === 'leonds') { for (let k = 0; k < 4; k++) dorn(44 + k * 46, 4, Math.max(2, Math.min(1, u * 3.4 - k * 0.45) * (118 - Math.abs(k - 1.4) * 22)), 18, k % 2 ? f2 : f1, 18); for (const o of [0, 1, 2]) bogen(70, -60, 70 + o * 17, -0.9 + u, 0.5 + u * 0.6, 5, '#ffffff'); }
       else if (key === 'aylinns') { x.lineWidth = 12; for (const s of [-1, 1]) { x.strokeStyle = KONTUR; x.beginPath(); for (let k = 0; k <= 12; k++) x.lineTo(12 + S(k * 0.9 + zeit * 5) * 20 * s, -k * 16 * auf); x.stroke(); x.strokeStyle = s > 0 ? '#3f9a3f' : '#6cc85a'; x.lineWidth = 7; x.stroke(); x.lineWidth = 12; } for (let k = 0; k < 5; k++) zeig(0, 12 + S(k * 1.8) * 30, -(28 + k * 42) * auf, 0.8, -1.57 + S(k * 2) * 0.6); }
       else if (key === 'aylinds') { for (let k = 0; k < 6; k++) { const h = Math.max(2, Math.min(1, u * 3.6 - k * 0.4) * (66 + (k % 2) * 12)); dorn(18 + k * 44, 4, h, 13, k % 2 ? '#6cc85a' : '#3f9a3f', 12); if (h > 50 && k % 2) zeig(0, 30 + k * 44, -h, 0.6, -1.2); } }
-      else if (key === 'kaands') { for (const s of [-1, 1]) for (let k = 0; k < 3; k++) dorn(s * (44 + k * 36), 4, Math.max(2, Math.min(1, u * 3 - k * 0.4) * (72 - k * 12)), 17, k % 2 ? f2 : f1, s * 14); ding(x, id, 0, 0, -18 - Math.abs(S(u * 5)) * 60, 1.5, zeit * 12, 0, 3); }
+      else if (key === 'kaands') { // Riesentasten schießen links und rechts aus dem Boden
+        for (const s of [-1, 1]) for (let k = 2; k >= 0; k--) { const h = Math.max(2, Math.min(1, u * 3 - k * 0.4) * (62 - k * 10)), a = s * (44 + k * 36); x.fillStyle = (k % 2 ? f2 : f1) + '99'; x.beginPath(); x.moveTo(a - 17, 4); x.lineTo(a - 11, -h); x.lineTo(a + 11, -h); x.lineTo(a + 17, 4); x.fill(); taste(x, a, -h, 1.05, s * (0.12 + S(zeit * 20 + k) * 0.08), k + (s > 0 ? 1 : 3), 3.4); }
+        ding(x, id, 0, 0, -26 - Math.abs(S(u * 5)) * 50, 1.5, S(zeit * 18) * 0.25, 0, 3); }
       else if (key === 'kaanns') bogen(10, -80, 40, -2.6, -0.5, 9, f1);
       x.globalAlpha = 1; return;
     }
@@ -139,7 +141,8 @@ function spiel(feld, api, pl, ein, karte) {
     else if (key === 'mirass') mond(x, X, Y, 1.35, zeit * 22, G.farben[0], 3.2);
     else if (key === 'mirads') { x.fillStyle = '#6fa8ffcc'; x.beginPath(); x.moveTo(X - Math.sign(vx) * 60, 0); x.quadraticCurveTo(X, -74, X + Math.sign(vx) * 34, Y - 34); x.quadraticCurveTo(X + Math.sign(vx) * 12, -14, X + Math.sign(vx) * 34, 0); x.fill(); x.strokeStyle = KONTUR; x.lineWidth = 3.4; x.stroke(); mond(x, X, Y - 14, 0.9, r, G.farben[0], 3.4); }
     else if (key === 'kaanss' || key === 'kaanns') ding(x, id, 0, X, Y, key === 'kaanns' ? 1.8 : 1.35, zeit * 14 * (Math.sign(vx) || 1), 0, 3.2);
-    else ding(x, id, nr, X, Y, art[1] === 's' ? 1.05 : 0.8, id === 'kaan' ? zeit * 14 : r, S(zeit * 45), 3.4);
+    else if (id === 'kaan') taste(x, X, Y, 0.85, zeit * 14, nr, 3.4);
+    else ding(x, id, nr, X, Y, art[1] === 's' ? 1.05 : 0.8, r, S(zeit * 45), 3.4);
   }
   function mal(t) {
     rf = requestAnimationFrame(mal); const dt = Math.min(0.05, (t - vor) / 1000 || 0), zeit = t / 1000; vor = t; if (!v || !W) return; if (ich >= 0) gamepad(ein);

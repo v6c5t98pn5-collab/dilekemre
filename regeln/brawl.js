@@ -62,16 +62,16 @@ export const SPEZIAL = {
     ds: a(15, 13, 19, [-10, -72, 262, 72], 22, [10, 0.1], [0.4, -1], { name: 'Rankenfalle' })
   },
   kaan: {
-    ns: a(14, 4, 20, null, 23, [10, 0.105], [0.1, -1], { name: 'Steilwurf', schuss: { v: 1.6, vy: -20, g: 0.62, t: 66, b: 40, y: -92 } }),
-    ss: a(14, 4, 21, null, 20, [9.4, 0.1], [1, -0.5], { name: 'Dreier', schuss: { v: 14, vy: -5, g: 0.6, t: 66, b: 28, prall: true } }),
-    ds: a(16, 10, 21, [-135, -80, 270, 80], 23, [10, 0.1], [0.6, -0.95], { name: 'Dunk-Beben', beid: true })
+    ns: a(14, 4, 20, null, 23, [10, 0.105], [0.1, -1], { name: 'Steil-Upload', schuss: { v: 1.6, vy: -20, g: 0.62, t: 66, b: 40, y: -92 } }),
+    ss: a(14, 4, 21, null, 20, [9.4, 0.1], [1, -0.5], { name: 'Laptop-Wurf', schuss: { v: 14, vy: -5, g: 0.6, t: 66, b: 28, prall: true } }),
+    ds: a(16, 10, 21, [-135, -80, 270, 80], 23, [10, 0.1], [0.6, -0.95], { name: 'Tasten-Beben', beid: true })
   }
 };
 /* Jeder hat zwei Waffen. Die Art verändert die leichten Attacken: Reichweite, Schaden, Rückstoß, Tempo; der Bogen schießt. */
 export const WAFFEN = {
   dilek: [['bogen', 'Federbogen'], ['klinge', 'Federklingen']], emre: [['faust', 'Champion-Handschuhe'], ['lang', 'Riesen-Zigarette']],
   mira: [['lang', 'Mondsense'], ['klinge', 'Sichelpaar']], leon: [['schwer', 'Donnerhammer'], ['faust', 'Löwenpranken']],
-  aylin: [['lang', 'Dornenlanze'], ['bogen', 'Rosenbogen']], kaan: [['schwer', 'Goldschläger'], ['bogen', 'Basketball']]
+  aylin: [['lang', 'Dornenlanze'], ['bogen', 'Rosenbogen']], kaan: [['schwer', 'Goldschläger'], ['bogen', 'Tasten-Laptop']]
 };
 const ART = { faust: [16, 1.2, 1.12, 0, 0], klinge: [24, 1.04, 1, -1, -3], lang: [54, 1.08, 1, 1, 1], schwer: [32, 1.38, 1.18, 3, 4], bogen: [6, 0.82, 0.9, 1, 2] }, fertig = {};
 /* Werte eines Angriffs; w = 0 ohne, 1 oder 2 mit Waffe, 3 = Bombe in der Hand */

@@ -83,19 +83,20 @@ export default ({ pieps, rausch, schlag, knall, akkord }) => {
       schlag(3.58, 0.3); rausch(0.2, 2600, 0.2, 3.58); pieps(500, 3.6, 0.42, 'sine', 0.1, 1700); pieps(1700, 4.02, 0.45, 'sine', 0.1, 350);
       schluss(4.62, [262, 330, 392, 523], 'triangle'); lauf(4.8, [523, 659, 784, 1047, 1319], 0.09, 'sine', 0.08);
     },
-    kino_kaan_1: () => { // Aufladen 0 (0.58), Steilwurf 1.16, Ballhagel 2.26, Käfig 3.41, Einschlag 4.51
-      rausch(0.6, 400, 0.07, 0); pieps(55, 0.05, 0.5, 'sine', 0.18, 44); blitz(0.58, 0.28); knall(0.6); mal(4, i => blitz(0.75 + i * 0.1, 0.07));
-      wusch(1.16, 0.8, 1300, 0.2); pieps(200, 1.16, 1, 'sawtooth', 0.08, 1500); blitz(1.6, 0.14); blitz(1.95, 0.14);
-      mal(10, i => { schlag(2.28 + i * 0.112, 0.3); if (i % 2) blitz(2.3 + i * 0.112, 0.1); });
-      pieps(700, 3.41, 1.05, 'sawtooth', 0.08, 60); mal(8, i => rausch(0.05, 5500, 0.09, 3.43 + i * 0.13)); pieps(50, 3.45, 1, 'sine', 0.2, 90);
-      blitz(4.51, 0.3); schluss(4.51, [147, 220, 294, 440]); rausch(0.9, 260, 0.22, 4.55); schlag(5, 0.2);
+    kino_kaan_1: () => { // Akku leer 0, Aufladen 0.58, Steilflug 1.16, Laptophagel 2.26, Käfig 3.41, Bluescreen 4.51
+      pieps(880, 0.02, 0.1, 'square', 0.06); pieps(660, 0.16, 0.1, 'square', 0.06); pieps(440, 0.3, 0.16, 'square', 0.06); rausch(0.6, 400, 0.07, 0); blitz(0.58, 0.28); knall(0.6); lauf(0.64, [262, 392, 523, 784, 1047, 1568], 0.07, 'square', 0.05); mal(4, i => blitz(0.75 + i * 0.1, 0.07));
+      wusch(1.16, 0.8, 1300, 0.2); pieps(200, 1.16, 1, 'sawtooth', 0.08, 1500); blitz(1.6, 0.14); blitz(1.95, 0.14); mal(8, i => pieps(900 + (i * 3 % 5) * 280, 1.25 + i * 0.11, 0.05, 'square', 0.035));
+      mal(10, i => { schlag(2.28 + i * 0.112, 0.3); rausch(0.03, 5600, 0.16, 2.31 + i * 0.112); if (i % 2) blitz(2.3 + i * 0.112, 0.1); else pieps(1400 - i * 60, 2.3 + i * 0.112, 0.06, 'square', 0.05, 500); });
+      pieps(700, 3.41, 1.05, 'sawtooth', 0.08, 60); mal(8, i => { rausch(0.05, 5500, 0.09, 3.43 + i * 0.13); pieps(988, 3.43 + i * 0.13, 0.05, 'square', 0.045); }); pieps(50, 3.45, 1, 'sine', 0.2, 90);
+      blitz(4.51, 0.3); schluss(4.51, [147, 175, 208, 294]); mal(9, i => pieps(1900 - i * 170, 4.58 + i * 0.045, 0.045, 'square', 0.05, 300)); rausch(0.9, 260, 0.22, 4.55); [392, 311, 233].forEach((f, i) => pieps(f, 5 + i * 0.13, 0.22, 'triangle', 0.12)); schlag(5, 0.2);
     },
-    kino_kaan_2: () => { // Dribbeln 0, Haken 1.1, Wurf 2.2, Ring 3.36, Sirene 4.51
-      mal(6, i => schlag(0.03 + i * 0.18, 0.26)); mal(3, i => pieps(990, 0.05 + i * 0.36, 0.06, 'square', 0.05)); rausch(1, 1300, 0.04, 0);
-      mal(7, i => { pieps(1500 + (i % 2) * 500, 1.11 + i * 0.157, 0.08, 'triangle', 0.08, 2700); schlag(1.17 + i * 0.157, 0.2); }); jubel(1.5);
-      wusch(2.2, 0.3, 1600, 0.15); pieps(392, 2.25, 0.95, 'sine', 0.12, 784); pieps(196, 2.25, 0.95, 'triangle', 0.08, 294); mal(3, i => pieps(65, 2.3 + i * 0.35, 0.14, 'sine', 0.24, 45));
-      mal(9, i => pieps(620 + (i % 2) * 70, 3.38 + i * 0.118, 0.06, 'triangle', 0.09)); mal(5, i => pieps(1200, 3.4 + i * 0.22, 0.03, 'square', 0.05));
-      rausch(0.25, 3600, 0.2, 4.51); schlag(4.51, 0.4); pieps(233, 4.56, 0.8, 'sawtooth', 0.1); pieps(277, 4.56, 0.8, 'sawtooth', 0.08); jubel(4.6); akkord(4.62, [349, 440, 523, 698], 0.8, 'square', 0.025);
+    kino_kaan_2: () => { // Tippen 0, Kopieren und Einfügen 1.1, Wurf 2.2, Ladekreis 3.36, Fertig 4.51
+      const klick = (t, l = 0.18) => { rausch(0.025, 5200, l, t); pieps(1500 + (t * 977 % 1) * 900, t, 0.025, 'square', l * 0.35, 600); };
+      mal(17, i => klick(0.03 + i * 0.062)); mal(3, i => pieps(990, 0.05 + i * 0.36, 0.08, 'sine', 0.1)); pieps(330, 0.42, 0.13, 'square', 0.06); pieps(330, 0.6, 0.13, 'square', 0.06);
+      mal(7, i => { const t = 1.11 + i * 0.157; klick(t, 0.26); wusch(t, 0.13, 1500 + (i % 2) * 900, 0.15); pieps(i % 2 ? 1175 : 784, t + 0.05, 0.07, 'triangle', 0.1, i % 2 ? 1568 : 988); });
+      wusch(2.2, 0.3, 1600, 0.15); pieps(392, 2.25, 0.95, 'sine', 0.12, 784); pieps(196, 2.25, 0.95, 'triangle', 0.08, 294); mal(10, i => pieps(523 + i * 52, 2.28 + i * 0.1, 0.04, 'square', 0.035));
+      mal(9, i => pieps(620 + (i % 2) * 70, 3.38 + i * 0.118, 0.06, 'triangle', 0.09)); mal(4, i => { pieps(247, 3.45 + i * 0.27, 0.12, 'square', 0.055); }); pieps(80, 3.4, 1.05, 'sine', 0.14, 170);
+      rausch(0.3, 3600, 0.24, 4.51); bumm(4.51, 0.45); lauf(4.56, [523, 659, 784, 1047, 1319], 0.085, 'triangle', 0.12); akkord(4.98, [262, 392, 523, 659, 784], 0.9, 'triangle', 0.07); rausch(0.18, 2400, 0.16, 4.8); jubel(4.65); mal(3, i => pieps(1568 + i * 262, 5.05 + i * 0.09, 0.2, 'sine', 0.06));
     }
   };
 };
