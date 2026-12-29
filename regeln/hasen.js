@@ -3,18 +3,18 @@
 import { bewege, frei, strahl, weg } from './karten.js';
 import { TEMPO, augenhoehe, haltung, hoch, ladeStart, ladeTick, patrone, takten } from './magazin.js';
 import { ARSENAL } from './arena.js';
-import { FORM, HASENKARTEN, karteOhne } from './hasenkarten.js';
+import { FORM, HASENKARTEN, ausweg, breitFrei, karteOhne, leer, wegpunkt } from './hasenkarten.js';
 import { EXTRA, GABEN, KAUFWEIT, LADEN, SCHUB, preis, zuHaben } from './hasenextra.js';
 import { SIRTO, sirto, sirtoBoden } from './sirto.js';
 
 export const LEBEN = 100, ROLLEN = 3, FAUST = { takt: 0.42, weit: 2.9, schaden: 24 }, WOLF = { klein: { hp: 42, v: 5.1, biss: 8, m: 0.55 }, mittel: { hp: 85, v: 4.5, biss: 13, m: 0.8 }, gross: { hp: 170, v: 3.7, biss: 21, m: 1.15 },
   frost: { hp: 100, v: 5.5, biss: 11, m: 0.65 }, schatten: { hp: 190, v: 4.9, biss: 16, m: 0.9 }, alpha: { hp: 420, v: 4.1, biss: 26, m: 1.35 }, klon: { hp: 150, v: 5, biss: 13, m: 1.6 } }, ARTEN = Object.keys(WOLF), GUNDI = { mass: 2.15, r: 0.85 };
 export const FLUCH = ['blind', 'langsam', 'gift'], FLUCHZEIT = 7, VORLAUF = { kratzen: 0.6, beissen: 0.75, stein: 0.75, brocken: 1.35, ak: 0.9, fluch: 1.15, sprung: 0.7 };
+const RUHE = 0.6; // So schnell läuft Gundis Uhr zwischen zwei Angriffen. Früher stand er an Hindernissen die halbe Zeit starr; seit er durchläuft, hält das den Kampf gleich schwer
 export const ZWISCHEN = 21.5; // so lange dauert die Szene zwischen Gundi und dem vierten Rudel
 const DAUER = 780, DAUER2 = 900, WELLEN = [[4, 2, 0], [4, 3, 1], [3, 4, 3], [5, 2, 0], [5, 4, 1], [5, 5, 2]], LOHN = { klein: 60, mittel: 90, gross: 150, frost: 90, schatten: 130, alpha: 250, klon: 40 }, HP = [0, 1600, 2800, 3950, 5000], VORRAT = 40;
 const rund = v => Math.round(v * 100) / 100, R = p => p.map(rund), lebt = m => m.tot <= 0, weite = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), zu = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[2] - a[2]));
 const karte = s => karteOhne(s.karte, s.weg), meld = (s, e, x = {}) => s.ev.push({ e, ...x });
-const leer = (K, x, z, r) => Math.abs(x) < K.g - r && Math.abs(z) < K.g - r && !K.boxen.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1);
 function platz(s, r, ok = () => true) { const K = karte(s); for (let i = 0; i < 60; i++) { const x = (Math.random() * 2 - 1) * (K.g - 2), z = (Math.random() * 2 - 1) * (K.g - 2); if (leer(K, x, z, r) && ok(x, z)) return [x, 0, z, Math.random() * 6.3]; } return [0, 0, 6, 0]; }
 const koerper = (p, r, h) => ({ x: p[0], y: 0, z: p[2], vy: 0, boden: true, r, h });
 const hatPerk = (m, id) => m.perks.includes(id), stark = m => (1 + m.pap * 0.5) * (hatPerk(m, 'doppel') ? 1.35 : 1);
@@ -27,7 +27,7 @@ function verletzt(s, i, menge, von) {
   m.hp = Math.max(0, m.hp - menge); m.ruhe = 4; meld(s, 'aua', { i, menge, von }); if (m.hp > 0) return;
   m.rest--; m.fluch = null; const G = s.gundi, frisst = G && !G.tot && G.art === 'gundi' && von !== 'wolf'; m.tot = m.rest > 0 ? (frisst ? 7 : 4) : 9999;
   meld(s, 'tot', { i, von, frisst: !!frisst, rest: m.rest });
-  if (frisst) { G.tut = { art: 'fressen', t: 5.4, i }; const w = zu(m.p, G.p); G.k.x = m.p[0] - Math.sin(w) * 1.5; G.k.z = m.p[2] - Math.cos(w) * 1.5; if (!leer(karte(s), G.k.x, G.k.z, 0.5)) { G.k.x = G.p[0]; G.k.z = G.p[2]; } }
+  if (frisst) { G.tut = { art: 'fressen', t: 5.4, i }; const w = zu(m.p, G.p), q = freiBei(karte(s), m.p[0] - Math.sin(w) * 1.5, m.p[2] - Math.cos(w) * 1.5, GUNDI.r); if (q && Math.hypot(q[0] - m.p[0], q[1] - m.p[2]) < 3) { G.k.x = q[0]; G.k.z = q[1]; } G.k.y = 0; }
 }
 function wolfTrifft(s, i, w, menge, art, r) {
   if (!s.wolf.includes(w)) return; if (s.kraft.sofort > 0) menge = Math.max(menge, Math.ceil(w.hp));
@@ -75,11 +75,28 @@ function hasen(s, dt, K) {
 }
 
 // ---- Wölfe ----
-function lauf(s, w, ziel, v, dt, K, r) {
-  const d = weite(w.p, ziel) || 0.01; let x = (ziel[0] - w.p[0]) / d, z = (ziel[2] - w.p[2]) / d;
-  if (!frei([w.p[0], 0.45, w.p[2]], [ziel[0], 0.45, ziel[2]], K) || w.stur > 0) { w.stur = Math.max(0, (w.stur || 0) - dt); if ((w.neu = (w.neu || 0) - dt) <= 0) { w.neu = 0.3 + Math.random() * 0.15; w.punkt = weg(w.p, ziel, K, r, 1.4); } if (w.punkt) { const a = w.punkt[0] - w.p[0], b = w.punkt[1] - w.p[2], l = Math.hypot(a, b) || 1; x = a / l; z = b / l; } }
-  const a = w.k.x, b = w.k.z; bewege(w.k, x * v * dt, z * v * dt, dt, K); if (Math.hypot(w.k.x - a, w.k.z - b) < v * dt * 0.25) { w.fest = (w.fest || 0) + dt; w.stur = 1; if (w.fest > 0.9) { const q = weg(w.p, ziel, K, r, 1.4); if (q) { w.k.x += (q[0] - w.k.x) * 0.6; w.k.z += (q[1] - w.k.z) * 0.6; } w.fest = 0; } } else w.fest = 0;
-  const soll = Math.atan2(-x, -z); w.p = [w.k.x, w.k.y, w.k.z, w.p[3] + Math.atan2(Math.sin(soll - w.p[3]), Math.cos(soll - w.p[3])) * Math.min(1, dt * 9)];
+/* Läuft mit Tempo v auf ziel zu und bleibt nah Meter davor stehen: geradeaus, wenn der ganze Körper durchpasst, sonst von Wegpunkt zu Wegpunkt.
+   Ein Wegpunkt gilt, bis er erreicht ist; sonst liefe man darüber hinaus und zitterte hin und her.
+   Die Uhr für den Weg heißt wegZeit und nicht neu: G.neu ist die Uhr für den Auftritt der Bosse, solange sie läuft, stehen sie still. */
+function lauf(s, w, ziel, v, dt, K, nah = 0) {
+  const k = w.k, d = weite(w.p, ziel) || 0.01, X = ziel[0], Z = ziel[2], f = Math.max(0, d - nah) / d; let x = (X - k.x) / d, z = (Z - k.z) / d, steht = false; w.wegZeit = (w.wegZeit || 0) - dt;
+  if (breitFrei(K, k.x, k.z, k.x + (X - k.x) * f, k.z + (Z - k.z) * f, k.r, k.y)) { w.punkt = null; w.wegZeit = 0; }
+  else {
+    const da = () => w.punkt && Math.hypot(w.punkt[0] - k.x, w.punkt[1] - k.z) < v * dt + 0.05; if (w.wegZeit <= 0 || da()) { w.wegZeit = 0.3 + Math.random() * 0.15; w.punkt = wegpunkt(K, k.x, k.z, X, Z, k.r, k.y); }
+    if (w.punkt) { const a = w.punkt[0] - k.x, b = w.punkt[1] - k.z, l = Math.hypot(a, b) || 1; x = a / l; z = b / l; } else steht = !breitFrei(K, k.x, k.z, k.x + x * 0.3, k.z + z * 0.3, k.r, k.y, 0);
+  }
+  const a = k.x, b = k.z; bewege(k, steht ? 0 : x * v * dt, steht ? 0 : z * v * dt, dt, K);
+  // Kommt er lange nicht voran, obwohl das Ziel noch weit weg ist, hilft der Notausgang
+  if (d > nah + 2 && Math.hypot(k.x - a, k.z - b) < v * dt * 0.25) { if ((w.fest = (w.fest || 0) + dt) > 0.6) { const q = ausweg(K, k.x, k.z, X, Z, k.r); if (q) { k.x = q[0]; k.z = q[1]; } w.fest = 0; w.punkt = null; } } else w.fest = 0;
+  const soll = Math.atan2(-x, -z); w.p = [k.x, k.y, k.z, w.p[3] + Math.atan2(Math.sin(soll - w.p[3]), Math.cos(soll - w.p[3])) * Math.min(1, dt * 9)];
+}
+/* Nächster Platz bei (x, z), an dem eine Figur mit Radius r wirklich stehen kann */
+function freiBei(K, x, z, r) { for (let d = 0; d < 4; d += 0.25) for (let i = 0; i < (d ? 16 : 1); i++) { const X = x + Math.sin(i * Math.PI / 8) * d, Z = z + Math.cos(i * Math.PI / 8) * d; if (leer(K, X, Z, r + 0.02)) return [X, Z]; } return null; }
+/* Seitwärts um das Ziel kreisen (seit = Schritt nach links oder rechts, vor = Schritt vom Ziel weg). Steht etwas im Weg, geht es andersherum, aber nicht ständig */
+function kreise(w, ziel, seit, vor, dt, K) {
+  const k = w.k, d = weite(w.p, ziel) || 1, x = (ziel[0] - k.x) / d, z = (ziel[2] - k.z) / d, geht = (um, m) => breitFrei(K, k.x, k.z, k.x + (-z * um * seit - x * vor) / dt * m, k.z + (x * um * seit - z * vor) / dt * m, k.r, k.y);
+  w.kehrt = Math.max(0, (w.kehrt || 0) - dt); let um = w.um; if (!geht(um, 0.35)) { if (w.kehrt <= 0 && geht(-um, 0.35)) { um = w.um = -um; w.kehrt = 1.2; } else if (!geht(um, dt)) um = 0; }
+  if (um) bewege(k, -z * um * seit - x * vor, x * um * seit - z * vor, dt, K); else bewege(k, 0, 0, dt, K);
 }
 function woelfe(s, dt, K) {
   if (s.kommt.length && (s.wneu -= dt) <= 0) { s.wneu = 0.7; const art = s.kommt.shift(), S = Math.floor(Math.random() * 4), a = (Math.random() * 2 - 1) * (K.g - 3), r = K.g - 1.5; let p = [[a, 0, -r, 3.14], [a, 0, r, 0], [-r, 0, a, -1.57], [r, 0, a, 1.57]][S]; if (!leer(K, p[0], p[2], 0.7)) p = platz(s, 0.7, (x, z) => Math.max(Math.abs(x), Math.abs(z)) > K.g - 6); neuerWolf(s, art, p); }
@@ -95,7 +112,7 @@ function woelfe(s, dt, K) {
     const z = w.ziel && ('h' in w.ziel ? s.hase.find(h => h.id === w.ziel.h) : lebt(s.sp[w.ziel.i]) ? s.sp[w.ziel.i] : null); if (!z) { w.ziel = null; return; }
     const d = weite(w.p, z.p), nah = 'h' in w.ziel ? 0.75 : 1.15 + W.m * 0.35;
     if (w.art === 'schatten' && 'i' in w.ziel && w.cd <= 0 && !w.eis && d > 3 && d < 6 && z.p[1] < 1.3 && frei([w.p[0], 0.6, w.p[2]], [z.p[0], 0.6, z.p[2]], K)) { w.satz = { t: 0.5, x: (z.p[0] - w.p[0]) / d, z: (z.p[2] - w.p[2]) / d }; w.p[3] = zu(w.p, z.p); return meld(s, 'satz', { id: w.id }); }
-    if (d > nah * 0.8) lauf(s, w, z.p, W.v * (w.eis > 0 ? 0.35 : 1) * (w.wild > 0 ? 1.3 : 1) * (w.cd > 0.5 && 'i' in w.ziel ? 0.35 : 1), dt, K, w.k.r + 0.06);
+    if (d > nah * 0.8) lauf(s, w, z.p, W.v * (w.eis > 0 ? 0.35 : 1) * (w.wild > 0 ? 1.3 : 1) * (w.cd > 0.5 && 'i' in w.ziel ? 0.35 : 1), dt, K, nah * 0.75);
     if (d < nah && w.cd <= 0) { if ('h' in w.ziel) { s.hase = s.hase.filter(h => h !== z); s.weggefressen++; w.cd = 2.2; w.ziel = null; meld(s, 'gerissen', { p: R(z.p), id: w.id }); } else if (z.p[1] < 1.3) { w.cd = 1.15; meld(s, 'biss', { id: w.id }); const i = w.ziel.i; verletzt(s, i, Math.round(W.biss * (w.wild > 0 ? 1.2 : 1) * (s.sp.length > 1 ? 1 : 0.65)), 'wolf'); if (w.art === 'frost' && lebt(z) && !z.fluch && z.schutz <= 0) z.fluch = { art: 'kalt', t: 1.4, tick: 1 }; } }
   });
   if (!s.gundi && !s.wolf.length && !s.kommt.length) {
@@ -131,7 +148,7 @@ function gundi(s, dt, K) {
     if (T.t > 0) return;
     G.tut = null; G.pause = [0.75, 0.8, 0.7][G.phase]; G.um *= Math.random() < 0.5 ? -1 : 1;
     if (T.art === 'kratzen') { meld(s, 'hieb', { p: R(G.p) }); s.sp.forEach((m, i) => { const a = zu(G.p, m.p) - G.p[3]; if (weite(m.p, G.p) < 3.9 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.15) verletzt(s, i, 24, 'kratzen'); }); }
-    if (T.art === 'beissen') { const d = weite(G.p, z.p), f = Math.max(0, d - 1) / (d || 1); let n = [G.p[0] + (z.p[0] - G.p[0]) * f, 0, G.p[2] + (z.p[2] - G.p[2]) * f]; for (let i = 0; i < 8 && !leer(K, n[0], n[2], 0.8); i++) n = n.map((q, k) => q + (G.p[k] - q) * 0.2); G.tut = { art: 'sprung', t: VORLAUF.sprung, von: [...G.p], nach: n, i: T.i }; }
+    if (T.art === 'beissen') { const d = weite(G.p, z.p), f = Math.max(0, d - 1) / (d || 1); let n = [G.p[0] + (z.p[0] - G.p[0]) * f, 0, G.p[2] + (z.p[2] - G.p[2]) * f]; const q = freiBei(K, n[0], n[2], GUNDI.r); n = q && Math.hypot(q[0] - n[0], q[1] - n[2]) < 1.6 ? [q[0], 0, q[1]] : [G.k.x, 0, G.k.z]; G.tut = { art: 'sprung', t: VORLAUF.sprung, von: [...G.p], nach: n, i: T.i }; }
     if (T.art === 'stein') { wirfStein(s, G.p, z, false, 'stein'); if (s.sp.length > 1 && da.length > 1) wirfStein(s, G.p, s.sp[da.find(i => i !== T.i) ?? T.i], false, 'stein'); meld(s, 'wurf'); }
     if (T.art === 'brocken') { wirfStein(s, G.p, z, true, T.teil); meld(s, 'wurf', { gross: 1 }); G.pause = 1.2; }
     if (T.art === 'fluch') { const f = FLUCH[Math.floor(Math.random() * 3)]; for (const i of da) if (i === T.i || Math.random() < 0.45) { if (weite(s.sp[i].p, G.p) < 26 && s.sp[i].schutz <= 0) { s.sp[i].fluch = { art: f, t: FLUCHZEIT, tick: 1 }; meld(s, 'fluch', { i, art: f }); } } G.fluch = 15 + Math.random() * 5; }
@@ -140,8 +157,10 @@ function gundi(s, dt, K) {
   if (!da.length) return;
   if ((G.wechsel -= dt) <= 0 || !lebt(s.sp[G.ziel])) { G.wechsel = 5; G.ziel = da[Math.floor(Math.random() * da.length)]; }
   const z = s.sp[G.ziel], d = weite(G.p, z.p), sieht = frei([G.p[0], 2.9, G.p[2]], [z.p[0], z.p[1] + 1.3 * hoch(z), z.p[2]], K), wunsch = [2.2, 11, 12][G.phase], v = [4.3, 3.6, 3.3][G.phase]; G.fluch -= dt;
-  if (d > wunsch || !sieht) lauf(s, G, z.p, v, dt, K, GUNDI.r + 0.1); else { const x = (z.p[0] - G.p[0]) / d, q = (z.p[2] - G.p[2]) / d; if (G.phase) bewege(G.k, -q * G.um * v * 0.7 * dt - x * (d < 6 ? v * 0.6 * dt : 0), x * G.um * v * 0.7 * dt - q * (d < 6 ? v * 0.6 * dt : 0), dt, K); const soll = zu(G.p, z.p); G.p = [G.k.x, 0, G.k.z, G.p[3] + Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3])) * Math.min(1, dt * 7)]; }
-  if ((G.pause -= dt) > 0) return; const tu = (art, x = {}) => { G.tut = { art, t: VORLAUF[art], i: G.ziel, ...x }; meld(s, 'tut', { art, i: G.ziel }); };
+  // Wer das Ziel verloren hat, läuft ihm kurz nach, statt an der Baumkante zwischen Laufen und Kreisen zu wechseln
+  if (d > wunsch || !sieht) G.nach = G.phase ? 0.6 : 0; else G.nach = Math.max(0, (G.nach || 0) - dt);
+  if (d > wunsch || !sieht || G.nach > 0) lauf(s, G, z.p, v, dt, K, 2); else { if (G.phase) kreise(G, z.p, v * 0.7 * dt, d < 6 ? v * 0.6 * dt : 0, dt, K); const soll = zu(G.p, z.p); G.p = [G.k.x, G.k.y, G.k.z, G.p[3] + Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3])) * Math.min(1, dt * 7)]; }
+  if ((G.pause -= dt * RUHE) > 0) return; const tu = (art, x = {}) => { G.tut = { art, t: VORLAUF[art], i: G.ziel, ...x }; meld(s, 'tut', { art, i: G.ziel }); };
   if (G.fluch <= 0) return tu('fluch');
   if (d < 3.4) return tu('kratzen'); if (G.phase === 0) { if (d < 10 && sieht && Math.random() < dt * 3) tu('beissen'); return; }
   if (!sieht) return;
@@ -189,7 +208,7 @@ function gaben(s, dt) {
 }
 /* Nach der Szene: neue Kraft, ein Leben dazu, das vierte Rudel ist unterwegs */
 function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.stein = []; s.zeit = DAUER2; s.pause = 8; s.vorrat = 26 + s.sp.length * 4; s.sp.forEach(m => { m.rest = Math.min(ROLLEN, m.rest + 1); m.fluch = null; if (m.tot > 0) m.tot = 0.01; else { m.hp = m.max; m.schutz = 3; } }); meld(s, 'akt2'); }
-const HILFEN = { verletzt, meld, lauf, weite, zu, lebt, leer, platz, wolf: neuerWolf };
+const HILFEN = { verletzt, meld, lauf, kreise, weite, zu, lebt, leer, platz, wolf: neuerWolf };
 
 export default {
   id: 'hasen', min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),

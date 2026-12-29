@@ -36,3 +36,35 @@ for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Computer spielen z
   for (const n of [1, 2, 4]) { const aus = []; for (let r = 0; r < 3; r++) { const s = hasen.neu(n, Math.random, [], ['emre', 'dilek', 'leon', 'aylin'], id), a = {}; let t = 0, gu = 0; while (!hasen.ende(s)) { hasen.tick(s, 0.05, [0, 1, 2, 3].slice(0, n)); for (const e of s.ev) { const q = e.e === 'tut' ? e.art : e.e; a[q] = (a[q] || 0) + 1; } if (s.gundi && !gu) gu = t; if (++t % 7 === 0) JSON.stringify(hasen.sicht(s)); s.ev = []; for (const w of s.wolf) expect(Number.isFinite(w.p[0])).toBe(true); expect(t).toBeLessThan(36000); }
     aus.push(`${s.aus.sieger.length ? 'Sieg' : 'verloren'} ${Math.round(t / 20)}s Gundi ab ${Math.round(gu / 20)}s Akt ${s.akt} Welle ${s.welle} ${s.gundi ? `${s.gundi.art} HP ${Math.round(s.gundi.hp)} Phase ${s.gundi.phase + 1}` : ''} Punkte [${s.sp.map(m => m.pkt)}] Perks [${s.sp.map(m => m.perks.length + '+' + m.pap)}] Hasen [${s.sp.map(m => m.h)}] gerissen ${s.weggefressen}` + (r ? '' : ' ' + JSON.stringify(a))); } console.log(id, n, aus.join('\n   ')); }
 }, 180000);
+
+/* Der Spieler steht reihum hinter Bäumen und Automaten. Gemessen wird nur, wenn der Gegner laufen will: Umkehren fast auf der Stelle (Zittern) und eine Sekunde ohne Vorankommen (Hängen) */
+for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Gundi, Sirto und große Wölfe bleiben an Bäumen nicht hängen und zittern nicht`, () => {
+  const K = HASENKARTEN[id], dicke = K.boxen.filter(b => b.y1 > 1.4 && Math.abs(b.x0) < 24 && Math.abs(b.z0) < 24);
+  for (const [wer, phase] of [['gundi', 0], ['gundi', 1], ['gundi', 2], ['sirto', 0], ['sirto', 1], ['alpha', 0], ['gross', 0], ['klon', 0]]) {
+    const s = hasen.neu(1, Math.random, [], [], id), m = s.sp[0], wolf = wer in WOLF; s.wolf = []; s.kommt = []; s.welle = wer === 'sirto' ? 6 : 3; s.akt = wer === 'sirto' ? 2 : 1; s.pause = wolf ? 1e9 : 0.01; s.vorrat = 0;
+    if (wolf) s.wolf = [{ id: 999, art: wer, p: [0, 0, 6, 0], hp: 1e9, k: { x: 0, y: 0, z: 6, vy: 0, boden: true, r: wer === 'klon' ? 0.6 : 0.42, h: 1 }, cd: 1, zorn: 0, wer: 0 }]; else for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []);
+    let will = 0, um = 0, haengt = 0, starr = 0, l = [], n = 0;
+    for (let t = 0; t < 4000; t++) {
+      const g = wolf ? s.wolf[0] : s.gundi, G = s.gundi; if (t % 100 === 0) { const b = dicke[n++ * 7 % dicke.length], x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, d = Math.hypot(x - g.p[0], z - g.p[2]) || 1, w = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2 + 0.6; m.p = [x + (x - g.p[0]) / d * w, 0, z + (z - g.p[2]) / d * w].map((q, i) => (i === 1 ? 0 : Math.max(-22, Math.min(22, q)))).concat(0, 0); l = []; }
+      m.hp = m.max; m.tot = 0; m.fluch = null; s.hase = []; s.zeit = 500; if (G) { if (!t) G.neu = 0; G.phase = phase; G.hp = G.max; if (wer === 'gundi') G.hp *= [1, 0.6, 0.3][phase]; s.weg = []; }
+      hasen.tick(s, 0.05, []); s.ev = []; expect(g.p.every(Number.isFinite)).toBe(true); if (!wolf && hasen.sicht(s).gundi.neu) starr++; if (g.tut || g.wund > 0 || g.cd > 0.5 || Math.hypot(m.p[0] - g.p[0], m.p[2] - g.p[2]) < 3.6) { l = []; continue; }
+      will++; l.push([g.p[0], g.p[2]]); const e = l.length - 1; if (e > 1) { const a = l[e][0] - l[e - 1][0], b = l[e][1] - l[e - 1][1], c = l[e - 1][0] - l[e - 2][0], d = l[e - 1][1] - l[e - 2][1]; if (a * c + b * d < -0.3 * Math.hypot(a, b) * Math.hypot(c, d) && Math.hypot(a, b) > 0.02 && Math.hypot(c, d) > 0.02) um++; } if (e >= 20 && Math.hypot(l[e][0] - l[e - 20][0], l[e][1] - l[e - 20][1]) < 0.5) haengt++;
+    }
+    expect([wer, phase + 1, 'erstarrt nach dem Auftritt', starr]).toEqual([wer, phase + 1, 'erstarrt nach dem Auftritt', 0]); expect(will).toBeGreaterThan(200); expect([wer, phase + 1, 'Umkehren je Minute', um / will * 1200 < (wolf ? 30 : 8) ? 'ruhig' : um / will * 1200]).toEqual([wer, phase + 1, 'Umkehren je Minute', 'ruhig']); expect([wer, phase + 1, 'hängt', haengt / will < 0.03 ? 'nein' : haengt / will]).toEqual([wer, phase + 1, 'hängt', 'nein']);
+  }
+}, 60000);
+test('Gundi landet nach Sprung und Fressen nie in einem Hindernis', () => {
+  for (const id of hasen.karten) { const s = hasen.neu(1, Math.random, [], [], id), m = s.sp[0], K = HASENKARTEN[id], frei = p => !K.boxen.some(b => b.y1 > 0.6 && p[0] + GUNDI.r - 0.01 > b.x0 && p[0] - GUNDI.r + 0.01 < b.x1 && p[2] + GUNDI.r - 0.01 > b.z0 && p[2] - GUNDI.r + 0.01 < b.z1); s.welle = 3; s.pause = 0.01; s.wolf = []; s.kommt = []; for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []); const G = s.gundi; G.neu = 0;
+    for (const b of K.boxen.filter(b => b.y1 > 1.4 && Math.abs(b.x0) < 23 && Math.abs(b.z0) < 23)) { m.p = [b.x1 + 0.4, 0, (b.z0 + b.z1) / 2, 0, 0]; m.hp = m.max; m.tot = 0; m.rest = 3; m.schutz = 0; G.tut = { art: 'beissen', t: 0.01, i: 0 }; for (let i = 0; i < 40 && G.tut; i++) { m.hp = m.max; hasen.tick(s, 0.05, []); } expect([id, G.p, frei(G.p)]).toEqual([id, G.p, true]);
+      m.hp = 1; m.tot = 0; m.schutz = 0; m.p = [b.x1 + 0.4, 0, (b.z0 + b.z1) / 2, 0, 0]; G.tut = { art: 'kratzen', t: 0.01, i: 0 }; G.k.x = 0; G.k.z = 6; G.p = [m.p[0] + 2.5, 0, m.p[2], Math.PI / 2]; hasen.tick(s, 0.05, []); expect(G.tut?.art).toBe('fressen'); hasen.tick(s, 0.05, []); expect([id, G.p, frei(G.p)]).toEqual([id, G.p, true]); } }
+});
+/* Gundi und Sirto starten dicht an Bäumen, Zelten und Automaten, das Ziel steht weit weg: Nach spätestens 14 Sekunden müssen sie da sein */
+for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Gundi und Sirto kommen aus jeder engen Stelle heraus`, () => {
+  const K = HASENKARTEN[id], passt = (x, z, r) => Math.abs(x) < K.g - r && Math.abs(z) < K.g - r && !K.boxen.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1), eng = [], ziele = K.waffen.concat(K.herzen);
+  for (let x = -24; x <= 24; x += 0.7) for (let z = -24; z <= 24; z += 0.7) if (passt(x, z, 0.87) && !passt(x, z, 0.98)) eng.push([x, z]); expect(eng.length).toBeGreaterThan(60); const fest = [];
+  for (const wer of ['gundi', 'sirto']) for (let i = 0; i < eng.length; i += 3) {
+    const [x, z] = eng[i], q = ziele[i % ziele.length], s = hasen.neu(1, Math.random, [], [], id), m = s.sp[0], da = () => Math.hypot(s.gundi.p[0] - q[0], s.gundi.p[2] - q[1]) < 3.6; s.wolf = []; s.kommt = []; s.welle = wer === 'sirto' ? 6 : 3; s.akt = wer === 'sirto' ? 2 : 1; s.pause = 0.01; s.vorrat = 0; for (let k = 0; k < 3 && !s.gundi; k++) hasen.tick(s, 0.05, []);
+    const G = s.gundi; G.neu = 0; G.k.x = x; G.k.z = z; G.p = [x, 0, z, 0]; let t = 0; for (; t < 280 && !da(); t++) { G.fluch = 9; G.pause = 1; G.tut = null; m.p = [q[0], 0, q[1], 0, 0]; m.hp = m.max; hasen.tick(s, 0.05, []); s.ev = []; } if (!da()) fest.push([wer, +x.toFixed(1), +z.toFixed(1), q, G.p.map(v => +v.toFixed(1))]);
+  }
+  expect(fest).toEqual([]);
+}, 60000);

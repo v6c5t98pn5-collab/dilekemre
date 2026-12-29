@@ -9,7 +9,7 @@ const dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), TEMPO = [4.7, 4.2, 3.6, 
 
 /* h = Hilfen aus hasen.js */
 export function sirto(s, dt, K, h) {
-  const { verletzt, meld, lauf, weite, zu, lebt, leer, platz, wolf } = h, G = s.gundi, da = s.sp.flatMap((m, i) => (lebt(m) ? [i] : [])), n = s.sp.length;
+  const { verletzt, meld, lauf, kreise, weite, zu, lebt, leer, platz, wolf } = h, G = s.gundi, da = s.sp.flatMap((m, i) => (lebt(m) ? [i] : [])), n = s.sp.length;
   if (G.tot) return; G.wund = Math.max(0, (G.wund || 0) - dt);
   const zone = (x, z, t, r = 2.1) => s.zonen.push({ id: ++s.nr, p: [x, 0, z], r, t, max: t }), rufe = () => s.wolf.some(w => w.art !== 'klon') || s.kommt.length > 0;
   G.schild = G.phase === 2 && rufe();
@@ -49,7 +49,8 @@ export function sirto(s, dt, K, h) {
   G.ruf = (G.ruf ?? 0) - (rufe() ? 0 : dt); G.bild = (G.bild ?? 0) - (s.wolf.some(w => w.art === 'klon') ? 0 : dt);
   if (G.wund > 0) return;
   const d = weite(G.p, z.p), sieht = frei([G.p[0], 1.6, G.p[2]], [z.p[0], z.p[1] + 1.2 * hoch(z), z.p[2]], K), v = TEMPO[G.phase], wunsch = G.phase === 2 && G.schild ? 9 : 3;
-  if (d > wunsch || !sieht) lauf(s, G, z.p, v, dt, K, SIRTO.r + 0.1); else { const x = (z.p[0] - G.p[0]) / (d || 1), q = (z.p[2] - G.p[2]) / (d || 1); bewege(G.k, -q * G.um * v * 0.55 * dt, x * G.um * v * 0.55 * dt, dt, K); G.p = [G.k.x, 0, G.k.z, G.p[3]]; wende(zu(G.p, z.p), 6); }
+  if (d > wunsch || !sieht) G.nach = d > 5 ? 0.6 : 0; else G.nach = Math.max(0, (G.nach || 0) - dt);
+  if (d > wunsch || !sieht || G.nach > 0 && d > 2.4) lauf(s, G, z.p, v, dt, K, 2); else { kreise(G, z.p, v * 0.55 * dt, 0, dt, K); G.p = [G.k.x, G.k.y, G.k.z, G.p[3]]; wende(zu(G.p, z.p), 6); }
   if ((G.pause -= dt) > 0) return; G.um = Math.random() < 0.5 ? -1 : 1;
   const tu = (art, x = {}) => { G.tut = { art, t: SVOR[art] * (G.phase === 4 ? 0.85 : 1), i: G.ziel, ...x }; meld(s, 'tut', { art, i: G.ziel }); };
   if (G.phase === 2 && G.ruf <= 0) return tu('heulen'); if (G.phase === 3 && G.bild <= 0) return tu('spiegel');

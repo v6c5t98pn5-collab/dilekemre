@@ -1,6 +1,5 @@
 /* Maps für „Hasen retten“: Wald mit Lagerfeuer, Feld mit Hütten, Spielplatz. Meter, y nach oben, yaw 0 schaut nach -z.
    teile = Dinge, die Gundi ausreißen und werfen kann: [Art, x, z, Drehung in Vierteln]. Fehlt eins, fehlen auch seine Hindernisse. */
-import { weg as wegSuche } from './karten.js';
 const G = 25;
 function zufall(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /* Hindernisse je Ding, relativ zur Mitte: [x, y, z, Breite, Höhe, Tiefe] */
@@ -39,4 +38,56 @@ export const HASENKARTEN = {
 /* Map ohne die Teile, die Gundi schon geworfen hat; weg = Liste von Nummern */
 const merker = new Map();
 export function karteOhne(id, weg) { const s = id + ':' + weg.join(); if (!weg.length) return HASENKARTEN[id]; if (!merker.has(s)) { if (merker.size > 300) merker.clear(); const K = HASENKARTEN[id]; merker.set(s, { ...K, netze: {}, boxen: K.boxen.filter(b => !weg.includes(b.teil)) }); } return merker.get(s); }
-export const pfad = wegSuche;
+
+/* ---- Laufwege für Gundi, Sirto und die Wölfe ----
+   Alles rechnet mit der Breite der Figur, damit niemand mit der Schulter an einem Baum hängen bleibt. Über Kanten bis 0,4 m steigen sie hinweg. */
+const KANTE = 0.4;
+export const leer = (K, x, z, r) => Math.abs(x) < K.g - r && Math.abs(z) < K.g - r && !K.boxen.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1);
+/* Kommt eine Figur mit Radius r geradeaus von (x, z) nach (X, Z)? Was sie am Start schon berührt, zählt erst, wenn sie weiter hineinliefe. luft = Abstand, der dabei bleiben soll */
+export function breitFrei(K, x, z, X, Z, r, y = 0, luft = 0.04, kante = KANTE) {
+  const ax = Math.min(x, X) - r - luft, ex = Math.max(x, X) + r + luft, az = Math.min(z, Z) - r - luft, ez = Math.max(z, Z) + r + luft, dx = X - x, dz = Z - z;
+  for (const b of K.boxen) {
+    if (b.x0 >= ex || b.x1 <= ax || b.z0 >= ez || b.z1 <= az || b.y1 <= y + kante) continue;
+    let e = r + luft; if (x + e > b.x0 && x - e < b.x1 && z + e > b.z0 && z - e < b.z1) e = r - 0.001;
+    let a = 0, o = 1;
+    if (Math.abs(dx) < 1e-9) { if (x <= b.x0 - e || x >= b.x1 + e) continue; } else { const u = (b.x0 - e - x) / dx, v = (b.x1 + e - x) / dx; a = Math.max(a, Math.min(u, v)); o = Math.min(o, Math.max(u, v)); }
+    if (Math.abs(dz) < 1e-9) { if (z <= b.z0 - e || z >= b.z1 + e) continue; } else { const u = (b.z0 - e - z) / dz, v = (b.z1 + e - z) / dz; a = Math.max(a, Math.min(u, v)); o = Math.min(o, Math.max(u, v)); }
+    if (a < o) return false;
+  }
+  return true;
+}
+/* Raster mit n Feldern je Meter: 1 = dort passt die Figur nicht hin */
+function raster(K, r, n, kante) {
+  const G = K.g, B = G * 2 * n, netz = new Uint8Array(B * B), von = v => Math.max(0, Math.floor((v + G) * n - 0.5) + 1), bis = v => Math.min(B - 1, Math.ceil((v + G) * n - 0.5) - 1);
+  for (const b of K.boxen) if (b.y1 > kante) for (let j = von(b.z0 - r), a = von(b.x0 - r), e = bis(b.x1 + r); j <= bis(b.z1 + r); j++) if (e >= a) netz.fill(1, j * B + a, j * B + e + 1);
+  return netz;
+}
+function suche(K, x, z, X, Z, r, y, n, luft, kante) {
+  const G = K.g, B = G * 2 * n, netz = (K.netze[`breit${r},${n}`] ||= raster(K, r + luft, n, kante)), m = v => Math.max(0, Math.min(B - 1, Math.floor((v + G) * n))), px = i => (i % B + 0.5) / n - G, pz = i => (Math.floor(i / B) + 0.5) / n - G, geht = f => breitFrei(K, x, z, px(f), pz(f), r, y, luft * 0.6, kante);
+  const weit = new Int32Array(B * B).fill(1e9), vor = new Int32Array(B * B).fill(-1), faecher = Array.from({ length: 16 }, () => []); let offen = 0;
+  const rein = (i, d, v) => { if (netz[i] || d >= weit[i]) return; weit[i] = d; vor[i] = v; faecher[d % 16].push(i); offen++; };
+  // Start: Felder ringsum, die geradeaus erreichbar sind (das eigene kann zu eng sein)
+  const a = m(x), c = m(z); for (const R of [1, 2]) { if (offen) break; for (let j = Math.max(0, c - R); j <= Math.min(B - 1, c + R); j++) for (let i = Math.max(0, a - R); i <= Math.min(B - 1, a + R); i++) { const f = j * B + i; if (!netz[f] && geht(f)) rein(f, Math.round(Math.hypot(px(f) - x, pz(f) - z) * 5 * n), -1); } }
+  const ende = m(Z) * B + m(X); let ziel = -1, nah = 1e9; // von allen erreichbaren Feldern das nächste am Ziel
+  for (let d = 0; offen; d++) { const l = faecher[d % 16]; faecher[d % 16] = []; offen -= l.length; for (const f of l) {
+    if (weit[f] !== d) continue; const q = Math.hypot(px(f) - X, pz(f) - Z) + d * 1e-4; if (q < nah) { nah = q; ziel = f; }
+    if (f === ende) { offen = 0; break; }
+    const i = f % B, L = i > 0 && !netz[f - 1], R = i < B - 1 && !netz[f + 1], O = f >= B && !netz[f - B], U = f < B * B - B && !netz[f + B];
+    if (L) rein(f - 1, d + 5, f); if (R) rein(f + 1, d + 5, f); if (O) rein(f - B, d + 5, f); if (U) rein(f + B, d + 5, f);
+    if (L && O) rein(f - B - 1, d + 7, f); if (R && O) rein(f - B + 1, d + 7, f); if (L && U) rein(f + B - 1, d + 7, f); if (R && U) rein(f + B + 1, d + 7, f);
+  } }
+  if (ziel < 0) return { nah, p: null }; if (nah > Math.hypot(x - X, z - Z) - 0.1) return { nah, p: null };
+  for (let f = ziel; ; f = vor[f]) if (vor[f] < 0 || geht(f)) return { nah, p: [px(f), pz(f)] };
+}
+/* Nächster Punkt auf dem Weg zu (X, Z): so weit voraus, wie man in voller Breite geradeaus kommt. Ist das Ziel zu eng, geht es zum nächsten erreichbaren Platz.
+   Steckt die Figur in einer engen Lücke, sucht ein feineres Raster den Ausgang, dort auch über Baumstämme und Bänke. null = näher geht es nicht */
+export function wegpunkt(K, x, z, X, Z, r, y = 0) {
+  const a = suche(K, x, z, X, Z, r, y, 1, 0.06, KANTE); if (a.nah < 3) return a.p;
+  const b = suche(K, x, z, X, Z, r, y, 2, 0.01, 0.55); return b.nah < a.nah - 0.8 ? b.p : a.p;
+}
+/* Notausgang aus einer Lücke, in die sonst nur ein Sturmlauf oder Sprung führt: nächster Platz, von dem es weitergeht; null = es liegt nicht an der Lücke */
+export function ausweg(K, x, z, X, Z, r) {
+  const d = Math.hypot(X - x, Z - z);
+  for (let w = 0.25; w < 3.1; w += 0.25) for (let i = 0; i < 12; i++) { const a = x + Math.sin(i * Math.PI / 6) * w, c = z + Math.cos(i * Math.PI / 6) * w; if (leer(K, a, c, r + 0.02) && suche(K, a, c, X, Z, r, 0, 1, 0.06, KANTE).nah < d - 2) return [a, c]; }
+  return null;
+}
