@@ -24,11 +24,16 @@ const fT = [['huette', -14.5, -17.5, 0], ['huette', 15, 15, 2], ['huette', -17, 
 const fF = [['brunnen', 0, 0, 0], ['puppe', 6, -8, 0], ['zaun', -8, 7, 0], ['zaun', -11, 8.8, 0], ['zaun', 14, -1.5, 1], ['zaun', 14, 2, 1], ['zaun', -1.5, -20, 0], ['zaun', 2.5, -20, 0]];
 const sT = [['rutsche', -8, -4, 0], ['schaukel', 9, 4, 1], ['spielhaus', -15, 17, 1], ['spielhaus', 16, -17, 3], ['karussell', 14, 14.5, 0], ['wippe', -14, 0, 0], ['wippe', 6, -15, 1], ['kletter', -11, 10, 0], ['rutsche', 18, 3, 1], ['block', 1, 13, 0], ['block', 2.7, 13.4, 0], ['block', -19, -15, 0], ['block', 9, -10, 0], ['wipptier', -6, 17, 0], ['wipptier', -20, 7, 1], ['wipptier', 11, -19, 0], ['stein', 20, 20, 0], ['stein', -13, -19, 0]];
 const sF = [['sand', 0, 0, 0], ['bank', -7, 5.5, 0], ['bank', 7, -5, 0], ['bank', 21.5, -8, 1], ['bank', -4, -18, 0], ['brunnen', 20, 11.5, 0]];
-const mach = (id, name, teile, fest) => ({ id, name, g: G, teile, fest, netze: {}, start: START, waffen: WAFFEN, herzen: HERZEN, boxen: [...teile.flatMap((t, i) => kasten(t, i)), ...fest.flatMap(t => kasten(t)), ...rand] });
+/* Acht Automaten (Perks, Glückskiste, Schmiede) im Kreis verteilt, jeder mit freiem Weg ringsum: [x, z, Drehung]. Reihenfolge wie LADEN in hasenextra.js */
+FORM.automat = [[0, 0, 0, 1, 2, 1]];
+function automaten(saat, l) { const z = zufall(saat), aus = []; for (let i = 0; i < 8; i++) for (let v = 0; v < 900; v++) { const a = (i + 0.5 + (z() - 0.5) * (0.5 + v / 900)) * Math.PI / 4, r = 7.5 + z() * 13, x = Math.sin(a) * r, y = Math.cos(a) * r; if (Math.max(Math.abs(x), Math.abs(y)) > G - 2.6 || !frei([...l, ...aus.map(q => ['automat', q[0], q[1]])], x, y, 2.35)) continue; const p = [+x.toFixed(1), +y.toFixed(1)]; aus.push([...p, +Math.atan2(p[0], p[1]).toFixed(2)]); break; } return aus; }
+const alsArt = l => l.map(q => ['automat', q[0], q[1], 0]);
+const mach = (id, name, teile, fest, stationen) => ({ stationen, id, name, g: G, teile, fest, netze: {}, start: START, waffen: WAFFEN, herzen: HERZEN, boxen: [...teile.flatMap((t, i) => kasten(t, i)), ...fest.flatMap(t => kasten(t)), ...alsArt(stationen).flatMap(t => kasten(t)), ...rand] });
+const wA = automaten(5, [...wT, ...wF]), fA = automaten(9, [...fT, ...fF]), sA = automaten(4, [...sT, ...sF]);
 export const HASENKARTEN = {
-  lager: mach('lager', 'Wald mit Lagerfeuer', wT, [...wF, ...streu(77, 46, [...wT, ...wF], 'baum', 1.25, 6)]),
-  feld: mach('feld', 'Feld mit Jägerhütten', fT, [...fF, ...streu(31, 9, [...fT, ...fF], 'baum', 1.6, 15)]),
-  spielplatz: mach('spielplatz', 'Spielplatz', sT, [...sF, ...streu(12, 12, [...sT, ...sF], 'baum', 1.6, 14)])
+  lager: mach('lager', 'Wald mit Lagerfeuer', wT, [...wF, ...streu(77, 46, [...wT, ...wF, ...alsArt(wA)], 'baum', 1.25, 6)], wA),
+  feld: mach('feld', 'Feld mit Jägerhütten', fT, [...fF, ...streu(31, 9, [...fT, ...fF, ...alsArt(fA)], 'baum', 1.6, 15)], fA),
+  spielplatz: mach('spielplatz', 'Spielplatz', sT, [...sF, ...streu(12, 12, [...sT, ...sF, ...alsArt(sA)], 'baum', 1.6, 14)], sA)
 };
 /* Map ohne die Teile, die Gundi schon geworfen hat; weg = Liste von Nummern */
 const merker = new Map();
