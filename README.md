@@ -48,6 +48,9 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
 | `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |
 | `regeln/hasen*.js`, `regeln/sirto.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, sechs Rudel, die Bosse Gundi und Sirto, Perks und Sonderwaffen (`hasenextra.js`), Szenen und Geräusche |
+| `regeln/sirto.js`, `regeln/sirtowaffen.js` | Sirto, der Endboss: fünf Phasen, Eisschwerter, rote Schnitte, zwei Raben. Stärke einstellen: `SIRTO.hp`, `TEMPO`, `PAUSE`, `HAERTE` |
+| `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, der Finisher mit den fünf Planeten, seine Töne |
+| `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.
@@ -61,3 +64,4 @@ sobald niemand spielt. Ohne Server funktioniert alles gegen den Computer.
 ## Testen
 
 `bun test` lässt den Computer alle Spiele gegen sich selbst durchspielen.
+`bun test/hasen-spieler.js voll 1 40` misst, wie oft der Computer Hasen retten gewinnt (Spielerzahl, Runden, dahinter auf Wunsch die Stufe).
