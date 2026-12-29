@@ -75,7 +75,7 @@ export default function (feld, api) {
   function ansage(t, unter = '', farbe = '#ffffff') { const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = t; d.lastChild.textContent = unter; d.style.setProperty('--f', farbe); $('.ansage').replaceChildren(d); setTimeout(() => d.remove(), 1900); }
   /* Abschussmeldung: wer, womit, wen */
   function eintrag(von, an, waffe, kopfT, gran) { const d = document.createElement('div'), bild = i => kopf(i < 0 ? bid : pl[i].fig); d.className = von === ich ? 'gut' : an === ich ? 'schlecht' : ''; d.innerHTML = `${bild(von)}${gran ? '<em>Granate</em>' : waffe == null ? `<em>${X?.waffe}</em>` : `<img src="bilder/waffe-${pl[von].fig}-${waffe}.webp" alt="">`}${kopfT ? '<em>Kopf</em>' : ''}${bild(an)}`; const l = $('.verlauf'); l.append(d); while (l.children.length > 3) l.firstChild.remove(); setTimeout(() => d.remove(), 5000); }
-  const nimm = i => { if (i === w) return; w = i; if (ladenBis) Ton.waffe('halt'); ladenBis = 0; letzte = performance.now(); Ton.waffe('wechsel'); S.zielen(false); zieh = 1; bereitAb = Math.max(bereitAb, letzte + 250); if (handy) meld(WAFFEN[i].name, 1100); hud(); };
+  const nimm = i => { if (i === w || !WAFFEN[i]) return; w = i; if (ladenBis) Ton.waffe('halt'); ladenBis = 0; letzte = performance.now(); Ton.waffe('wechsel'); S.zielen(false); zieh = 1; bereitAb = Math.max(bereitAb, letzte + 250); if (handy) meld(WAFFEN[i].name, 1100); hud(); };
   const lade = () => { if (!tot && !ladenBis && muni[w] < WAFFEN[w].magazin) { api.zug({ tu: 'lad', w }); ladenBis = performance.now() + WAFFEN[w].laden * 1000; Ton.waffe('nachladen', pl[ich].fig, w, WAFFEN[w].laden); hud(); } };
   const karten = [...box.querySelectorAll('[data-w]')];
   function hud() {

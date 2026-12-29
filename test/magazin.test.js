@@ -37,7 +37,7 @@ test('ehrliches Handy: jeder Schuss zÃ¤hlt, auch wenn Nachrichten schwankend spÃ
   }
 });
 test('Hasen: Magazin und Tasche; aufheben, nachladen, Munition geht nie ins Minus', () => {
-  const s = hasen.neu(1, Math.random, [], ['emre'], 'feld'), m = s.sp[0], W = ARSENAL.emre, b = s.boden.find(q => q.w === 1); m.schutz = 999; peng(hasen, s, 1); expect(m.mag).toEqual([0, 0, 0]);
+  const s = hasen.neu(1, Math.random, [], ['emre'], 'feld'), m = s.sp[0], W = ARSENAL.emre, b = s.boden.find(q => q.w === 1); m.schutz = 999; peng(hasen, s, 1); expect(m.mag).toEqual([0, 0, 0, 0, 0]);
   m.p = [...b.p, 0, 0]; hasen.tick(s, 0.05, []); expect(m.mag[1]).toBe(W[1].magazin); expect(m.mun[1]).toBe(W[1].magazin * 2); s.ev = []; let n = 0;
   for (let t = 0; t < 90; t += 0.05) { m.p = [20, 0, 20, 0, 0]; b.weg = 9; s.wolf = []; s.pause = 9; m.schuss = 0; peng(hasen, s, 1); hasen.tick(s, 0.05, []); n += zaehl(s); s.ev = []; expect(m.mag[1] + m.mun[1]).toBeGreaterThanOrEqual(0); } expect(n).toBe(W[1].magazin * 3); expect(m.mun[1]).toBe(0); expect(m.lad).toBe(null);
   hasen.zug(s, 0, { tu: 'schuss', w: 3, r: [0, 0, -1], t: [] }); expect(s.ev.some(e => e.e === 'faust')).toBe(true);

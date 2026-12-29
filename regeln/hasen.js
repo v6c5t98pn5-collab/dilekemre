@@ -239,7 +239,7 @@ export default {
     gabe: s.gabe.map(g => [g.id, g.w, g.p[0], g.p[2], rund(g.t)]), kraft: [Math.ceil(s.kraft.sofort), Math.ceil(s.kraft.doppelt)], zonen: s.zonen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), q.r, rund(q.t / q.max)]), wellen: s.wellen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), rund(q.r)]),
     hase: s.hase.map(h => [h.id, ...R(h.p), h.v || 0, h.gold ? 1 : 0, h.f]), wolf: s.wolf.map(w => [w.id, ARTEN.indexOf(w.art), ...R(w.p), Math.round(w.hp / WOLF[w.art].hp * 100), (w.eis > 0 ? 1 : 0) + (w.brand > 0 ? 2 : 0) + (w.wild > 0 ? 4 : 0) + (w.satz ? 8 : 0)]), stein: s.stein.map(w => [w.id, w.art, w.gross ? 1 : 0, ...R(w.p), ...R(w.v)]),
     gundi: s.gundi && { art: s.gundi.art, schild: s.gundi.schild ? 1 : 0, an: s.gundi.tut?.an ? 1 : 0, wund: s.gundi.wund > 0 ? 1 : 0, p: R(s.gundi.p), hp: Math.ceil(s.gundi.hp), max: s.gundi.max, phase: s.gundi.phase, neu: s.gundi.neu > 0, tut: s.gundi.tut?.art || null, t: rund(s.gundi.tut?.t || 0), teil: s.gundi.tut?.teil || null, wen: s.gundi.tut?.i ?? s.gundi.ziel, tot: !!s.gundi.tot },
-    sp: s.sp.map(m => ({ p: R(m.p), l: m.l, hp: Math.round(m.hp), tot: m.tot > 0 ? rund(m.tot) : 0, rest: m.rest, sch: m.schutz > 0, h: m.h, k: m.k, d: m.d, w: m.w, mun: m.mun, mag: m.mag, x: m.extra, max: m.max, pkt: m.pkt, perks: m.perks, pap: m.pap, hal: m.hal, lad: m.lad ? 1 : 0, fluch: m.fluch?.art || null }))
+    sp: s.sp.map(m => ({ p: R(m.p), l: m.l, hp: Math.round(m.hp), tot: m.tot > 0 ? Math.max(0.01, rund(m.tot)) : 0, rest: m.rest, sch: m.schutz > 0, h: m.h, k: m.k, d: m.d, w: m.w, mun: m.mun, mag: m.mag, x: m.extra, max: m.max, pkt: m.pkt, perks: m.perks, pap: m.pap, hal: m.hal, lad: m.lad ? 1 : 0, fluch: m.fluch?.art || null }))
   })
 };
 export { FORM };

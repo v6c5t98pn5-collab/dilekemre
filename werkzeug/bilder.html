@@ -12,6 +12,7 @@ import { bilderDa, gehe, lade, laidaPose, mensch as mensch3 } from '../spiele/ec
 import { MAPS } from '../regeln/waldkarte.js';
 import { hasenwelt } from '../spiele/hasenwelt.js';
 import { gundi, hase, wolf } from '../spiele/hasenmodelle.js';
+import { sonderwaffe } from '../spiele/hasentiere.js';
 import { gundiPose } from '../spiele/hasenszenen.js';
 import { HASENKARTEN } from '../regeln/hasenkarten.js';
 const F = ['dilek', 'emre', 'mira', 'leon', 'aylin', 'kaan'], aus = {}, r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -26,6 +27,7 @@ for (const id of F) {
   const t = buehne(), n = mensch(id, false); n.g.children.forEach(c => { c.visible = c === n.k; }); n.k.rotation.y = 0.15; t.add(n.g); foto('frei-' + id, t, kam(7.6, [0, 1.6, -8], [0, 1.58, 0]), 200, 200);
   for (let i = 0; i < 3; i++) { const u = buehne(), g = waffe(id, i), box = new T.Group(); g.position.z = [0.13, 0.13, 0.22][i]; box.add(g); box.rotation.y = -Math.PI / 2 + 0.4; u.add(box); foto(`waffe-${id}-${i}`, u, kam(i === 2 ? 6.6 : 4.9, [0, 0.35, -5], [0, 0.01, 0]), 260, 130); }
 }
+for (let i = 0; i < 6; i++) { const u = buehne(), g = sonderwaffe(i), box = new T.Group(); g.position.z = 0.2; box.add(g); box.rotation.y = -Math.PI / 2 + 0.4; u.add(box); foto(`waffe-extra-${i}`, u, kam(10, [0, 0.35, -5], [0, 0.02, 0]), 260, 130); }
 for (const a of ['gelb', 'weiss', 'hell']) for (const n of [0, 1]) { const s = buehne(), v = vogel(a); v.rotation.y = 1.15; v.fl.forEach(w => { w.rotation.z = w.s * (n ? 0.95 : -0.45); }); s.add(v); foto(`vogel-${a}-${n}`, s, kam(4.5, [0, 0.6, -8], [0, 0.03, 0]), 180, 158); }
 { const s = buehne(), m = laida(); s.add(m.g); m.tafel.visible = false; m.g.rotation.y = 0.15; foto('kopf-laida', s, kam(8.6, [0, 1.6, -8], [0, 1.62, 0]), 200, 200); }
 { const s = buehne(), m = clown(); m.hammer.visible = m.kuchen.visible = false; m.g.rotation.y = 0.15; s.add(m.g); foto('kopf-clown', s, kam(10, [0, 1.75, -8], [0, 1.72, 0]), 200, 200); }

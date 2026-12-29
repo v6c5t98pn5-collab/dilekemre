@@ -42,7 +42,7 @@ export function sirto(s, dt, K, h) {
     if (T.art === 'stampf') { s.wellen.push({ id: ++s.nr, p: [G.p[0], 0, G.p[2]], r: 1, traf: [] }); meld(s, 'landet', { p: [G.p[0], 0, G.p[2]] }); }
     if (T.art === 'heulen') { s.kommt.push(...Array(3 + Math.floor(n / 2)).fill('frost'), 'schatten', ...(n > 2 ? ['schatten'] : [])); s.wneu = 0.1; G.ruf = 13; }
     if (T.art === 'spiegel') { // Sirto und die Trugbilder tauchen rund um das Ziel auf
-      const m = s.sp[T.i], w0 = Math.random() * 6.3, orte = []; for (let k = 0; k < 4; k++) { let p = null; for (let v = 0; v < 8 && !p; v++) { const a = w0 + k * 1.571 + v * 0.35 * (v % 2 ? 1 : -1), d = 8.5 - v * 0.4, x = m.p[0] + Math.sin(a) * d, q = m.p[2] + Math.cos(a) * d; if (leer(K, x, q, 1)) p = [x, 0, q, 0]; } orte.push(p || platz(s, 1, (x, q) => Math.hypot(x - m.p[0], q - m.p[2]) > 6)); }
+      const m = s.sp[T.i], w0 = Math.random() * 6.3, orte = []; for (let k = 0; k < 4; k++) { let p = null; for (let v = 0; v < 8 && !p; v++) { const a = w0 + k * 1.571 + v * 0.35 * (v % 2 ? 1 : -1), d = 8.5 - v * 0.4, x = m.p[0] + Math.sin(a) * d, q = m.p[2] + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(q)) < K.g - 1.8 && leer(K, x, q, 1)) p = [x, 0, q, 0]; } orte.push(p || platz(s, 1, (x, q) => Math.hypot(x - m.p[0], q - m.p[2]) > 6)); }
       const [ich, ...trug] = orte; meld(s, 'spiegel', { l: [[...G.p.slice(0, 3)], ...orte.map(o => o.slice(0, 3))] }); G.k.x = ich[0]; G.k.z = ich[2]; G.p = [ich[0], 0, ich[2], zu(ich, m.p)]; for (const o of trug) { o[3] = zu(o, m.p); wolf(s, 'klon', o); } G.bild = 15; }
     return;
   }

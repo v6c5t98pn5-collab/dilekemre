@@ -47,7 +47,7 @@ und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
 | `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |
-| `regeln/hasen*.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, Tiere, Boss, Szenen und Geräusche |
+| `regeln/hasen*.js`, `regeln/sirto.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, sechs Rudel, die Bosse Gundi und Sirto, Perks und Sonderwaffen (`hasenextra.js`), Szenen und Geräusche |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.

@@ -20,22 +20,25 @@ export function hase(art = 0, gold = false) {
   return { g: gruppe(q.rumpf.clone(), k, v, hi), k, ohren, v, h: hi };
 }
 
-// ---- Wölfe: klein grau, mittel braun, groß schwarz mit Narben ----
-const PELZ = [['#9c9792', '#d8d3ca', '#6b6662'], ['#7a5d43', '#b89a78', '#4b3626'], ['#3d3838', '#6d6462', '#1f1b1c']], woelfe = [];
+// ---- Wölfe: klein grau, mittel braun, groß schwarz mit Narben. Sirtos Rudel: Frostwolf, Schattenwolf, Alpha ----
+const PELZ = [['#9c9792', '#d8d3ca', '#6b6662'], ['#7a5d43', '#b89a78', '#4b3626'], ['#3d3838', '#6d6462', '#1f1b1c'], ['#9fc3da', '#e6f4fb', '#5f8aa8'], ['#2b2440', '#574a78', '#14101f'], ['#5a2226', '#a8786a', '#2a1012']], AUGE = ['#ffd33d', '#ff9d2e', '#ff4438', '#c9f6ff', '#c77dff', '#ffef5a'], woelfe = [];
+export const GROESSE = [0.69, 1, 1.44, 0.86, 1.14, 1.72, 0.86];
 export function wolf(art) {
   const [f, h, d] = PELZ[art]; woelfe[art] ||= (() => {
     const z = zufall(art * 7 + 3), r = new Bau().b(0.46, 0.5, 0.62, f, 0, 0.78, -0.3).b(0.38, 0.4, 0.72, f, 0, 0.76, 0.3).b(0.52, 0.34, 0.4, d, 0, 0.94, -0.34).b(0.3, 0.16, 1.1, h, 0, 0.55, 0);
     for (let i = 0; i < 16; i++) r.b(0.08, 0.14 + z() * 0.1, 0.1, i % 3 ? d : f, (z() - 0.5) * 0.34, 1.0 + z() * 0.12, -0.55 + i * 0.075, -0.6);
-    if (art === 2) r.b(0.03, 0.04, 0.34, '#9c3a3a', 0.24, 0.82, -0.2, 0.5).b(0.03, 0.04, 0.3, '#9c3a3a', 0.24, 0.74, -0.12, 0.5);
+    if (art === 3 || art === 5) for (let i = 0; i < 7; i++) r.stab([(z() - 0.5) * 0.3, 1.08, -0.5 + i * 0.13], [(z() - 0.5) * 0.5, 1.3 + z() * 0.16, -0.38 + i * 0.13], 0.05, art === 3 ? '#c9f1ff' : '#e9e2cf', 0.015);
+    if (art === 5) r.b(0.56, 0.1, 0.12, '#2b2e36', 0, 1.02, -0.62).b(0.12, 0.14, 0.05, '#ffd33d', 0, 0.8, -0.66);
+    if (art === 2 || art === 5) r.b(0.03, 0.04, 0.34, '#9c3a3a', 0.24, 0.82, -0.2, 0.5).b(0.03, 0.04, 0.3, '#9c3a3a', 0.24, 0.74, -0.12, 0.5);
     const kopf = new Bau().b(0.36, 0.34, 0.32, f, 0, 0, 0).b(0.44, 0.26, 0.14, d, 0, 0.02, 0.12).b(0.2, 0.15, 0.3, h, 0, -0.03, -0.28).b(0.21, 0.05, 0.3, f, 0, 0.06, -0.27).b(0.1, 0.07, 0.05, '#0d0d10', 0, 0.05, -0.435);
     for (const s of [-1, 1]) { kopf.b(0.11, 0.16, 0.07, d, s * 0.12, 0.23, 0.02).b(0.06, 0.09, 0.03, '#c98b8b', s * 0.12, 0.22, -0.02).b(0.1, 0.03, 0.04, d, s * 0.1, 0.115, -0.165, 0, 0, s * 0.35); for (let i = 0; i < 3; i++) kopf.b(0.025, 0.06, 0.025, '#fffbe8', s * 0.085, -0.125, -0.4 + i * 0.09); }
-    const auge = new Bau(); for (const s of [-1, 1]) auge.b(0.07, 0.05, 0.02, ['#ffd33d', '#ff9d2e', '#ff4438'][art], s * 0.1, 0.07, -0.165);
+    const auge = new Bau(); for (const s of [-1, 1]) auge.b(0.07, 0.05, 0.02, AUGE[art], s * 0.1, 0.07, -0.165);
     const kiefer = new Bau().b(0.17, 0.06, 0.3, h, 0, -0.02, -0.13).b(0.1, 0.02, 0.24, '#d9566a', 0, 0.02, -0.12); for (const s of [-1, 1]) kiefer.b(0.025, 0.06, 0.025, '#fffbe8', s * 0.065, 0.03, -0.25);
     const bein = new Bau().b(0.14, 0.34, 0.17, f, 0, -0.15, 0).b(0.1, 0.32, 0.11, d, 0, -0.44, 0.02).b(0.14, 0.08, 0.2, d, 0, -0.6, -0.04).b(0.13, 0.03, 0.04, '#e9e2cf', 0, -0.62, -0.15), schweif = new Bau().b(0.14, 0.14, 0.34, f, 0, 0, 0.14).b(0.19, 0.19, 0.3, d, 0, -0.02, 0.4).b(0.1, 0.1, 0.14, h, 0, -0.02, 0.6);
     return { r: r.netz(), k: kopf.netz(), a: leucht(auge), ki: kiefer.netz(), b: bein.netz(), s: schweif.netz() };
   })();
   const q = woelfe[art], ki = an(q.ki.clone(), 0, -0.12, -0.13), k = an(gruppe(q.k.clone(), q.a.clone(), ki), 0, 1.0, -0.72), b = [[-0.15, -0.42], [0.15, -0.42], [-0.13, 0.52], [0.13, 0.52]].map(([x, z]) => an(q.b.clone(), x, 0.64, z)), s = an(q.s.clone(), 0, 0.88, 0.62);
-  const g = gruppe(q.r.clone(), k, ...b, s); g.scale.setScalar([0.69, 1, 1.44][art]); return { g, k, ki, b, s };
+  const g = gruppe(q.r.clone(), k, ...b, s); g.scale.setScalar(GROESSE[art]); return { g, k, ki, b, s };
 }
 
 // ---- Gundi: Werwolf auf zwei Beinen, gut drei Meter groß ----

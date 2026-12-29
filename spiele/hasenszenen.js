@@ -1,4 +1,4 @@
-/* Hasen retten: wie Gundi sich bewegt, wie er jemanden frisst, und das glückliche Ende */
+/* Hasen retten: wie Gundi sich bewegt, wie er jemanden frisst, und der Hase in Dileks Armen (Grundlage für Raub und Finale in hasenfilm.js) */
 import * as T from '../vendor/three.js';
 import { FIG, VOEGEL } from '../figuren.js';
 import { flattern, mensch, vogel } from './modelle.js';
@@ -42,17 +42,17 @@ export class Fressen {
 /* Ende: Ein Hase läuft zu Dilek und springt ihr in die Arme, ihre drei Vögel landen auf ihm */
 export class Gluecklich {
   constructor(sz, fx, K, lied) {
-    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch('dilek'); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(3); this.h.g.scale.setScalar(1.2); this.v = VOEGEL.map(vogel); g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
+    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch('dilek'); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(0); this.h.g.scale.setScalar(1.2); this.v = VOEGEL.map(vogel); g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
     const l = this.licht = new T.PointLight('#ffd9a0', 14, 11, 1.4); l.position.set(-1.6, 3, -2.6); g.add(l);
   }
-  schritt(dt, s) {
+  schritt(dt, s, froh = true) {
     const t = this.t += dt, h = this.h, arm = [0.03, 0.82, -0.47], start = [5.2, 0, -3.4], vor = [0.55, 0, -1.7]; let p, dreh;
     if (t < 3) { const k = weich(t / 3) * 0.5 + t / 6, sp = Math.abs(Math.sin(t * 8.5)); p = [start[0] + (vor[0] - start[0]) * k, sp * 0.36, start[2] + (vor[2] - start[2]) * k]; dreh = Math.atan2(-(vor[0] - start[0]), -(vor[2] - start[2])); h.g.rotation.x = Math.cos(t * 8.5) * 0.28; h.v.rotation.x = -sp * 0.9; h.h.rotation.x = sp * 1.1; h.ohren.forEach(o => { o.rotation.x = 0.7; }); this.d.g.position.y = 0; this.d.k.rotation.set(-0.18, Math.sin(t) * 0.12 - 0.25, 0); }
     else if (t < 3.85) { const k = (t - 3) / 0.85; p = vor.map((q, i) => q + (arm[i] - q) * k); p[1] += Math.sin(k * Math.PI) * 0.75; dreh = 2.1 - 0.75 * k; h.g.rotation.x = 0.5 - k; h.h.rotation.x = 1.2 * (1 - k); }
     else { if (this.war < 1) { this.war = 1; const w = this.g.position; this.fx.splitter([w.x, 1.4, w.z - 0.4], '#ff8fb8', 26, 4, { auf: 4, t: 1.2 }); this.fx.leuchte([w.x, 1.2, w.z - 0.5], '#ffd0e0', 1.6, 0.5, 5); } p = [arm[0], arm[1] + Math.sin(s * 2.4) * 0.02, arm[2]]; dreh = 1.35 + Math.sin(s * 0.9) * 0.08; h.g.rotation.x = 0.05; h.h.rotation.x = 0.4; h.ohren.forEach((o, i) => { o.rotation.x = 0.15 + Math.max(0, Math.sin(s * 3 + i * 2)) * 0.2; }); h.k.rotation.set(0.1, -0.5 + Math.sin(s * 1.2) * 0.25, 0); this.d.g.rotation.z = Math.sin(s * 1.6) * 0.045; this.d.k.rotation.set(-0.32, Math.sin(s * 0.8) * 0.12, 0.1); }
     h.g.position.set(...p); h.g.rotation.order = 'YXZ'; h.g.rotation.y = dreh;
     const k = weich((t - 4.3) / 1.5), sitz = [[-0.17, 1.42, -0.5], [0.06, 1.28, -0.46], [0.26, 1.28, -0.43]], um = [[0.85, 1.9, -0.2], [-0.9, 2.1, 0], [-0.7, 1.6, -0.5]]; flattern(this.v, s, um); this.v.forEach((q, i) => { q.scale.setScalar(0.72); const z = sitz[i]; q.position.lerp(V.set(z[0], z[1] + Math.sin(s * 5 + i) * 0.012, z[2]), k); q.rotation.y = i * 0.7 * k + (1 - k) * Math.sin(s + i) * 0.6; if (k >= 1) q.fl.forEach(w => { w.rotation.z = w.s * (-1.15 + Math.max(0, Math.sin(s * 2.1 + i * 2)) * 0.12); }); });
-    if (t > 4 && (this.hz -= dt) < 0) { this.hz = 0.2; const m = herz(0.32 + Math.random() * 0.45), a = Math.random() * 6.28; m.t = 0; m.a = a; m.r = 0.55 + Math.random() * 0.65; m.gr = m.scale.x; this.g.add(m); this.herzen.push(m); }
+    if (froh && t > 4 && (this.hz -= dt) < 0) { this.hz = 0.2; const m = herz(0.32 + Math.random() * 0.45), a = Math.random() * 6.28; m.t = 0; m.a = a; m.r = 0.55 + Math.random() * 0.65; m.gr = m.scale.x; this.g.add(m); this.herzen.push(m); }
     for (let i = this.herzen.length; i--;) { const m = this.herzen[i]; m.t += dt; const a = m.a + m.t * 0.9; m.position.set(Math.sin(a) * m.r, 0.95 + m.t * 0.6, -0.35 + Math.cos(a) * m.r * 0.8); m.rotation.y = s * 2 + m.a; m.scale.setScalar(m.gr * Math.min(1, m.t * 4) * Math.max(0.01, Math.min(1, (2.3 - m.t) * 2))); if (m.t > 2.3) { this.g.remove(m); this.herzen.splice(i, 1); } }
   }
   kamera(cam) { const k = weich((this.t - 1.6) / 4.2), h = cam.aspect < 1 ? 1.12 : 1, x = this.o[0] + (2.9 - k * 2) * h, z = this.o[2] - (5.4 - k * 2.4) * h; cam.position.set(x, 1.55 + (1 - k) * 0.3, z); cam.lookAt(this.o[0] + (1 - k) * 0.7, 1.12, this.o[2] - 0.35); }

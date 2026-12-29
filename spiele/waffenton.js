@@ -9,7 +9,9 @@ const WAFFE = {
   mira: [{ k: 0.35, f: 3200, d: 0.07, t: 210, l: 0.42, n: 0.14, m: 4200, z: 'laser' }, { k: 0.95, f: 1350, d: 0.22, t: 135, l: 0.9, n: 0.42, m: 1500, z: 'knister' }, { k: 0.95, f: 2300, d: 0.28, t: 128, l: 1, n: 0.9, m: 2300, z: 'stachel' }],
   leon: [{ k: 0.7, f: 2300, d: 0.13, t: 160, l: 0.62, n: 0.28, m: 3000, z: 'frost' }, { k: 0.6, f: 800, d: 0.28, t: 115, l: 0.95, n: 0.45, m: 1100, z: 'schnee' }, { k: 1, f: 2600, d: 0.32, t: 108, l: 1.08, n: 1, m: 2700, z: 'eis' }],
   aylin: [{ k: 0.35, f: 2000, d: 0.14, t: 180, l: 0.5, n: 0.35, m: 3600, z: 'zauber' }, { k: 0.75, f: 1700, d: 0.24, t: 130, l: 0.9, n: 0.6, m: 1900, z: 'sterne' }, { k: 0.6, f: 1500, d: 0.3, t: 135, l: 0.92, n: 0.85, m: 2000, z: 'mond' }],
-  kaan: [{ k: 0.6, f: 1600, d: 0.075, t: 170, l: 0.5, n: 0.15, m: 2000, z: 'dreher' }, { k: 0.7, f: 700, d: 0.3, t: 88, l: 1.05, n: 0.5, m: 800, z: 'bass' }, { k: 0.8, f: 1200, d: 0.26, t: 120, l: 0.98, n: 0.8, m: 1500, z: 'harpune' }]
+  kaan: [{ k: 0.6, f: 1600, d: 0.075, t: 170, l: 0.5, n: 0.15, m: 2000, z: 'dreher' }, { k: 0.7, f: 700, d: 0.3, t: 88, l: 1.05, n: 0.5, m: 800, z: 'bass' }, { k: 0.8, f: 1200, d: 0.26, t: 120, l: 0.98, n: 0.8, m: 1500, z: 'harpune' }],
+  // Sonderwaffen aus „Hasen retten“, Reihenfolge wie EXTRA in regeln/hasenextra.js
+  extra: [{ k: 0.5, f: 620, d: 0.3, t: 84, l: 1.05, n: 0.5, m: 900 }, { k: 0.7, f: 2100, d: 0.07, t: 165, l: 0.44, n: 0.14, m: 2800, z: 'dreher' }, { k: 0.1, f: 700, d: 0.2, t: 70, l: 0.5, n: 0.2, m: 700, z: 'schnee' }, { k: 0.8, f: 2900, d: 0.2, t: 150, l: 0.85, n: 0.8, m: 2600, z: 'knister' }, { k: 0.4, f: 2600, d: 0.12, t: 170, l: 0.55, n: 0.35, m: 3200, z: 'frost' }, { k: 1, f: 820, d: 0.42, t: 80, l: 1.15, n: 0.85, m: 900, z: 'donner' }]
 };
 function bereit(c) {
   if (ctx === c) return; ctx = c; const n = Math.floor(c.sampleRate * 1.6);
@@ -48,8 +50,9 @@ const ZUSATZ = {
   harpune: (z, t) => { o(z, t, 0.2, 0.17, 240, 900, 'sawtooth'); r(z, t + 0.02, 0.5, 0.26, 2600, 500); for (let i = 0; i < 6; i++) metall(z, t + 0.12 + i * 0.04, 2600 + zz() * 500, 0.09); }
 };
 /* Schuss; pan −1 links bis 1 rechts, weit = Entfernung in Metern (0 = eigene Waffe) */
+const ART = [1, 0, 0, 2, 0, 1]; // Sonderwaffen klingen wie nah (1), schnell (0) oder weit (2)
 export function schuss(c, fig, w, pan = 0, weit = 0) {
-  bereit(c); const q = (WAFFE[fig] || WAFFE.emre)[w] || WAFFE.emre[0], t = c.currentTime + 0.002, v = 0.95 + zz() * 0.1, nah = 1 / (1 + weit * 0.07);
+  bereit(c); const q = (WAFFE[fig] || WAFFE.emre)[w] || WAFFE.emre[0], t = c.currentTime + 0.002, v = 0.95 + zz() * 0.1, nah = 1 / (1 + weit * 0.07); if (fig === 'extra') w = ART[w];
   const z = c.createGain(), p = c.createStereoPanner(), tief = c.createBiquadFilter(), h = c.createGain(); z.gain.value = q.l * (weit ? nah * 1.9 : w ? 2 : 3.2); tief.type = 'lowpass'; tief.frequency.value = weit ? Math.max(900, 13000 * nah * nah) : 18000; p.pan.value = pan; h.gain.value = q.n * (weit ? 0.9 : 0.55);
   z.connect(tief).connect(p); p.connect(aus); p.connect(h).connect(hall);
   r(z, t, 0.028, q.k, 5200 * v, 3200, 'highpass'); r(z, t, 0.012, q.k * 0.7, 2600, 1800, 'bandpass', 1.5);
@@ -63,7 +66,7 @@ export function schuss(c, fig, w, pan = 0, weit = 0) {
 export function vorbei(c, pan = 0) { bereit(c); const t = c.currentTime, p = c.createStereoPanner(); p.pan.setValueAtTime(pan, t); p.pan.linearRampToValueAtTime(-pan, t + 0.16); p.connect(aus); r(p, t, 0.05, 1.6, 6500, 5000, 'highpass'); r(p, t + 0.01, 0.24, 1.8, 4200, 700, 'bandpass', 3); setTimeout(() => p.disconnect(), 500); }
 /* Nachladen in Schritten: Magazin raus, Magazin rein, Verschluss. Dauer in Sekunden */
 export function nachladen(c, fig, w, dauer) {
-  bereit(c); halt(); const q = (WAFFE[fig] || WAFFE.emre)[w], z = c.createGain(), t = c.currentTime; z.gain.value = 1; z.connect(aus); laedt = []; const m = (u, f, l) => laedt.push(...metall(z, t + u * dauer, f, l)), s = (u, d, l, a, b) => laedt.push(r(z, t + u * dauer, d, l, a, b, 'bandpass', 2));
+  bereit(c); halt(); const q = (WAFFE[fig] || WAFFE.emre)[w], z = c.createGain(), t = c.currentTime; if (fig === 'extra') w = ART[w]; z.gain.value = 1; z.connect(aus); laedt = []; const m = (u, f, l) => laedt.push(...metall(z, t + u * dauer, f, l)), s = (u, d, l, a, b) => laedt.push(r(z, t + u * dauer, d, l, a, b, 'bandpass', 2));
   m(0.06, q.m * 0.9, 0.34); s(0.09, 0.12, 0.2, 1500, 3200); if (w === 1) for (let i = 0; i < 4; i++) m(0.26 + i * 0.12, q.m * (1 + i * 0.05), 0.3); else { s(0.42, 0.1, 0.2, 3000, 1300); m(0.5, q.m * 0.65, 0.5); laedt.push(o(z, t + 0.5 * dauer, 0.08, 0.35, 150, 70)); }
   s(0.76, 0.09, 0.22, 1700, 3600); m(0.8, q.m, 0.42); m(0.89, q.m * 1.25, 0.5); laedt.push(o(z, t + 0.89 * dauer, 0.06, 0.3, 190, 90)); laedt.z = z;
 }

@@ -16,7 +16,8 @@ const rand = [[0, -G - 0.5, 2 * G + 2, 1], [0, G + 0.5, 2 * G + 2, 1], [-G - 0.5
 const START = [[-3, 0, 8, 0.3], [3, 0, 8, -0.3], [-3, 0, -8, 2.8], [3, 0, -8, -2.8]];
 const WAFFEN = [[-11, 5], [11, -5], [5, 13], [-5, -13], [17, 10], [-17, -10]], HERZEN = [[-14, 13], [14, -13], [0, 19]];
 const frei = (l, x, z, r) => [...START.map(s => [s[0], s[2]]), ...WAFFEN, ...HERZEN].every(q => Math.hypot(q[0] - x, q[1] - z) > r + 0.7) && l.every(([a, X, Z]) => Math.hypot(X - x, Z - z) > r + Math.max(...FORM[a].map(f => Math.max(Math.abs(f[0]) + f[3] / 2, Math.abs(f[2]) + f[5] / 2))));
-function streu(saat, n, l, art, r, von = 0) { const z = zufall(saat), aus = []; for (let i = 0; i < 4000 && aus.length < n; i++) { const x = (z() * 2 - 1) * (G - 1.6), y = (z() * 2 - 1) * (G - 1.6); if (Math.hypot(x, y) < von || !frei([...l, ...aus], x, y, r)) continue; aus.push([art, +x.toFixed(1), +y.toFixed(1), Math.floor(z() * 4)]); } return aus; }
+// Bei (0, 8.6) spielen die Filmszenen, dort bleibt Platz
+function streu(saat, n, l, art, r, von = 0) { const z = zufall(saat), aus = []; for (let i = 0; i < 4000 && aus.length < n; i++) { const x = (z() * 2 - 1) * (G - 1.6), y = (z() * 2 - 1) * (G - 1.6); if (Math.hypot(x, y) < von || Math.hypot(x, y - 8.6) < 4.2 || !frei([...l, ...aus], x, y, r)) continue; aus.push([art, +x.toFixed(1), +y.toFixed(1), Math.floor(z() * 4)]); } return aus; }
 
 const wT = [['zelt', -7, -3, 1], ['zelt', 7.5, 2.5, 3], ['fels', -18, 4, 0], ['fels', 19, -9, 1], ['fels', 4, -19, 0], ['stein', 11, 9, 0], ['stein', -10, 14, 1], ['stein', -13, -14, 0], ['stein', 14, 17, 1], ['stein', 12, -14.5, 0], ['holz', 0, 13.5, 0], ['holz', -15, -4, 1]];
 const wF = [['feuer', 0, 0, 0], ['stamm', 0, 3, 0], ['stamm', 0, -3, 0], ['stamm', 3.4, 0, 1], ['stamm', -3.4, 0, 1]];
@@ -26,7 +27,7 @@ const sT = [['rutsche', -8, -4, 0], ['schaukel', 9, 4, 1], ['spielhaus', -15, 17
 const sF = [['sand', 0, 0, 0], ['bank', -7, 5.5, 0], ['bank', 7, -5, 0], ['bank', 21.5, -8, 1], ['bank', -4, -18, 0], ['brunnen', 20, 11.5, 0]];
 /* Acht Automaten (Perks, Glückskiste, Schmiede) im Kreis verteilt, jeder mit freiem Weg ringsum: [x, z, Drehung]. Reihenfolge wie LADEN in hasenextra.js */
 FORM.automat = [[0, 0, 0, 1, 2, 1]];
-function automaten(saat, l) { const z = zufall(saat), aus = []; for (let i = 0; i < 8; i++) for (let v = 0; v < 900; v++) { const a = (i + 0.5 + (z() - 0.5) * (0.5 + v / 900)) * Math.PI / 4, r = 7.5 + z() * 13, x = Math.sin(a) * r, y = Math.cos(a) * r; if (Math.max(Math.abs(x), Math.abs(y)) > G - 2.6 || !frei([...l, ...aus.map(q => ['automat', q[0], q[1]])], x, y, 2.35)) continue; const p = [+x.toFixed(1), +y.toFixed(1)]; aus.push([...p, +Math.atan2(p[0], p[1]).toFixed(2)]); break; } return aus; }
+function automaten(saat, l) { const z = zufall(saat), aus = []; for (let i = 0; i < 8; i++) for (let v = 0; v < 900; v++) { const a = (i + 0.5 + (z() - 0.5) * (0.5 + v / 900)) * Math.PI / 4, r = 7.5 + z() * 13, x = Math.sin(a) * r, y = Math.cos(a) * r; if (Math.max(Math.abs(x), Math.abs(y)) > G - 2.6 || Math.hypot(x, y - 8.6) < 5 || !frei([...l, ...aus.map(q => ['automat', q[0], q[1]])], x, y, 2.35)) continue; const p = [+x.toFixed(1), +y.toFixed(1)]; aus.push([...p, +Math.atan2(p[0], p[1]).toFixed(2)]); break; } return aus; }
 const alsArt = l => l.map(q => ['automat', q[0], q[1], 0]);
 const mach = (id, name, teile, fest, stationen) => ({ stationen, id, name, g: G, teile, fest, netze: {}, start: START, waffen: WAFFEN, herzen: HERZEN, boxen: [...teile.flatMap((t, i) => kasten(t, i)), ...fest.flatMap(t => kasten(t)), ...alsArt(stationen).flatMap(t => kasten(t)), ...rand] });
 const wA = automaten(5, [...wT, ...wF]), fA = automaten(9, [...fT, ...fF]), sA = automaten(4, [...sT, ...sF]);

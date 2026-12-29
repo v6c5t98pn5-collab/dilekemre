@@ -73,7 +73,7 @@ export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, 
     if (document.getElementById('blatt').open) return;
     if (e.type === 'keyup') return tasten.delete(e.code);
     tasten.add(e.code); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat || !S.duckt) springen(); } if (e.repeat) return;
-    if (e.code === 'KeyR') tu.laden(); if (e.code === 'KeyG') tu.granate?.(); if (e.code === 'KeyC') S.ducken(); if (/^Digit[1234]$/.test(e.code)) tu.wechsel(+e.code[5] - 1);
+    if (e.code === 'KeyR') tu.laden(); if (e.code === 'KeyG') tu.granate?.(); if (e.code === 'KeyC') S.ducken(); if (/^Digit[12345]$/.test(e.code)) tu.wechsel(+e.code[5] - 1);
   };
   const rad = e => { e.preventDefault(); if (Math.abs(e.deltaY) > 3) tu.rad(Math.sign(e.deltaY)); };
   const los = () => { tasten.clear(); maus = false; blicke.clear(); feuerK.forEach(b => b.classList.remove('an')); if (stick) hoch({ pointerId: stick.id }); schiessen(); };
@@ -87,7 +87,7 @@ export function steuerung(box, { handy, zoom, aufZiel, tu, starr = () => false, 
   function regler() {
     const r = $('.regler'); if (!r.hidden) { r.hidden = true; return; } if (document.pointerLockElement === box) document.exitPointerLock();
     const zeile = (k, t) => `<div><span>${t}</span><button data-r="${k}" data-d="-1" aria-label="${t}: langsamer">−</button><b>${E[k]}</b><button data-r="${k}" data-d="1" aria-label="${t}: schneller">+</button></div>`;
-    r.innerHTML = `<strong>Steuerung</strong>${zeile('blick', 'Umschauen')}${zeile('ziel', 'Beim Zielen')}${handy ? `<div><span>Feuerknopf links</span><button data-r="links" class="breit">${E.links ? 'An' : 'Aus'}</button></div><button data-r="hilfe" class="zeile">Knöpfe erklären</button>` : '<p>WASD laufen, Umschalt rennen, Maus schießen, rechte Maustaste zielen, C ducken, R nachladen, Leertaste springen, 1 bis 3 Waffen</p>'}<button data-r="zu" class="zeile gut">Fertig</button>`; r.hidden = false;
+    r.innerHTML = `<strong>Steuerung</strong>${zeile('blick', 'Umschauen')}${zeile('ziel', 'Beim Zielen')}${handy ? `<div><span>Feuerknopf links</span><button data-r="links" class="breit">${E.links ? 'An' : 'Aus'}</button></div><button data-r="hilfe" class="zeile">Knöpfe erklären</button>` : '<p>WASD laufen, Umschalt rennen, Maus schießen, rechte Maustaste zielen, C ducken, R nachladen, Leertaste springen, 1 bis 5 Waffen</p>'}<button data-r="zu" class="zeile gut">Fertig</button>`; r.hidden = false;
   }
   $('.regler').onclick = e => { const b = e.target.closest('[data-r]'), k = b?.dataset.r; if (!b) return; if (k === 'zu') return regler(); if (k === 'hilfe') { regler(); return lernen(); } if (k === 'links') { E.links = !E.links; b.textContent = E.links ? 'An' : 'Aus'; linksZeigen(); } else { E[k] = Math.max(1, Math.min(10, E[k] + +b.dataset.d)); b.parentElement.querySelector('b').textContent = E[k]; } merke(); };
   linksZeigen(); if (!E.kennt) lernen();
