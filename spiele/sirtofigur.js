@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.js';
 import { Bau, STOFF, zufall } from './modelle.js';
 import { sirto } from './hasentiere.js';
+import { schein } from './welt.js';
 import { KOMBO, SVOR } from '../regeln/sirto.js';
 const gruppe = (...k) => { const g = new T.Group(); g.add(...k); return g; }, an = (g, x, y, z) => { g.position.set(x, y, z); return g; }, leucht = (b, m = STOFF.licht) => { const n = b.netz(m); n.castShadow = n.receiveShadow = false; return n; };
 const weich = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, licht = (f, o = 1) => new T.MeshBasicMaterial({ color: f, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -31,7 +32,7 @@ export function krieger() {
   const leib = an(gruppe(r.netz(M), st.netz(), zack.netz(eis)), 0, 1.52, 0);
   // Kopf wie bei Sirto auf vier Beinen, aber mit roten Augen
   const q = sirto(), k = an(q.k, 0, 1.62, -0.36); q.augen.forEach(a => k.remove(a)); k.scale.setScalar(0.9);
-  const augen = [-1, 1].map(s => leucht(new Bau().b(0.21, 0.12, 0.06, '#ff1420', s * 0.265, 0.17, -0.36, 0, 0, s * 0.3).b(0.06, 0.1, 0.07, '#ffe0c0', s * 0.24, 0.165, -0.365))), schein = [-1, 1].map(s => an(new T.Mesh(new T.PlaneGeometry(0.62, 0.3), licht('#ff2030', 0.3)), s * 0.27, 0.17, -0.42)); schein.forEach(m => { m.rotation.y = Math.PI; }); const zug = new Bau(0.02).b(0.26, 0.17, 0.14, '#0d1119', 0, 0.11, -0.985).b(0.32, 0.04, 0.6, '#3a0d14', 0, -0.225, -0.6); for (const s of [-1, 1]) zug.b(0.36, 0.09, 0.13, '#5d7389', s * 0.24, 0.27, -0.38, 0, 0, s * 0.42).b(0.05, 0.3, 0.04, '#7a1420', s * 0.36, -0.02, -0.355, 0, 0, s * 0.25); k.add(zug.netz(), ...augen, ...schein); leib.add(k);
+  const augen = [-1, 1].map(s => leucht(new Bau().b(0.21, 0.12, 0.06, '#ff1420', s * 0.265, 0.17, -0.36, 0, 0, s * 0.3).b(0.06, 0.1, 0.07, '#ffe0c0', s * 0.24, 0.165, -0.365))), glut = [-1, 1].map(s => an(new T.Mesh(new T.PlaneGeometry(1, 0.7), Object.assign(licht('#ff2030', 0.3), { map: schein('#ffffff') })), s * 0.27, 0.17, -0.42)); glut.forEach(m => { m.rotation.y = Math.PI; }); const zug = new Bau(0.02).b(0.26, 0.17, 0.14, '#0d1119', 0, 0.11, -0.985).b(0.32, 0.04, 0.6, '#3a0d14', 0, -0.225, -0.6); for (const s of [-1, 1]) zug.b(0.36, 0.09, 0.13, '#5d7389', s * 0.24, 0.27, -0.38, 0, 0, s * 0.42).b(0.05, 0.3, 0.04, '#7a1420', s * 0.36, -0.02, -0.355, 0, 0, s * 0.25); k.add(zug.netz(), ...augen, ...glut); leib.add(k);
   const arme = [-1, 1].map(s => {
     const o = new Bau(0.022).b(0.4, 0.42, 0.44, G, 0, 0, 0).b(0.32, 0.56, 0.36, F, 0, -0.32, 0).netz(M), ub = new Bau(0.022).b(0.29, 0.54, 0.32, F, 0, -0.22, 0).b(0.38, 0.05, 0.4, '#9fe2ff', 0, -0.17, 0).b(0.3, 0.24, 0.3, G, 0, -0.58, -0.02), dk = new Bau(0.022).b(0.36, 0.26, 0.38, N, 0, -0.28, 0); for (let i = 0; i < 4; i++) dk.b(0.07, 0.09, 0.16, '#4d6076', (i - 1.5) * 0.075, -0.64, -0.19);
     for (let i = 0; i < 5; i++) ub.b(0.1, 0.24, 0.1, i % 2 ? F : D, (z() - 0.5) * 0.2, -0.06 - i * 0.02, 0.18, 0.5); const schwert = an(eisschwert(), 0, -0.6, -0.02), u = an(gruppe(ub.netz(M), dk.netz(), schwert), 0, -0.58, 0), g = an(gruppe(o, u), s * 0.8, 1.12, 0); g.u = u; g.schwert = schwert; return g;
@@ -42,7 +43,7 @@ export function krieger() {
   const g = gruppe(leib, ...beine);
   /* Bahnen am Boden: hier fliegt gleich ein Schnitt */
   const bahn = new T.Group(), flaeche = new T.PlaneGeometry(1, 28).rotateX(-Math.PI / 2).translate(0, 0, -15), bs = new T.MeshBasicMaterial({ color: '#ff2a35', transparent: true, opacity: 0.3, depthWrite: false }); for (let i = 0; i < 5; i++) { const m = new T.Mesh(flaeche, bs); m.position.y = 0.07 + i * 0.002; m.rotation.y = (i - 2) * 0.22; bahn.add(m); } bahn.visible = false; g.add(bahn);
-  return { g, leib, k, kiefer: q.kiefer, maul: q.maul, arme, beine, schweif: q.schweif, augen, schein, bahn, kaefig: q.kaefig, hasi: q.hasi, zwei: true, lauf: 0 };
+  return { g, leib, k, kiefer: q.kiefer, maul: q.maul, arme, beine, schweif: q.schweif, augen, schein: glut, bahn, kaefig: q.kaefig, hasi: q.hasi, zwei: true, lauf: 0 };
 }
 const BLAU = new T.Color('#3aa8f0'), ROT = new T.Color('#ff1428');
 /* Haltung je Angriff: a = [Schulter vor, Schulter seitlich, Ellbogen, Handgelenk] für links (0) und rechts (1); g.pose überschreibt alles (für Szenen) */
@@ -78,7 +79,7 @@ export function kriegerPose(S, g, { s, dt, l, seit }) {
   nah(S.leib, 'x', beug); nah(S.leib, 'y', dreh + sw * 0.12); nah(S.k, 'x', kopf - beug * 0.75); nah(S.k, 'y', -dreh * 0.8); nah(S.kiefer, 'x', -maul, 16); S.schweif.rotation.y = Math.sin(s * 2.4) * 0.35; S.schweif.u.rotation.y = Math.sin(s * 2.4 - 0.9) * 0.4;
   S.g.position.y += hoch - knie * 0.16; S.g.rotation.x = kipp; const wuchs = tut === 'wandel' ? weich((seit - 2.7) / 0.7) : g.tot ? 1 - seit * 0.8 : 1;
   S.rot0 = (S.rot0 || 0) + (rot - (S.rot0 || 0)) * Math.min(1, dt * 12); for (const o of S.arme) { o.schwert.scale.setScalar(Math.max(0.01, wuchs)); const m = o.schwert.aura.material; m.color.copy(BLAU).lerp(ROT, S.rot0); m.opacity = 0.42 + S.rot0 * 0.45 + Math.sin(s * 13) * 0.07; }
-  S.augen.forEach(q => { q.visible = !g.tot; }); S.schein.forEach((q, i) => { q.visible = !g.tot; q.material.opacity = 0.3 + Math.sin(s * 9 + i) * 0.1 + S.rot0 * 0.25; }); S.hasi.g.rotation.y = Math.sin(s * 1.4) * 1.1;
+  S.augen.forEach(q => { q.visible = !g.tot; }); S.schein.forEach((q, i) => { q.visible = !g.tot; q.material.opacity = 0.5 + Math.sin(s * 9 + i) * 0.12 + S.rot0 * 0.25; }); S.hasi.g.rotation.y = Math.sin(s * 1.4) * 1.1;
   const zeigt = !(g.schlag > 0) && ['steil', 'faecher', 'tief', 'hoch', 'kreuz', 'sturm'].includes(tut) && !g.an && k < 1; S.bahn.visible = zeigt; if (zeigt) { S.bahn.children.forEach((m, i) => { m.visible = tut === 'faecher' || i === 2; m.scale.x = tut === 'faecher' || tut === 'steil' ? 0.85 : tut === 'sturm' || tut === 'kreuz' ? 2.3 : 5.4; }); S.bahn.children[0].material.opacity = 0.12 + k * 0.3 + (k > 0.65 ? 0.12 * (Math.floor(s * 16) % 2) : 0); }
 }
 

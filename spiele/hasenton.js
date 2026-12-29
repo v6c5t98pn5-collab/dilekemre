@@ -1,5 +1,6 @@
 /* Geräusche für „Hasen retten“, alles im Browser erzeugt. pan -1 links bis 1 rechts, nah 0 bis 1 */
 import { bereit, grundton, halt as stopp, klang, zisch } from './waldton.js';
+export * from './sirtoton.js';
 export const wind = c => grundton(c), halt = c => stopp(c);
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function knurren(c, pan = 0, nah = 1, tief = 1) { bereit(c); const t = c.currentTime, d = 0.6 + Math.random() * 0.4; for (const f of [62, 71, 93]) klang(c, t, d, [[0, f * tief], [0.4, f * tief * 1.25], [1, f * tief * 0.8]], 0.22 * nah, { art: 'sawtooth', auf: 0.08, pan, tief: 900, wackel: 27, raum: 0.2 }); zisch(c, t, d, 500, 260, 0.2 * nah, { auf: 0.1, pan }); }
