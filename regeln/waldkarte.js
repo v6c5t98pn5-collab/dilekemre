@@ -1,45 +1,140 @@
-/* Der Wald für „Laidas Wald“: Orte, Bäume, Wege. Immer gleich aufgebaut, damit Server und Handy dasselbe sehen.
+/* Die drei Maps für „Laidas Wald“: Wald, Krankenhaus, Friedhof. Aus denselben Listen entstehen Hindernisse und Bild.
    Einheiten in Metern, y zeigt nach oben, Blickrichtung bei yaw 0 ist -z. */
-const G = 56;
-const kasten = ([x, y, z, w, h, d]) => ({ x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2 });
-function zufall(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-
-/* r = frei von Bäumen; seite = wo die Seite hängt [dx, y, dz, Drehung]; boxen relativ zum Ort */
-export const ORTE = [
-  { id: 'huette', name: 'Alte Hütte', x: -32, z: -30, r: 7, seite: [0, 1.5, -2.72, 0], boxen: [[0, 0, -3, 8, 3, 0.3], [-3.85, 0, 0, 0.3, 3, 6], [3.85, 0, 0, 0.3, 3, 6], [-2.6, 0, 3, 2.8, 3, 0.3], [2.6, 0, 3, 2.8, 3, 0.3], [-2.6, 0, -1.6, 1.4, 0.8, 1.8], [2.9, 0, -2, 1.2, 1.9, 0.8]] },
-  { id: 'friedhof', name: 'Friedhof', x: 28, z: -37, r: 9, seite: [0, 1.4, -4.36, 0], boxen: [[0, 0, -6, 4, 3.2, 3], ...[-5, -2, 2, 5].flatMap(x => [-1.5, 2, 5.2].map(z => [x + (z === 2 ? 0.6 : 0), 0, z, 0.9, 1.1, 0.25]))] },
-  { id: 'auto', name: 'Verlassenes Auto', x: 38, z: 8, r: 6, seite: [0, 1.02, 1.02, Math.PI * 0], boxen: [[0, 0, 0, 4.4, 0.9, 1.9], [0.2, 0.9, 0, 2.3, 0.65, 1.7]] },
-  { id: 'spielplatz', name: 'Spielplatz', x: -38, z: 8, r: 8, seite: [4.5, 1.3, 0.24, 0], boxen: [[-3, 0, -1.6, 0.2, 2.8, 0.2], [-3, 0, 1.6, 0.2, 2.8, 0.2], [4.5, 0, 0, 1.6, 2.2, 0.4], [1, 0, -4.4, 1.3, 1.9, 1.3], [1, 0, -2.6, 0.8, 0.9, 2.2], [0.5, 0, 4.4, 3, 0.35, 3]] },
-  { id: 'brunnen', name: 'Brunnen', x: 2, z: -13, r: 5, seite: [0, 0.62, 1.16, 0], boxen: [[0, 0, 0, 2.2, 1, 2.2], [-1, 1, 0, 0.18, 1.6, 0.18], [1, 1, 0, 0.18, 1.6, 0.18]] },
-  { id: 'lager', name: 'Zeltlager', x: 26, z: 35, r: 7.5, seite: [-3, 0.95, 1.92, 0], boxen: [[-3, 0, 0, 3, 1.9, 3.6], [3.4, 0, -2.2, 3.6, 1.7, 2.8], [1.2, 0, 2.6, 1.1, 0.35, 1.1], [3.4, 0, 2.7, 0.5, 0.45, 2.2]] },
-  { id: 'hochsitz', name: 'Hochsitz', x: -6, z: 45, r: 5, seite: [0, 1.5, -1.42, Math.PI], boxen: [[-1.2, 0, -1.2, 0.25, 4, 0.25], [1.2, 0, -1.2, 0.25, 4, 0.25], [-1.2, 0, 1.2, 0.25, 4, 0.25], [1.2, 0, 1.2, 0.25, 4, 0.25], [0, 0, -1.25, 2.6, 2, 0.14]] },
-  { id: 'wohnwagen', name: 'Wohnwagen', x: -8, z: -41, r: 7, seite: [0.6, 1.5, 1.38, 0], boxen: [[0, 0, 0, 6, 2.8, 2.6], [4.4, 0, 2.6, 0.9, 0.8, 0.9]] },
-  { id: 'steine', name: 'Steinkreis', x: -34, z: 34, r: 8, seite: [0, 1.25, 0.66, 0], boxen: [[0, 0, 0, 1.2, 2, 1.2], ...Array.from({ length: 7 }, (_, i) => { const w = i / 7 * 6.283; return [Math.round(Math.cos(w) * 50) / 10, 0, Math.round(Math.sin(w) * 50) / 10, 1.1, 2 + (i % 3) * 0.5, 1.1]; })] },
-  { id: 'fabrik', name: 'Schokoladenfabrik', x: 40, z: -14, r: 8.5, seite: [0, 1.5, -4.32, 0], boxen: [[0, 0, -4.6, 11, 4.4, 0.4], [-5.4, 0, -1, 0.4, 3.4, 7], [5.4, 0, -2, 0.4, 2.6, 5], [-3.4, 0, 2.6, 3.8, 2.6, 0.4], [3.8, 0, 2.2, 1.2, 1, 1.2], [-2.8, 0, -1.8, 1.8, 2.3, 1.8], [2.6, 0, -2.4, 1.8, 2.3, 1.8]] }
-];
-export const TOR = [0, -G + 1.5], START = [[0, 0, 24, 0], [2, 0, 25, 0], [-2, 0, 25, 0], [0, 0, 27, 0]];
-/* Hier wacht man auf, wenn Laida einen erwischt hat */
-export const WACH = [[0, 0, 24, 0], [14, 0, 12, 1.2], [-16, 0, 14, -1], [16, 0, -20, 2], [-16, 0, -18, -2.2], [8, 0, 40, 0.4]];
-export const AKKUS = [[-28, -26.5], [23, -31], [42, 11], [-34, 13], [4.5, -10], [20, 33], [-8.5, 41], [-3, -36.5], [-31, 38], [40, -9], [12, 8], [-14, -4]];
-const KREUZ = [[0, 12], [18, 0], [-18, 0], [0, -26]];
-export const WEGE = [[START[0], [0, 0, 12]], ...[[0, 1], [0, 2], [1, 3], [2, 3]].map(([a, b]) => [[KREUZ[a][0], 0, KREUZ[a][1]], [KREUZ[b][0], 0, KREUZ[b][1]]]), [[0, 0, -26], [0, 0, -G]],
-  ...ORTE.map(o => { const k = KREUZ.slice().sort((a, b) => Math.hypot(a[0] - o.x, a[1] - o.z) - Math.hypot(b[0] - o.x, b[1] - o.z))[0], l = Math.hypot(k[0] - o.x, k[1] - o.z), f = (o.r - 1.5) / l; return [[k[0], 0, k[1]], [o.x + (k[0] - o.x) * f, 0, o.z + (k[1] - o.z) * f]]; })];
-export function amWeg(x, z) { let n = 1e9; for (const [a, b] of WEGE) { const dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1))); n = Math.min(n, Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t)); } return n; }
-
-/* Bäume: [x, z, Art 0–3, Größe, Drehung] */
-export const BAEUME = (() => {
-  const z = zufall(4711), l = [];
-  for (let i = 0; i < 6000 && l.length < 430; i++) {
-    const x = (z() * 2 - 1) * (G - 1.5), y = (z() * 2 - 1) * (G - 1.5), art = Math.floor(z() * 4), g = 0.8 + z() * 0.6, d = z() * 6.28;
-    if (amWeg(x, y) < 1.9 || ORTE.some(o => Math.hypot(o.x - x, o.z - y) < o.r) || [...START, ...WACH].some(o => Math.hypot(o[0] - x, o[2] - y) < 2.5) || AKKUS.some(o => Math.hypot(o[0] - x, o[1] - y) < 1.6) || l.some(b => Math.hypot(b[0] - x, b[1] - y) < 2.7)) continue;
+const PI = Math.PI, kasten = ([x, y, z, w, h, d]) => ({ x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2 });
+export function zufall(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* Platzbedarf der Modelle [Breite, Höhe, Tiefe]; ohne Eintrag kann man hindurchlaufen */
+const MASS = { auto: [1.8, 1.4, 4.4], rollstuhl: [0.8, 1.1, 1], bett: [0.95, 1.1, 2], tisch: [2, 0.8, 0.95], tonne: [1.8, 0.9, 0.6], regal: [0.95, 1.9, 0.6], statue: [1.4, 1.8, 1.4], laterne: [0.3, 3.8, 0.3], stamm: [4, 0.7, 0.8], stumpf: [1.2, 0.5, 1.2], feuerstelle: [1.3, 0.35, 1.3], picknick: [1.7, 0.75, 2.6], fass: [0.62, 0.95, 0.62], fels: [1.3, 0.95, 1.7], sofa: [2, 1, 0.85], stuhl: [0.5, 0.9, 0.5], hocker: [0.35, 0.88, 0.35] };
+class Bau {
+  constructor(id, name, g) { Object.assign(this, { id, name, g, netze: {}, boxen: [], waende: [], modelle: {}, orte: [], lichter: [], baeume: [], graeber: [], wege: [] }); this.o = [0, 0]; }
+  ort(id, name, x, z, r, seite, f) { this.o = [x, z]; f?.(this); this.orte.push({ id, name, x, z, r, seite: [x + seite[0], seite[1], z + seite[2], seite[3]] }); this.o = [0, 0]; return this; }
+  /* Quader mit Oberfläche; y = Unterkante; rot = [x, y, z] nur fürs Auge, dann ohne Hindernis */
+  w(stoff, x, y, z, w, h, d, { rot, fest = !rot } = {}) { x += this.o[0]; z += this.o[1]; this.waende.push([stoff, x, y, z, w, h, d, ...(rot ? [rot] : [])]); if (fest) this.boxen.push(kasten([x, y, z, w, h, d])); return this; }
+  /* Unsichtbares Hindernis */
+  b(x, y, z, w, h, d) { this.boxen.push(kasten([x + this.o[0], y, z + this.o[1], w, h, d])); return this; }
+  m(n, x, z, dreh = 0, gr = 1, { y = 0, fest = true, kipp = 0, roll = 0 } = {}) {
+    x += this.o[0]; z += this.o[1]; (this.modelle[n] ||= []).push([x, y, z, dreh, gr, kipp, roll]); const q = MASS[n];
+    if (q && fest) { const c = Math.abs(Math.cos(dreh)), s = Math.abs(Math.sin(dreh)); this.boxen.push(kasten([x, y, z, (q[0] * c + q[2] * s) * gr, q[1] * gr, (q[0] * s + q[2] * c) * gr])); } return this;
+  }
+  l(x, y, z, farbe, r = 7, art = 'kerze') { this.lichter.push({ x: x + this.o[0], y, z: z + this.o[1], farbe, r, art }); return this; }
+  rand(h = 4) { const g = this.g; for (const [x, z, w, d] of [[0, -g - 0.5, 2 * g + 2, 1], [0, g + 0.5, 2 * g + 2, 1], [-g - 0.5, 0, 1, 2 * g + 2], [g + 0.5, 0, 1, 2 * g + 2]]) this.b(x, 0, z, w, h, d); return this; }
+}
+const amWegVon = wege => (x, z) => { let n = 1e9; for (const [a, b] of wege) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); n = Math.min(n, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return n; };
+/* Verbindet jeden Ort mit der nächsten Kreuzung */
+const zuOrten = (orte, kreuz) => orte.map(o => { const k = kreuz.slice().sort((a, b) => Math.hypot(a[0] - o.x, a[1] - o.z) - Math.hypot(b[0] - o.x, b[1] - o.z))[0], l = Math.hypot(k[0] - o.x, k[1] - o.z) || 1, f = (o.r - 1.5) / l; return [k, [o.x + (k[0] - o.x) * f, o.z + (k[1] - o.z) * f]]; });
+function pflanze(k, samen, n, abstand, arten, frei) {
+  const z = zufall(samen), l = k.baeume, G = k.g;
+  for (let i = 0; i < 9000 && l.length < n; i++) {
+    const x = (z() * 2 - 1) * (G - 1.5), y = (z() * 2 - 1) * (G - 1.5), art = arten[Math.floor(z() * arten.length)], g = 0.8 + z() * 0.5, d = z() * 6.28;
+    if (k.amWeg(x, y) < 2 || k.orte.some(o => Math.hypot(o.x - x, o.z - y) < o.r) || [...k.start, ...k.wach].some(o => Math.hypot(o[0] - x, o[2] - y) < 2.5) || k.akkus.some(o => Math.hypot(o[0] - x, o[1] - y) < 1.6) || l.some(b => Math.hypot(b[0] - x, b[1] - y) < abstand) || Math.hypot(x - k.tor[0], y - k.tor[1]) < 6 || frei?.(x, y)) continue;
     l.push([+x.toFixed(2), +y.toFixed(2), art, +g.toFixed(2), +d.toFixed(2)]);
   }
-  return l;
-})();
-export const WALD = {
-  id: 'wald', name: 'Laidas Wald', g: G, netze: {},
-  boxen: [...ORTE.flatMap(o => o.boxen.map(([x, y, z, ...r]) => [o.x + x, y, o.z + z, ...r])), ...BAEUME.map(([x, z, , g]) => [x, 0, z, 0.5 * g, 6, 0.5 * g]),
-    [0, 0, -G - 0.5, 2 * G + 2, 4, 1], [0, 0, G + 0.5, 2 * G + 2, 4, 1], [-G - 0.5, 0, 0, 1, 4, 2 * G + 2], [G + 0.5, 0, 0, 1, 4, 2 * G + 2]].map(kasten)
-};
+  for (const [x, z2, , g] of l) k.b(x, 0, z2, 0.56 * g, 6, 0.56 * g);
+}
+
+// ---------------------------------------------------------------- Wald
+const wald = new Bau('wald', 'Laidas Wald', 44);
+{
+  const k = wald, HB = 'bretter', D = 'dielen';
+  k.start = [[0, 0, 19, 0], [2, 0, 20, 0], [-2, 0, 20, 0], [0, 0, 22, 0]]; k.wach = [[0, 0, 19, 0], [11, 0, 9.5, 1.2], [-12.5, 0, 11, -1], [12.5, 0, -15.5, 2], [-12.5, 0, -14, -2.2], [6, 0, 31, 0.4]]; k.tor = [0, -42.5];
+  k.akkus = [[-22, -20.5], [18, -24], [33, 9], [-26.5, 10.5], [3.6, -7.6], [15.5, 26], [-6.5, 32], [-2, -28.5], [-24.5, 30], [31, -7], [9.5, 6.5], [-11, -3]];
+  k.ort('huette', 'Alte Hütte', -25, -24, 7, [0, 1.5, -2.8, 0], q => {
+    q.w(HB, 0, 0, -3, 8, 3, 0.2).w(HB, -3.9, 0, 0, 0.2, 3, 5.8).w(HB, 3.9, 0, 0, 0.2, 3, 5.8).w(HB, -2.6, 0, 3, 2.8, 3, 0.2).w(HB, 2.6, 0, 3, 2.8, 3, 0.2).w(HB, 0, 2.3, 3, 2.4, 0.7, 0.2, { fest: false }).w(D, 0, -0.05, 0, 7.8, 0.08, 5.8, { fest: false });
+    for (const s of [-1, 1]) q.w('dach', 0, 3.62, s * 1.72, 8.8, 0.12, 4, { rot: [s * 0.48, 0, 0] }).w(HB, s * 3.9, 3, 0, 0.18, 0.75, 3.6, { fest: false }).w('rinde', s * 3.95, 0, 3, 0.28, 3, 0.28, { fest: false }).w('rinde', s * 3.95, 0, -3, 0.28, 3, 0.28, { fest: false });
+    q.m('sofa', 2.6, -2.2, 0).m('tisch', -2.7, -1.4, PI / 2, 0.8).m('stuhl', -1.4, -1.2, 1.9).m('eimer', 1.2, 1.9).m('stamm', -4.4, 6.2, 0.3, 0.8).l(-2.7, 1, -1.4, '#ff9a4a', 6); });
+  k.ort('graeber', 'Vergessene Gräber', 22, -29, 7.5, [0, 1.35, -4.3, 0], q => { q.w('moosstein', 0, 0, -5.4, 3.6, 2.9, 2).w('grabstein', 0, 2.9, -5.4, 4, 0.28, 2.4, { fest: false }).w('grabstein', 0, 3.18, -5.4, 2.6, 0.25, 1.7, { fest: false }).m('statue', 3.6, -4.6, PI + 0.3, 1.1).m('spaten', -3.2, 1.3, 0.4, 1, { y: 0.5, kipp: 0.2 }); for (const x of [-4.4, -1.6, 1.6, 4.4]) for (const z of [-1, 2.6]) k.graeber.push([22 + x, -29 + z, (x * z) % 0.17, Math.abs(Math.round(x + z)) % 4, 0.95]); q.l(1.6, 0.4, -4, '#ffb45a', 5); });
+  k.ort('auto', 'Verlassenes Auto', 29.5, 6, 6, [1.02, 1, 0.3, PI / 2], q => q.m('auto', 0, 0, 0).m('reifen', 1.8, -2.4, 0.5, 1, { y: 0.08, kipp: PI / 2 }).m('koffer', 2.2, 1.9, 0.8, 0.8).l(0, 0.8, -2.9, '#ffe2a0', 6, 'defekt'));
+  k.ort('spielplatz', 'Spielplatz', -30, 6.5, 7.5, [4, 1.35, 0.2, 0], q => {
+    for (const s of [-1, 1]) q.w('rost', -3.35, 0, s * 1.6, 0.09, 2.9, 0.09, { rot: [0, 0, -0.24] }).w('rost', -2.65, 0, s * 1.6, 0.09, 2.9, 0.09, { rot: [0, 0, 0.24] }).b(-3, 0, s * 1.6, 0.4, 2.8, 0.3); q.w('rost', -3, 2.78, 0, 0.1, 0.1, 3.5, { fest: false });
+    q.w(HB, 4, 0, 0, 1.7, 2.1, 0.22).w('dach', 4, 2.1, 0, 2, 0.12, 0.6, { fest: false }); for (const x of [0.4, 1.6]) for (const z of [-5, -3.8]) q.w('rost', x, 0, z, 0.09, 2.7, 0.09, { fest: false }); q.b(1, 0, -4.4, 1.3, 1.9, 1.3).w('blech', 1, 1.85, -4.4, 1.3, 0.06, 1.3, { fest: false }).w('blech', 1, 0.95, -2.5, 0.75, 0.05, 2.9, { rot: [0.7, 0, 0] }).b(1, 0, -2.6, 0.8, 0.9, 2.2);
+    for (const [x, z, w, d] of [[0.5, 5.8, 3, 0.2], [0.5, 3, 3, 0.2], [-0.95, 4.4, 0.2, 3], [1.95, 4.4, 0.2, 3]]) q.w(HB, x, 0, z, w, 0.3, d, { fest: false }); q.w('erde', 0.5, 0, 4.4, 2.7, 0.18, 2.7, { fest: false }).m('spaten', 1.2, 4.9, 2.4, 0.8, { y: 0.55, kipp: 0.2 }).m('eimer', 0.1, 4, 0, 0.7, { y: 0.18, roll: 1.4 }); });
+  k.ort('brunnen', 'Brunnen', 1.5, -10.2, 4.5, [0, 0.62, 1.17, 0], q => { for (const s of [-1, 1]) q.w('moosstein', 0, 0, s * 0.95, 2.3, 1, 0.36, { fest: false }).w('moosstein', s * 0.95, 0, 0, 0.36, 1, 1.6, { fest: false }).w(HB, s, 1, 0, 0.15, 1.8, 0.15).w('dach', 0, 3, s * 0.48, 2.8, 0.09, 1.2, { rot: [s * 0.6, 0, 0] }); q.b(0, 0, 0, 2.2, 1, 2.2).w(HB, 0, 2.25, 0, 2, 0.13, 0.13, { fest: false }).m('eimer', 0.15, 0, 0.4, 0.8, { y: 1.35 }).m('farn', -1.7, 1.2); });
+  k.ort('lager', 'Zeltlager', 20.5, 27.5, 7, [-3, 0.95, 1.95, 0], q => {
+    for (const [x, z, w, t] of [[-3, 0, 3, 3.6], [3.2, -2.2, 3.4, 2.8]]) { for (const s of [-1, 1]) q.w('leinen', x + s * w * 0.235, -0.16, z, 0.03, 2.35, t, { rot: [0, 0, s * 0.66] }); q.w('leinen', x, 0.01, z, w * 0.86, 0.03, t - 0.1, { fest: false }); q.b(x, 0, z, w * 0.8, 1.8, t); }
+    q.w('leinen', -3, 0.1, 1.8, 1.7, 1.5, 0.03, { fest: false }).m('feuerstelle', 1.2, 2.6).m('stamm', 3.5, 3.2, PI / 2 + 0.2, 0.75).m('aeste', 1.2, 2.6, 0.7, 0.7).m('sack', -0.9, 3.9, 1).l(1.2, 0.55, 2.6, '#ff7a2a', 8); });
+  k.ort('hochsitz', 'Hochsitz', -4.7, 35.5, 5, [0, 1.5, -1.4, PI], q => { for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) q.w('rinde', x, 0, z, 0.2, 6, 0.2); q.w(D, 0, 4, 0, 2.9, 0.12, 2.9, { fest: false }).w('dach', 0, 6.05, 0, 3.2, 0.1, 3.3, { rot: [0.12, 0, 0] }); for (const s of [-1, 1]) q.w(HB, 0, 4.1, s * 1.35, 2.8, 1, 0.06, { fest: false }).w(HB, s * 1.35, 4.1, 0, 0.06, 1, 2.8, { fest: false }).w('rinde', s * 0.3, 0, 1.5, 0.08, 4.2, 0.08, { fest: false }); for (let i = 0; i < 9; i++) q.w(HB, 0, 0.35 + i * 0.44, 1.5, 0.6, 0.05, 0.07, { fest: false }); q.w(HB, 0, 0.2, -1.32, 2.6, 1.85, 0.08); });
+  k.ort('picknick', 'Rastplatz', -6.2, -32, 6, [2.95, 1.35, 1.12, 0], q => q.m('picknick', -1, 0, 0.35).m('tonne', 1, -2.4, 0.2).w(HB, 2.4, 0, 1, 0.12, 2, 0.12).w(HB, 3.5, 0, 1, 0.12, 2, 0.12).w(HB, 2.95, 0.8, 1, 1.3, 1.1, 0.07).w('dach', 2.95, 1.95, 1, 1.6, 0.07, 0.5, { fest: false }).m('koffer', -2.4, 1.6, 0.5, 0.8).m('sack', 0.1, -3, 2).l(-1, 1, 0, '#ffb45a', 5));
+  k.ort('steine', 'Steinkreis', -26.5, 26.5, 7.5, [0, 1.15, 0.58, 0], q => { q.w('moosstein', 0, 0, 0, 1.1, 1.9, 1).w('grabstein', 0, 1.9, 0, 1.4, 0.2, 1.3, { fest: false }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; q.m('fels', Math.round(Math.cos(a) * 50) / 10, Math.round(Math.sin(a) * 50) / 10, -a, 1.35, { fest: false, kipp: 0 }).b(Math.cos(a) * 5, 0, Math.sin(a) * 5, 1.5, 1.3, 1.5); } q.l(0, 2.3, 0, '#ffb45a', 6); });
+  k.ort('fabrik', 'Schokoladenfabrik', 31.5, -12, 8, [0, 1.5, -4.34, 0], q => {
+    q.w('backstein', 0, 0, -4.6, 11, 4.4, 0.4).w('backstein', -5.4, 0, -1, 0.4, 3.4, 7).w('backstein', 5.4, 0, -2, 0.4, 2.6, 5).w('backstein', -3.4, 0, 2.6, 3.8, 2.6, 0.4).w('backstein', 3.8, 0, 2.6, 1.6, 1.1, 0.4).w('beton', 0, -0.08, -1, 10.6, 0.1, 7.2, { fest: false }).w('backstein', -4, 0, -5.4, 1.1, 8, 1.1);
+    for (const [x, z] of [[-2.8, -1.8], [2.6, -2.4]]) q.w('rost', x, 0.3, z, 1.7, 1.6, 1.7).w('blech', x, 1.9, z, 1.85, 0.12, 1.85, { fest: false }); q.m('fass', -4.6, 1.6).m('fass', -4.2, 0.9, 1).m('fass', 4.4, 0.6, 0, 1, { fest: false, y: 0.3, roll: PI / 2 }).m('reifen', 1, 0.4, 0, 1, { y: 0.08, kipp: PI / 2 }).l(2.6, 2.5, -2, '#c8ffa0', 6, 'defekt'); });
+  const K = [[0, 9.5], [14, 0], [-14, 0], [0, -20.5]]; k.wege = [[[0, 19], K[0]], [K[0], K[1]], [K[0], K[2]], [K[1], K[3]], [K[2], K[3]], [K[3], [0, -44]], ...zuOrten(k.orte, K)]; k.amWeg = amWegVon(k.wege);
+  pflanze(k, 4711, 330, 2.5, [0, 0, 1, 2, 0, 2]); k.rand();
+  const z = zufall(12); for (let i = 0; i < 400 && (k.modelle.farn?.length || 0) < 60; i++) { const x = (z() * 2 - 1) * 42, y = (z() * 2 - 1) * 42; if (k.amWeg(x, y) > 1.6 && !k.orte.some(o => Math.hypot(o.x - x, o.z - y) < o.r - 1.5)) k.m(['farn', 'farn', 'aeste', 'farn', 'stumpf', 'aeste'][i % 6], x, y, z() * 6, 0.7 + z() * 0.5, { fest: false }); }
+}
+
+// ---------------------------------------------------------------- Verlassenes Krankenhaus
+const krankenhaus = new Bau('krankenhaus', 'Krankenhaus', 24);
+{
+  const k = krankenhaus, H = 3; k.innen = true; k.hoehe = H;
+  k.start = [[0, 0, 21, 0], [1.4, 0, 21.8, 0], [-1.4, 0, 21.8, 0], [0, 0, 22.4, 0]]; k.wach = [[0, 0, 20, 0], [-20, 0, 8.5, -1.5], [20, 0, 8.5, 1.5], [-20, 0, -8.5, -1.5], [20, 0, -8.5, 1.5], [0, 0, 0, 0]]; k.tor = [0, -22.2];
+  k.akkus = [[-21, -12.5], [-4.5, -21.5], [4.5, -12.5], [21.5, -21.5], [-21.5, 5], [-4.5, -4.5], [8.8, 5], [21.5, -4.5], [-4.2, 21.5], [-18, 21.5], [11, 12], [14, 21.5]];
+  /* Wand mit Türen: laengs 'x' oder 'z', bei = feste Koordinate */
+  const wand = (laengs, bei, von, bis, tueren = [], unten = 'tuerkis') => {
+    const teil = (a, b) => { const m = (a + b) / 2, l = b - a; if (l < 0.05) return; const q = (s, y, h, d) => (laengs === 'x' ? k.w(s, m, y, bei, l, h, d) : k.w(s, bei, y, m, d, h, l)); q(unten, 0, 1.25, 0.3); q('putz', 1.25, H - 1.25, 0.27); if (laengs === 'x') k.w('rost', m, 1.23, bei, l, 0.05, 0.33, { fest: false }); else k.w('rost', bei, 1.23, m, 0.33, 0.05, l, { fest: false }); };
+    let a = von; for (const t of tueren.slice().sort((x, y) => x - y)) { teil(a, t - 1); a = t + 1; const s = (x, y, z, w, h, d) => (laengs === 'x' ? k.w('blech', t + x, y, bei + z, w, h, d, { fest: false }) : k.w('blech', bei + z, y, t + x, d, h, w, { fest: false })); s(0, 2.2, 0, 2, 0.1, 0.36); for (const v of [-1, 1]) s(v * 0.97, 0, 0, 0.07, 2.2, 0.36); if (laengs === 'x') k.w('putz', t, 2.3, bei, 2, 0.7, 0.27, { fest: false }); else k.w('putz', bei, 2.3, t, 0.27, 0.7, 2, { fest: false });
+      if (Math.round(t * 3 + bei) % 3) { const v = Math.round(t + bei) % 2 ? 1 : -1; if (laengs === 'x') k.w('blech', t + v * 0.98, 0.03, bei + 0.55, 0.05, 2.12, 0.95, { fest: false }); else k.w('blech', bei + 0.55, 0.03, t + v * 0.98, 0.95, 2.12, 0.05, { fest: false }); } }
+    teil(a, bis); };
+  const A = 23.5; wand('x', -A, -A, -1.2); wand('x', -A, 1.2, A); wand('x', A, -A, A); wand('z', -A, -A, A); wand('z', A, -A, A); k.w('putz', 0, 2.5, -A, 2.4, 0.5, 0.27, { fest: false });
+  for (const s of [-1, 1]) { const v = s < 0 ? { o: [-18, -8], m: [], c: -18 } : { o: [7, 17], m: [], c: -18 }; wand('x', -10.5, s < 0 ? -A : 2.5, s < 0 ? -2.5 : A, v.o); wand('x', 10.5, s < 0 ? -A : 2.5, s < 0 ? -2.5 : A, v.o); for (const z of [-6.5, 6.5]) { wand('x', z, s < 0 ? -A : 14.5, s < 0 ? -14.5 : A); wand('x', z, s < 0 ? -10.5 : 2.5, s < 0 ? -2.5 : 10.5); } }
+  wand('z', -2.5, -A, -10.5, [-18]); wand('z', 2.5, -A, -10.5, [-18]); wand('z', -2.5, -6.5, 6.5, [4]); wand('z', 2.5, -6.5, 6.5, [-4]); wand('z', -2.5, 10.5, A, [17]); wand('z', 2.5, 10.5, A, [19]);
+  wand('z', -12.5, -A, -10.5, [-14], 'kacheln'); wand('z', 12.5, -A, -10.5, [-20], 'kacheln'); wand('z', -12.5, 10.5, A, [14]); wand('z', 12.5, 10.5, A, [20], 'kacheln'); wand('z', -14.5, -6.5, 6.5, [0]); wand('z', -10.5, -6.5, 6.5, [-2]); wand('z', 10.5, -6.5, 6.5, [3]); wand('z', 14.5, -6.5, 6.5, [0]);
+  // Böden und Decke
+  const bo = (s, x0, x1, z0, z1) => k.w(s, (x0 + x1) / 2, -0.1, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, { fest: false });
+  for (const z of [[-10.5, -6.5], [6.5, 10.5]]) bo('fliesen', -A, A, ...z); for (const z of [[-A, -10.5], [-6.5, 6.5], [10.5, A]]) bo('fliesen', -2.5, 2.5, ...z); for (const x of [[-14.5, -10.5], [10.5, 14.5]]) bo('fliesen', ...x, -6.5, 6.5);
+  for (const [s, ...r] of [['schach', -A, -12.5, -A, -10.5], ['fliesen', -12.5, -2.5, -A, -10.5], ['schach', 2.5, 12.5, -A, -10.5], ['beton', 12.5, A, -A, -10.5], ['dielen', -A, -14.5, -6.5, 6.5], ['beton', -10.5, -2.5, -6.5, 6.5], ['schach', 2.5, 10.5, -6.5, 6.5], ['dielen', 14.5, A, -6.5, 6.5], ['schach', -12.5, -2.5, 10.5, A], ['schach', -A, -12.5, 10.5, A], ['fliesen', 2.5, 12.5, 10.5, A], ['beton', 12.5, A, 10.5, A]]) bo(s, ...r);
+  k.w('decke', 0, H, 0, 48, 0.12, 48, { fest: false });
+  // Rohre an der Decke, Bretter vor den Fenstern
+  for (const z of [-10, 10]) k.w('rost', 0, 2.72, z, 46, 0.12, 0.12, { fest: false }).w('blech', 0, 2.62, z + (z < 0 ? 0.22 : -0.22), 46, 0.2, 0.2, { fest: false }); for (const x of [-2.1, 2.1]) k.w('rost', x, 2.74, 0, 0.1, 0.1, 46, { fest: false });
+  for (const s of [-1, 1]) for (const q of [-18, -8, 7, 17]) for (let i = 0; i < 4; i++) k.w('bretter', q + (i % 2) * 0.1, 1.15 + i * 0.36, s * 23.3, 1.9, 0.24, 0.05, { rot: [0, 0, ((i * 7 + q) % 5) * 0.03] }).w('bretter', s * 23.3, 1.15 + i * 0.36, q + (i % 2) * 0.1, 0.05, 0.24, 1.9, { rot: [((i * 5 + q) % 5) * 0.03, 0, 0] });
+  const matratze = (x, z, d) => k.w('leinen', x, 0.42, z, d ? 1.8 : 0.82, 0.13, d ? 0.82 : 1.8, { fest: false }), bett = (x, z, d = 0, m = true) => { k.m('bett', x, z, d); if (m) matratze(x, z, Math.abs(Math.sin(d)) > 0.7); };
+  const vorhang = (x, z, l, laengs) => (laengs ? k.w('leinen', x, 0.35, z, 0.04, 1.75, l, { fest: false }) : k.w('leinen', x, 0.35, z, l, 1.75, 0.04, { fest: false }));
+  k.ort('stationa', 'Station A', -18, -17, 5, [-5.3, 1.5, 4.6, PI / 2], () => {}); for (const z of [-21.5, -18.3, -15]) { bett(-22.2, z, PI / 2); if (z !== -15) bett(-14.2, z - 0.3, -PI / 2, z < -20); } vorhang(-21.6, -19.9, 2.8); vorhang(-14.6, -20.2, 2.4); k.m('rollstuhl', -17.4, -19.2, 0.7).m('hocker', -20.4, -16.4).m('kruecken', -13, -12.3, 0.4, 1, { kipp: -0.1 }).l(-18, 2.85, -17, '#cfe6ff', 7, 'roehre').m('roehre', -18, -17.3, 0, 1.3, { y: 2.98 });
+  k.ort('op', 'Operationssaal', -7.5, -17, 5, [2, 1.5, -6.3, 0], () => {}); k.w('kacheln', -7.5, 0, -23.33, 9.6, 3, 0.05, { fest: false }).w('kacheln', -7.5, 0, -10.68, 9.6, 1.25, 0.05, { fest: false }); k.w('blech', -7.5, 0, -17, 0.5, 0.75, 0.9).w('blech', -7.5, 0.75, -17, 0.85, 0.1, 2.1).w('leinen', -7.5, 0.85, -17, 0.8, 0.06, 1.9, { fest: false }).w('rost', -7.5, 2.2, -17, 0.07, 0.8, 0.07, { fest: false }).w('blech', -7.5, 2.1, -17, 1, 0.14, 1, { fest: false }).m('tisch', -10.8, -21.6, 0, 0.9).m('chemie', -10.8, -21.6, 0.2, 1, { y: 0.72 }).m('hocker', -6.2, -15.9).m('regal', -3.2, -21.5, PI / 2).m('tonne', -10.9, -11.6, 0).l(-7.5, 2, -17, '#eaf6ff', 8, 'roehre');
+  k.ort('labor', 'Labor', 7.5, -17, 5, [4.8, 1.5, 1, -PI / 2], () => {}); for (const z of [-20.5, -16.6]) k.m('tisch', 6.5, z, 0).m('tisch', 8.6, z, 0).m('chemie', 6.3, z, 0.1, 1.1, { y: 0.79 }).m('chemie', 8.7, z, 3, 1, { y: 0.79 }).m('hocker', 7.4, z + 1); k.m('regal', 3.3, -13.6, PI / 2).m('regal', 5, -22.9, 0).m('regal', 6, -22.9, 0).l(7.5, 1.4, -16.6, '#9dffb0', 6, 'defekt');
+  k.ort('leichen', 'Leichenhalle', 18, -17, 5, [5.25, 1.6, 4.4, -PI / 2], () => {}); k.w('kacheln', 18, 0, -23.33, 10.6, 3, 0.05, { fest: false }); k.b(18, 0, -22.7, 9, 2.4, 1.2); for (let x = 0; x < 9; x++) for (let y = 0; y < 3; y++) { const auf = x === 3 && y === 1; k.w('blech', 14 + x, 0.06 + y * 0.78, auf ? -21.3 : -22.7, 0.94, 0.72, auf ? 2.2 : 1.2, { fest: auf }).w('rost', 14 + x, 0.42 + y * 0.78, auf ? -20.17 : -22.07, 0.3, 0.05, 0.06, { fest: false }); } k.w('blech', 16, 0, -16, 0.4, 0.8, 0.4).w('blech', 16, 0.8, -16, 0.85, 0.08, 2.1).w('blech', 20, 0, -15.4, 0.4, 0.8, 0.4).w('blech', 20, 0.8, -15.4, 0.85, 0.08, 2.1).m('sack', 20, -15.6, 0, 1.1, { y: 0.88 }).m('sack', 20, -15, 1, 1, { y: 0.88 }).m('eimer', 16.9, -14.9).l(18, 2.85, -17, '#bfe0ff', 7, 'defekt').m('roehre', 18, -17.3, 0, 1.3, { y: 2.98 });
+  k.ort('archiv', 'Archiv', -19, 0, 5, [-4.3, 1.5, 2.2, PI / 2], () => {}); for (const z of [-4.4, -2.4]) for (const x of [-21.6, -20.6, -18.6, -17.6]) k.m('regal', x, z, 0); k.m('tisch', -19.5, 3.4, 0.15).m('stuhl', -19.3, 4.6, 3).m('koffer', -17, 5.2, 0.4, 0.9).m('regal', -16.2, 5.9, 0).m('koffer', -22.4, -5.6, 1.2, 0.8).l(-19.5, 1.1, 3.4, '#ffb060', 6);
+  k.ort('roentgen', 'Röntgenraum', -6.5, 0, 4.5, [3.8, 1.5, 0.5, -PI / 2], () => {}); k.w('blech', -6.5, 0, -3.2, 2.2, 0.7, 0.85).w('blech', -8.2, 0, -4, 0.35, 2.5, 0.35).w('blech', -7.3, 1.9, -3.6, 1.7, 0.25, 0.25, { fest: false }).w('rost', -6.6, 1.5, -3.4, 0.45, 0.5, 0.45, { fest: false }).m('rollstuhl', -4.3, 2.4, 2.2).m('regal', -9.7, 4.8, PI / 2).m('fass', -9.6, 1.4).m('tisch', -7.2, 5.6, PI).l(-6.5, 1.8, 5.5, '#a8d4ff', 6, 'defekt');
+  k.ort('kueche', 'Küche', 6.5, 0, 4.5, [3.8, 1.5, -2, -PI / 2], () => {}); k.w('blech', 6, 0, 5.8, 5, 0.9, 0.8).w('rost', 4.6, 0.9, 5.8, 0.9, 0.03, 0.6, { fest: false }).w('blech', 6.6, 0, -0.2, 3, 0.88, 1.1).m('eimer', 7.2, -0.2, 0.4, 0.9, { y: 0.88 }).m('tonne', 5.1, -5.9, 0).m('sack', 9.5, -5.4, 1).m('sack', 9.1, -4.9, 2).m('regal', 3.2, 2, PI / 2).l(6.6, 2.85, -0.2, '#ffe9c0', 6, 'roehre').m('roehre', 6.6, -0.5, 0, 1.3, { y: 2.98 });
+  k.ort('kinder', 'Kinderstation', 19, 0, 5, [0, 1.35, -6.3, 0], () => {}); bett(22.2, -4.2, -PI / 2); bett(22.2, -1.4, -PI / 2, false); bett(22.2, 3.8, -PI / 2); k.m('sofa', 16.6, 5.9, PI).m('stuhl', 18.8, -0.6, PI, 0.7).m('stuhl', 20.4, 1, PI / 2, 0.7).m('stuhl', 18.8, 2.6, 0, 0.7).m('stuhl', 17.2, 1, -PI / 2, 0.7).m('koffer', 22.4, 1.2, 1.4, 0.8).m('stuhl', 16.3, -5.2, 0.6).l(18.8, 0.5, 1, '#ff9a60', 6);
+  k.ort('warte', 'Wartezimmer', -7.5, 17, 5, [2, 1.5, 6.3, PI], () => {}); for (const x of [-11.3, -10.5, -9.7, -5.5, -4.7]) k.m('stuhl', x, 22.6, PI + (x % 0.3)); for (const z of [14, 14.9, 15.8]) k.m('stuhl', -11.9, z + 2.4, PI / 2); k.w('bretter', -6.6, 0, 14.5, 3.4, 1.05, 0.5).m('stuhl', -7.6, 18.4, 1, 1, { fest: false, y: 0.25, roll: 1.5 }).m('bueste', -5.6, 14.5, PI, 1, { y: 1.05 }).m('rollstuhl', -9.6, 19.2, -0.8).l(-7.5, 2.85, 18, '#d8ebff', 7, 'roehre').m('roehre', -7.5, 17.7, 0, 1.3, { y: 2.98 });
+  k.ort('stationb', 'Station B', -18, 17, 5, [-5.3, 1.5, -2.6, PI / 2], () => {}); for (const z of [12.6, 16, 19.2, 22.2]) { if (z > 15) bett(-22.2, z + 0.1, PI / 2, z !== 19.2); if (z > 16) bett(-14.2, z, -PI / 2); } vorhang(-21.6, 17.7, 2.8); vorhang(-14.8, 20.7, 2.4); k.m('kruecken', -17, 23, 0, 1, { kipp: 0.12 }).m('hocker', -20.2, 20.7).m('sack', -13.4, 11.5).l(-18, 1, 13, '#ffb060', 5);
+  k.ort('wasch', 'Waschraum', 7.5, 17, 5, [0, 1.6, -6.28, 0], () => {}); k.w('kacheln', 7.5, 0, 23.33, 9.6, 3, 0.05, { fest: false }).w('kacheln', 12.32, 0, 15.2, 0.05, 3, 9, { fest: false }).w('kacheln', 9.8, 0, 10.68, 3.4, 3, 0.05, { fest: false }).w('kacheln', 4.4, 0, 10.68, 3, 3, 0.05, { fest: false }); for (const x of [5, 7, 9, 11]) k.w('kacheln', x, 0, 22.2, 0.1, 2.1, 2.1).w('blech', x - 0.75, 0.15, 21.1, 0.55, 1.9, 0.05, { rot: [0, x * 0.23, 0] }); for (const z of [13, 14.6, 16.2]) k.w('decke', 11.9, 0.72, z, 0.65, 0.2, 0.85).w('rost', 12.1, 0.92, z, 0.08, 0.25, 0.08, { fest: false }); k.w('decke', 4.2, 0, 14.2, 1.8, 0.62, 0.9).m('eimer', 8, 19.4).l(7.5, 2.85, 17, '#d0f0ff', 7, 'defekt').m('roehre', 7.5, 16.7, 0, 1.3, { y: 2.98 });
+  k.ort('heizung', 'Heizungskeller', 18, 17, 5, [5.25, 1.5, -3.8, -PI / 2], () => {}); k.w('rost', 18.5, 0, 21.8, 3.2, 2.1, 2.2).w('rost', 17.6, 2.1, 21.8, 0.5, 0.9, 0.5, { fest: false }).w('blech', 18.5, 0.5, 20.65, 0.9, 0.7, 0.1, { fest: false }).w('rost', 15.5, 0, 17, 1.2, 1.9, 1.2); for (const y of [0.4, 1.1, 2.2]) k.w('rost', 23.15, y, 17.5, 0.14, 0.14, 10, { fest: false }); k.m('fass', 14, 12).m('fass', 14.8, 11.8, 1).m('fass', 14.2, 12.9, 2).m('reifen', 21.6, 12, 0, 1.2, { y: 0.1, kipp: PI / 2 }).m('regal', 21.4, 16.4, 0).l(18.5, 0.85, 20.3, '#ff6a20', 8);
+  // Flure
+  k.m('rollstuhl', 1.6, 4.6, 2.6).m('bett', -1.6, -13.2, 0.05).w('leinen', -1.6, 0.42, -13.2, 0.82, 0.13, 1.8, { fest: false }).m('bett', -17, -9.8, PI / 2 + 0.04).m('stuhl', 1.9, 13, -1.4).m('stuhl', 1.9, 13.9, -1.7).m('tonne', 16, 7.1, 0).m('sack', 11.2, -5.7).m('regal', -11.1, 5.6, -PI / 2).m('kruecken', -6, 6.8, 0, 1, { kipp: -0.12 }).m('koffer', 0.9, 18.6, 0.6, 0.9).m('ratte', -1.2, 9, 0.5, 1.6).m('ratte', 12, -1, 2.5, 1.6).m('ratte', 5, -9.6, 1.5, 1.6);
+  for (const [x, z, a] of [[0, 16, 'defekt'], [0, 0, 'roehre'], [0, -17, 'defekt'], [-18, 8.5, 'roehre'], [18, 8.5, 'defekt'], [-18, -8.5, 'defekt'], [18, -8.5, 'roehre'], [-12.5, 0, 'roehre'], [12.5, 0, 'defekt']]) k.l(x, 2.85, z, '#d8ecff', 7, a).m('roehre', x, z - 0.3, 0, 1.3, { y: 2.98 });
+  k.amWeg = () => 9;
+}
+
+// ---------------------------------------------------------------- Friedhof
+const friedhof = new Bau('friedhof', 'Friedhof', 36);
+{
+  const k = friedhof;
+  k.start = [[0, 0, 30, 0], [1.6, 0, 31, 0], [-1.6, 0, 31, 0], [0, 0, 32.5, 0]]; k.wach = [[0, 0, 28, 0], [14, 0, 14, 1], [-14, 0, 14, -1], [14, 0, -14, 2], [-14, 0, -14, -2], [0, 0, -8, 0]]; k.tor = [0, -34.5];
+  k.akkus = [[-24, -17], [4.5, -20.5], [24, -14.5], [28, 5], [-28.5, 7], [6, 6], [-6.5, -6], [22.5, 27], [-20.5, 22], [2.5, 20], [-10, 31.5], [-31, -30]];
+  const gruft = (x, z, s, f) => q => { q.w('moosstein', -2, 0, 0, 0.5, 3, 4.4).w('moosstein', 2, 0, 0, 0.5, 3, 4.4).w('moosstein', 0, 0, -s * 2, 4, 3, 0.5).w('grabstein', -1.35, 0, s * 2, 0.9, 3, 0.5).w('grabstein', 1.35, 0, s * 2, 0.9, 3, 0.5).w('grabstein', 0, 2.3, s * 2, 1.9, 0.7, 0.5, { fest: false }).w('grabstein', 0, 3, 0, 5, 0.3, 5, { fest: false }).w('grabstein', 0, 3.3, 0, 4, 0.35, 4, { fest: false }).w('grabstein', 0, 3.65, s * 1.6, 0.22, 1.1, 0.2, { fest: false }).w('grabstein', 0, 4.25, s * 1.6, 0.75, 0.2, 0.2, { fest: false }).w('beton', 0, -0.06, 0, 4, 0.08, 4, { fest: false }).w('grabstein', 0, 0, -s * 0.7, 1, 0.75, 1.9).w('moosstein', 0, 0.75, -s * 0.7 + 0.1, 1.15, 0.12, 2, { rot: [0, 0.14, 0] }); f?.(q); };
+  k.ort('kapelle', 'Kapelle', 0, -22, 8.5, [0, 0.62, -3.73, 0], q => {
+    for (const s of [-1, 1]) { q.w('moosstein', s * 4, 0, -4.4, 0.6, 5, 2.6).w('moosstein', s * 4, 0, -0.4, 0.6, 3.6, 2.6).w('moosstein', s * 4, 0, 3.4, 0.6, 4.4, 2.2).w('moosstein', s * 4, 0, -2.4, 0.6, 1.1, 1.4).w('moosstein', s * 4, 0, 1.6, 0.6, 1.1, 1.4).w('moosstein', s * 2.6, 0, 4.5, 2.4, 4.8, 0.6); for (const z of [-3, 1]) q.w('bretter', s * 2.2, 0.42, z, 1.8, 0.08, 0.42).w('bretter', s * 2.2, 0.5, z + 0.24, 1.8, 0.5, 0.06, { fest: false }); }
+    q.w('moosstein', 0, 0, -6, 8.6, 5.5, 0.6).w('moosstein', 0, 2.7, 4.5, 2.8, 2.1, 0.6, { fest: false }).w('pflaster', 0, -0.06, -0.7, 7.6, 0.09, 10.4, { fest: false }).w('grabstein', 0, 0, -4.2, 2, 1, 0.9).w('bretter', 0, 2.3, -5.62, 0.18, 2.3, 0.1, { fest: false }).w('bretter', 0, 3.6, -5.62, 1.2, 0.18, 0.1, { fest: false }); for (const z of [-4, -0.5, 3]) q.w('rinde', 0, 4.4, z, 8.4, 0.24, 0.24, { fest: false }); q.m('bueste', 0.6, -4.2, 0.3, 1, { y: 1 }).l(-0.5, 1.35, -4.2, '#ffb45a', 9); });
+  k.ort('gruft1', 'Gruft der Familie Laida', -25, -22, 6, [0, 1.6, -1.72, 0], gruft(-25, -22, 1, q => q.l(1.2, 0.6, -0.8, '#ff9040', 6)));
+  k.ort('gruft2', 'Alte Gruft', 25, 20, 6, [0, 1.6, 1.72, PI], gruft(25, 20, -1, q => q.l(-1.2, 0.6, 0.8, '#ff9040', 6)));
+  k.ort('statue', 'Wächterstatue', 25, -20, 5.5, [0, 0.8, 1.13, 0], q => q.w('grabstein', 0, 0, 0, 2.2, 0.3, 2.2).w('grabstein', 0, 0.3, 0, 1.7, 0.9, 1.7, { fest: false }).b(0, 0, 0, 2.2, 3, 2.2).m('statue', 0, 0, PI, 1.5, { y: 1.2, fest: false }).l(1.4, 0.35, 1.4, '#ffb45a', 5));
+  k.ort('grab', 'Offenes Grab', -13, 3, 4.5, [0, 0.72, -1.9, 0], q => { q.w('erde', 0, 0, 0, 1.3, 0.03, 2.4, { fest: false }).b(1.6, 0, 0, 1.2, 0.5, 2.3).m('spaten', 1.5, -0.4, 0.4, 1.1, { y: 0.95, kipp: 0.15 }).m('eimer', -1.4, 1.2); k.graeber.push([-13, -0.9 + 1.9, 0, 0, 1.15, 'offen']); q.b(0, 0, -2.05, 0.9, 1.2, 0.25); k.graeber.push([-13, 0.95, 0, 9, 1]); });
+  k.ort('schuppen', 'Geräteschuppen', 27, 0, 5.5, [0, 1.5, -1.82, 0], q => { q.w('bretter', 0, 0, -2, 5, 2.6, 0.16).w('bretter', -2.42, 0, 0, 0.16, 2.6, 3.9).w('bretter', 2.42, 0, 0, 0.16, 2.6, 3.9).w('bretter', -1.7, 0, 2, 1.5, 2.6, 0.16).w('bretter', 1.7, 0, 2, 1.5, 2.6, 0.16).w('dach', 0, 2.72, 0, 5.6, 0.1, 4.7, { rot: [0.1, 0, 0] }).m('regal', -1.9, -0.6, PI / 2).m('spaten', 1.2, -1.75, 0, 1.2, { y: 0.62, kipp: -0.12 }).m('spaten', 1.6, -1.75, 0.6, 1.15, { y: 0.6, kipp: -0.14 }).m('fass', 1.9, 0.9).m('eimer', 0.9, -1.4).l(-1.7, 1.7, 0.6, '#ffb45a', 6); });
+  k.ort('urnen', 'Urnenwand', -27, 14, 5.5, [0.36, 1.3, 1.2, PI / 2], q => { q.w('moosstein', 0, 0, 0, 0.7, 2.3, 8).w('grabstein', 0, 2.3, 0, 0.95, 0.16, 8.3, { fest: false }); for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) if (!(i === 4 && j === 1)) q.w('grabstein', 0.33, 0.2 + j * 0.7, -3.3 + i * 1.1, 0.08, 0.55, 0.85, { fest: false }); q.m('laterne', 2, -4.4).l(2, 3.45, -4.4, '#ffd9a0', 9, 'defekt'); });
+  k.ort('brunnen', 'Totenbrunnen', 13, 5, 4.5, [0, 0.55, 1.22, 0], q => { for (const s of [-1, 1]) q.w('moosstein', 0, 0, s, 2.4, 0.9, 0.36, { fest: false }).w('moosstein', s, 0, 0, 0.36, 0.9, 1.7, { fest: false }); q.b(0, 0, 0, 2.36, 0.9, 2.36).w('grabstein', 0, 0, 0, 0.5, 1.5, 0.5, { fest: false }).m('bueste', 0, 0, 0, 1.5, { y: 1.5 }); });
+  k.ort('auto', 'Leichenwagen', 14, 25, 5, [1.02, 1, -0.2, PI / 2], q => q.m('auto', 0, 0, 0).m('koffer', 1.9, 2, 0.5).m('sack', -1.7, 1.4).l(0, 0.8, -2.9, '#ffe2a0', 6, 'defekt'));
+  k.ort('beet', 'Engelsplatz', -13, 24, 5, [0, 0.75, 0.93, 0], q => { q.w('grabstein', 0, 0, 0, 1.4, 1.2, 1.4).m('bueste', 0, 0, 0, 2.1, { y: 1.2 }); for (const s of [-1, 1]) q.w('grabstein', s * 2.6, 0.42, 0, 0.5, 0.09, 1.7).w('grabstein', s * 2.6, 0, 0.6, 0.4, 0.42, 0.2, { fest: false }).w('grabstein', s * 2.6, 0, -0.6, 0.4, 0.42, 0.2, { fest: false }); q.m('laterne', 0, -2.4, 0).l(0, 3.45, -2.4, '#ffd9a0', 9, 'laterne'); });
+  k.ort('eiche', 'Tote Eiche', -27, -4, 5, [1.45, 1.4, 0, PI / 2], q => { q.w('bretter', 1.36, 0, 0, 0.09, 1.95, 0.14).w('bretter', 1.41, 0.98, 0, 0.05, 0.86, 0.72, { fest: false }); k.baeume.push([-27, -4, 3, 1.6, 0.4]); q.m('stamm', 1.6, 2.8, 0.6, 0.8).m('aeste', -1.4, 2, 1).m('aeste', 2, -2, 2.2); });
+  const K = [[0, 14], [14, 0], [-14, 0], [0, -11], [16, 14], [-16, 14], [16, -14], [-16, -14]];
+  k.wege = [[[0, 30], K[0]], [K[0], K[3]], [K[3], [0, -14.5]], [K[2], K[1]], [K[0], K[4]], [K[0], K[5]], [K[4], K[1]], [K[5], K[2]], [K[1], K[6]], [K[2], K[7]], [K[6], K[3]], [K[7], K[3]], [K[6], [9, -28]], [[9, -28], [0, -32]], [[0, -32], [0, -36]], ...zuOrten(k.orte.filter(o => o.id !== 'kapelle'), K)]; k.amWeg = amWegVon(k.wege);
+  // Grabreihen
+  const z = zufall(99), platz = (x, y, r) => k.amWeg(x, y) > r && !k.orte.some(o => Math.hypot(o.x - x, o.z - y) < o.r) && !k.akkus.some(o => Math.hypot(o[0] - x, o[1] - y) < 1.7) && ![...k.start, ...k.wach].some(o => Math.hypot(o[0] - x, o[2] - y) < 2.4);
+  for (let zz = -31; zz < 33; zz += 3.6) for (let x = -32; x < 33; x += 2.5) { const a = z(), b = z(), c = z(); if (a < 0.24 || !platz(x + 0.6, zz, 1.9)) continue; k.graeber.push([+(x + b * 0.5).toFixed(2), +(zz + c * 0.4).toFixed(2), +((a - 0.6) * 0.3).toFixed(2), Math.floor(b * 5), +(0.85 + c * 0.4).toFixed(2)]); }
+  for (const [x, zz, , t, h, o] of k.graeber) if (t < 9 && !o) k.b(x, 0, zz, 0.85, 1.05 * h, 0.3);
+  pflanze(k, 1313, k.baeume.length + 46, 5, [1, 1, 3, 2], (x, y) => k.graeber.some(q => Math.hypot(q[0] - x, q[1] - y) < 1.35)); for (const [x, y] of [[-3, 27], [3, 11], [-17, -3], [17, -3], [3, -8]]) k.m('laterne', x, y).l(x, 3.45, y, '#ffd9a0', 9, y === 11 ? 'defekt' : 'laterne'); k.rand();
+}
+for (const [x, zz, , t, h] of wald.graeber) if (t < 9) wald.b(x, 0, zz, 0.85, 1.05 * h, 0.3);
+export const MAPS = { wald, krankenhaus, friedhof };
 /* Wo die Seite an einem Ort hängt */
-export const seitenOrt = i => { const o = ORTE[i], [x, y, z, w] = o.seite; return [o.x + x, y, o.z + z, w]; };
+export const seitenOrt = (K, i) => K.orte[i].seite;
