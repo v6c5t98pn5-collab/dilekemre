@@ -4,6 +4,7 @@
 import { SPIELE } from './alle.js';
 const zeit = wert => ({ art: 'zeit', jeKarte: true, von: 20, bis: 2700, wert });
 export const REKORD = {
+  burgen: { art: 'hoch', von: 1, bis: 20000, wort: ['Punkt', 'Punkte'], wert: s => s.pkt },
   huepf: { art: 'hoch', von: 1, bis: 5000, wort: ['Reihe', 'Reihen'], wert: (s, i) => s.sp[i].max },
   flug: { art: 'hoch', von: 1, bis: 5000, wort: ['Tor', 'Tore'], wert: (s, i) => s.pkt[i] },
   hasen: { art: 'hoch', von: 1, bis: 500, wort: ['Hase', 'Hasen'], wert: (s, i) => s.sp[i].h },

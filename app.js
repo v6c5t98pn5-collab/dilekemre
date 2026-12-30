@@ -27,6 +27,7 @@ export const INFO = {
   okey: { name: 'Okey', f: '#2a7a5c', hilfe: 'Ziehen, ordnen, ablegen. Ziel sind Reihen und Gruppen aus 14 Steinen oder sieben Paare.' },
   viergewinnt: { name: '4 gewinnt', f: '#9cc6ff', hilfe: 'Vier in einer Reihe gewinnen: waagerecht, senkrecht oder schräg.' },
   schiffe: { name: 'Schiffe versenken', f: '#c4e6ff', hilfe: 'Verschiebe deine Schiffe mit dem Finger, Antippen dreht sie. Nach einem Treffer darfst du noch einmal schießen.' },
+  burgen: { name: 'Die drei Wolfsburgen', kurz: 'Jump’n’Run in 3D: Lauft durch drei Welten, besiegt Gundi, Sirto und Gandon und rettet Hase Yusuf', f: '#7ac04a', hilfe: 'Allein oder bis zu 4 zusammen. Lauf mit den Pfeilen nach links und rechts und spring dem frechen Obst auf den Kopf. Ananas ist stachelig, die trifft man nur mit Würfen. In Geschenken stecken Knödel (groß werden), Chili (Feuer werfen), Eis (einfrieren), Federn (fliegen) und Glitzertee (unbesiegbar). Pfeil nach unten: ducken, in der Luft stampfen und auf einem Kanal hineinsteigen. In jedem Level sind drei goldene Möhren versteckt. Am Computer: Pfeiltasten oder WASD, Leertaste springt, X wirft. Ein Controller geht auch.', ende: s => (s.length ? 'Yusuf ist gerettet!' : 'Yusuf wartet noch!') },
   huepf: { name: 'Hüpf rüber', kurz: 'Straßen, Gleise, Flüsse: Such dir eine von vierzehn Figuren aus und hüpf so weit du kannst', f: '#a9dc4d', hilfe: 'Tippen hüpft nach vorn, Wischen nach links, rechts oder zurück. Am Computer: Pfeiltasten oder WASD, Leertaste hüpft vor. Pass auf Autos und Züge auf: Wenn die Lampe am Gleis blinkt, kommt gleich einer. Über den Fluss geht es nur auf Baumstämmen und Seerosen. Bleib nicht zu lange stehen, sonst holt dich der Adler. Vierzehn Figuren stehen zur Wahl, alle sind gleich gut. Zusammen hüpfen alle gleichzeitig über dieselbe Strecke: Wer am weitesten kommt, gewinnt, bei Gleichstand zählen die Münzen.', ende: () => (raum?.plaetze.length === 1 ? `${stand?.sp?.[0]?.max ?? 0} Reihen geschafft!` : null) },
   flug: { name: 'Wellensittich-Flug', f: '#a7dcf7', hilfe: 'Tippen lässt dich steigen. Flieg durch die Lücken. Wer am weitesten kommt, gewinnt.' },
   memory: { name: 'Memory', f: '#d6c8ff', hilfe: 'Finde die Paare. Wer eins findet, ist noch einmal dran.' },
@@ -135,7 +136,7 @@ function beitreten(code) {
 
 // ---- Bestenlisten ----
 const besten = bestenlisten({
-  info: INFO, kopf, esc, zeige, schliess, lager, reihe: ['huepf', 'flug', 'hasen', 'hotel', 'wald', 'boss', 'arena', 'brawl', 'uno', 'okey', 'mensch', 'viergewinnt', 'schere', 'tictactoe', 'memory', 'schiffe'],
+  info: INFO, kopf, esc, zeige, schliess, lager, reihe: ['burgen', 'huepf', 'flug', 'hasen', 'hotel', 'wald', 'boss', 'arena', 'brawl', 'uno', 'okey', 'mensch', 'viergewinnt', 'schere', 'tictactoe', 'memory', 'schiffe'],
   mapName: (g, x) => mapName(g, x), online: () => ws?.readyState === 1, senden: m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); }
 });
 { // Den bisherigen Rekord aus „Hüpf rüber“ einmal in die Bestenliste übernehmen
@@ -207,7 +208,7 @@ function netz() {
   for (const b of blatt.querySelectorAll('[data-netz]')) b.disabled = !online;
 }
 const HERZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>';
-const HELDEN = ['hotel', 'huepf', 'hasen', 'wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald', 'hotel', 'hasen', 'huepf'];
+const HELDEN = ['burgen', 'hotel', 'huepf', 'hasen', 'wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald', 'hotel', 'hasen', 'huepf', 'burgen'];
 const REGALE = [['Action', HELDEN], ['Karten und Brettspiele', ['uno', 'okey', 'mensch', 'viergewinnt']], ['Schnelle Runden', ['flug', 'schere', 'tictactoe', 'memory', 'schiffe']]];
 const WER = { uno: 'emre', okey: 'kaan', mensch: 'aylin', viergewinnt: 'mira', flug: 'dilek', schere: 'leon', tictactoe: 'emre', memory: 'dilek', schiffe: 'kaan' };
 const kachel = k => (HELDEN.includes(k) ? `<button class="kachel breit" data-s="${k}">${BILD[k]}<span>${INFO[k].name}<small>${INFO[k].kurz}</small></span></button>`
@@ -313,7 +314,7 @@ function tvSpielwahl() {
   for (const b of i.querySelectorAll('[data-s]')) b.onclick = () => { lager.set('tvspiel', b.dataset.s); const k = b.dataset.s; schliess(); if (k !== raum?.spiel) sende({ t: 'spiel', spiel: k }); };
   i.querySelector(`[data-s="${raum.spiel}"]:not(:disabled)`)?.focus();
 }
-const tvArt = k => (SPIELE[k].geteilt ? 'Geteiltes Bild' : k === 'brawl' ? 'Alle in einem Bild' : ['uno', 'okey', 'schiffe', 'schere'].includes(k) ? 'Geheimes auf dem Handy' : 'Gemeinsames Brett');
+const tvArt = k => (SPIELE[k].geteilt ? 'Geteiltes Bild' : k === 'brawl' || k === 'burgen' ? 'Alle in einem Bild' : ['uno', 'okey', 'schiffe', 'schere'].includes(k) ? 'Geheimes auf dem Handy' : 'Gemeinsames Brett');
 /* Diese Seite wird zum Bildschirm; die Spieler kommen mit ihren Handys dazu. */
 function tvWahl(k) {
   zeige(`<h2>Am Fernseher spielen</h2><p>Öffne <b>dilekemre.de</b> im Browser deines Fernsehers und drück dort diesen Knopf. Dann erscheint ein Code, mit dem eure Handys zu Controllern werden.</p>
@@ -334,7 +335,7 @@ function spielWahl(k) {
   ${kartenWahl(g, karte)}
   <button class="knopf haupt" data-netz id="wZufall">${ALLEIN.includes(k) && k !== 'huepf' ? 'Online mit anderen' : 'Online gegen irgendwen'}</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
-  <button class="knopf" id="wPc">${['wald', 'hotel', 'hasen', 'huepf'].includes(k) ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
+  <button class="knopf" id="wPc">${['wald', 'hotel', 'hasen', 'huepf', 'burgen'].includes(k) ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
   ${wahl ? `<div class="anzahl"><span>${k === 'huepf' ? 'Du und Computergegner' : ALLEIN.includes(k) ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
   <button class="knopf" id="wRek">Bestenliste</button>
   <button class="knopf" id="wTv">Am Fernseher spielen</button>
@@ -383,7 +384,7 @@ let losUhr;
 function tvLobby() {
   const g = SPIELE[raum.spiel], voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), da = raum.plaetze.some(p => !p.bot), fokus = document.activeElement?.id || document.activeElement?.dataset?.k;
   $('koerper').innerHTML = `<div class="tvlobby"><section>${qrBild(`${location.origin}/?raum=${raum.code}`)}<p>Raumcode</p><b class="tvcode">${raum.code}</b></section>
-  <section><h1>${INFO[raum.spiel].name}</h1><ol><li>Kamera am Handy öffnen und den Code scannen</li><li>Name und Figur aussuchen</li><li>${g.geteilt ? 'Jeder hat am Fernseher sein eigenes Bild, das Handy ist der Controller' : raum.spiel === 'brawl' ? 'Handy quer halten: Es ist jetzt dein Controller' : 'Der Tisch steht am Fernseher, gespielt wird auf dem Handy'}</li></ol>
+  <section><h1>${INFO[raum.spiel].name}</h1><ol><li>Kamera am Handy öffnen und den Code scannen</li><li>Name und Figur aussuchen</li><li>${g.geteilt ? 'Jeder hat am Fernseher sein eigenes Bild, das Handy ist der Controller' : ['brawl', 'burgen'].includes(raum.spiel) ? 'Handy quer halten: Es ist jetzt dein Controller' : 'Der Tisch steht am Fernseher, gespielt wird auf dem Handy'}</li></ol>
   <div class="tvbuehne">${Array.from({ length: raum.max }, (_, i) => { const p = raum.plaetze[i]; return p ? `<div class="sitz" style="--sf:var(--s${i})">${figur(p.fig, '', p.aus)}<b>${esc(p.name)}</b><small>${p.bot ? 'Computer' : 'Bereit'}</small></div>` : '<div class="sitz frei"><div class="platzhalter">+</div><b>Frei</b><small>&nbsp;</small></div>'; }).join('')}</div>
   ${kartenWahl(g, raum.karte)}
   <div class="reihe"><button class="knopf" id="tvAnders">Anderes Spiel</button>${g.ohneHelfer ? '' : `<button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button>`}<button class="knopf haupt" id="lStart" ${da ? '' : 'disabled'}>${da ? 'Spiel starten' : 'Warte auf Handys …'}</button></div></section></div>`;
@@ -413,7 +414,7 @@ function lobby() {
   if (istTv()) return tvLobby();
   const chef = raum.ich === raum.chef, voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), fehlen = raum.min - raum.plaetze.length;
   $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz${randfarbe(p.st) ? ' rand' : ''}"${randfarbe(p.st) ? ` style="--r:${randfarbe(p.st)}"` : ''}>${figur(p.fig, '', p.aus)}${esc(p.name)}${p.st ? `<br>${abzeichen(p.st)}` : ''}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
-  ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `${raum.tv ? `<p style="text-align:center;font-weight:600">Du bist dabei! Schau auf den Fernseher. ${geteilt() || raum.spiel === 'brawl' ? 'Dein Handy ist gleich der Controller.' : 'Gespielt wird gleich hier auf dem Handy.'}</p>` : ''}<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
+  ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `${raum.tv ? `<p style="text-align:center;font-weight:600">Du bist dabei! Schau auf den Fernseher. ${geteilt() || ['brawl', 'burgen'].includes(raum.spiel) ? 'Dein Handy ist gleich der Controller.' : 'Gespielt wird gleich hier auf dem Handy.'}</p>` : ''}<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
   ${raum.max > 2 && chef && !raum.offen && !SPIELE[raum.spiel].ohneHelfer ? `<div class="reihe"><button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button></div>` : ''}
   ${raum.offen ? '' : chef ? kartenWahl(SPIELE[raum.spiel], raum.karte) : SPIELE[raum.spiel].karten?.length > 1 ? `<p style="text-align:center">${raum.spiel === 'boss' ? '' : `${SPIELE[raum.spiel].wahlName || 'Map'}: `}${mapName(SPIELE[raum.spiel], raum.karte)}</p>` : ''}
   <div class="reihe"><button class="knopf" id="lFig">Figur wechseln</button>${chef ? `<button class="knopf haupt" id="lStart">${fehlen > 0 ? 'Mit Computer starten' : 'Spiel starten'}</button>` : ''}</div>
@@ -438,7 +439,7 @@ async function teilen() {
 }
 const LADEN = {
   uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'), wald: () => import('./spiele/wald.js'), hotel: () => import('./spiele/hotel.js'), hasen: () => import('./spiele/hasen.js'), brawl: () => import('./spiele/brawl.js'),
-  tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js'), huepf: () => import('./spiele/huepf.js')
+  tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js'), huepf: () => import('./spiele/huepf.js'), burgen: () => import('./spiele/burgen.js')
 };
 async function spielStart() {
   ansicht?.weg?.();

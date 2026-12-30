@@ -14,6 +14,7 @@ export const BILD = {
   wald: '<img src="bilder/wald.webp" width="900" height="430" alt="">',
   hotel: '<img src="bilder/hotel.webp" width="900" height="430" alt="">',
   hasen: '<img src="bilder/hasen.webp" width="900" height="430" alt="">',
+  burgen: '<img src="bilder/burgen.webp" width="900" height="430" alt="">',
   huepf: '<img src="bilder/huepf.webp" width="900" height="430" alt="">',
   boss: '<img src="bilder/boss.webp" width="900" height="430" alt="">',
   brawl: '<img src="bilder/brawl.webp" width="900" height="430" alt="">',

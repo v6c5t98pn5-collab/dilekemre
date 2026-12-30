@@ -2,7 +2,7 @@
 
 Spieleseite für https://www.dilekemre.de: sechzehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Hüpf rüber (über Straßen, Gleise und Flüsse, allein oder bis zu 4 um die Wette), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Die drei Wolfsburgen (3D-Jump’n’Run, 1 bis 4 zusammen), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Hüpf rüber (über Straßen, Gleise und Flüsse, allein oder bis zu 4 um die Wette), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Demet, Lina, Gül, Josef
 
@@ -98,6 +98,8 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
+| `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.
@@ -111,4 +113,5 @@ sobald niemand spielt. Ohne Server funktioniert alles gegen den Computer.
 ## Testen
 
 `bun test` lässt den Computer alle Spiele gegen sich selbst durchspielen.
+`bun test/burgen-spieler.js` sucht durch jedes Level der Wolfsburgen einen Weg, `bun test/burgen-spieler.js boss 0.9` misst die Bosse.
 `bun test/hasen-spieler.js voll 1 40` misst, wie oft der Computer Hasen retten gewinnt (Spielerzahl, Runden, dahinter auf Wunsch die Stufe).
