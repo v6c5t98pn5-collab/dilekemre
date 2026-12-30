@@ -131,7 +131,7 @@ export const bereite = (...namen) => rechne(...namen); const laeuft = new Set();
 export function schreck(c, was, l = 1, pan = 0, fern = 0) {
   bereit(c); const b = variante(was), t = c.currentTime; if (!b) return /stich|packt/.test(was) ? stich(c, l, pan) : schrei(c, /^b/.test(was) ? 3 : 2, pan, l); // noch nicht fertig: die einfachen Töne
   const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = 0.97 + Math.random() * 0.06; p.pan.value = Math.max(-0.7, Math.min(0.7, pan));
-  if (fern) { const f = c.createBiquadFilter(), h = c.createGain(); f.type = 'lowpass'; f.frequency.value = 6500 - fern * 4300; h.gain.value = 0.9; g.gain.value = l * (1 - fern * 0.5); s.connect(f).connect(g).connect(p).connect(aus); p.connect(h).connect(hall); }
+  if (fern) { const f = c.createBiquadFilter(), h = c.createGain(); f.type = 'lowpass'; f.frequency.value = 6500 - fern * 4300; h.gain.value = 0.7; g.gain.value = l * (1 - fern * 0.8); s.connect(f).connect(g).connect(p).connect(leise); p.connect(h).connect(hall); }
   else {
     for (const q of laeuft) q.g.gain.setTargetAtTime(0.0001, t, 0.03); /* der vorige macht Platz */ g.gain.value = l * (c.schreckBis > t ? 0.6 : 1); if (l > 0.5) c.schreckBis = t + 1; /* zwei Spieler am Fernseher zugleich */ s.connect(g).connect(p).connect(ausgang(c));
     const x = leise.gain; x.cancelScheduledValues(t); x.setTargetAtTime(0.07, t, 0.012); x.setTargetAtTime(1, t + Math.min(1.5, b.duration * 0.6) * Math.min(1, l + 0.2), 0.55); const e = { s, g }; laeuft.add(e); s.onended = () => laeuft.delete(e);

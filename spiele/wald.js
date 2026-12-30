@@ -92,7 +92,7 @@ export default function (feld, api) {
   /* Gesicht springt in die Kamera. wie: 'sprung', 'seite', 'unten', 'kopfueber'; art = Schrei (0 bis 3) */
   function gesicht(dauer = 0.55, { lang = false, wie = 'sprung', tafel: mitTafel = lang } = {}) {
     schreckT = neuerKopf(wie, dauer); schreckG.visible = true; box.classList.add('schreck'); if (sTafel) sTafel.visible = mitTafel; const los = wie === 'greift' ? 340 : 0;
-    if (los) { G('schreck', 'packt', 0.8); bebt = Math.max(bebt, 0.8); wucht.los(0.6, 0); } const ab = () => { if (schreckT?.wie !== wie) return; G('schreck', lang ? 'fang' : 'angst', 1); bebt = Math.max(bebt, lang ? 2.2 : 1.6); wucht.los(lang ? 1.2 : 1, 0); if (los) wucht.hand(Math.random() * 50, 20 + Math.random() * 30); brumm(lang ? [260, 50, 380, 60, 480] : [180, 40, 160]); }; los ? spaeter(los, ab) : ab();
+    if (los) { G('schreck', 'packt', 0.8); bebt = Math.max(bebt, 0.8); wucht.los(0.6, 0); } const ab = () => { if (schreckT?.wie !== wie) return; G('schreck', lang ? 'fang' : 'angst', 1); bebt = Math.max(bebt, lang ? 2.2 : 1.6); wucht.los(lang ? 1.2 : 1, 0); if (los) wucht.hand(Math.random() < 0.5 ? -8 : 62, 34 + Math.random() * 24); brumm(lang ? [260, 50, 380, 60, 480] : [180, 40, 160]); }; los ? spaeter(los, ab) : ab();
   }
   const wucht = schockbild(box, cam);
   /* Schreck ohne Gesicht vor der Kamera: Klang, Beben, Ruck nach vorn, Blut am Rand und Zittern in der Hand */
