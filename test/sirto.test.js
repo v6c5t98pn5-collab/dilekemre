@@ -1,7 +1,7 @@
 /* Sirto als Endboss: Bewegung, rote Schnitte, Raben, Szene, Finisher mit Planet, Stufen der Figuren */
 import { test, expect } from 'bun:test';
 import hasen from '../regeln/hasen.js';
-import { AUFTRITT, FILM, FINISHER, KERKER, PAUSE_TOT, PLANETEN, SZENE } from '../regeln/sirto.js';
+import { AUFTRITT, FILM, FINISHER, FUSSBALL, PAUSE_TOT, PLANETEN, SZENE } from '../regeln/sirto.js';
 import { FIG } from '../figuren.js';
 import { SCHNITT, SCHNITTSCHADEN, schnitt } from '../regeln/sirtowaffen.js';
 import { EPMAX, STUFEN, boni, epAb, epGut, stufeVon } from '../regeln/hasenstufen.js';
@@ -60,7 +60,7 @@ test('Tod durch Wölfe (auch während Sirto kämpft) oder Gundi: keine Kopf-ab-S
   }
 });
 test('Todesfilm: jede Figur hat einen von 10 bis 16 Sekunden, nur beim letzten Leben und nur für den Getöteten, die anderen spielen weiter', () => {
-  expect(Object.keys(FILM).sort()).toEqual(Object.keys(FIG).sort()); for (const d of [...Object.values(FILM), KERKER]) { expect(d).toBeGreaterThanOrEqual(10); expect(d).toBeLessThanOrEqual(16); }
+  expect(Object.keys(FILM).sort()).toEqual(Object.keys(FIG).sort()); for (const d of [...Object.values(FILM), FUSSBALL]) { expect(d).toBeGreaterThanOrEqual(10); expect(d).toBeLessThanOrEqual(16); }
   for (const f of Object.keys(FILM)) { const s = hasen.neu(1, Math.random, [], [f]); expect(s.figs).toEqual([f]); }
   const s = boss(2), z = s.zeit, m = erwischt(s, 0, 0); expect(alle(s, 'tot')[0].film).toBe(1); expect(m.film).toBeGreaterThan(FILM[s.figs[0]] - 0.1); expect(hasen.sicht(s).sp[1].film).toBe(0); expect(hasen.sicht(s).fall).toBe(null); s.sp[1].hp = s.sp[1].max = 1e6; laeuft(s, 3); expect(s.zeit).toBeLessThan(z - 2.9);
   hasen.zug(s, 1, { tu: 'pos', l: s.sp[1].l, w: 3, h: 0, p: [0.2, 0, 9, 0, 0] }); expect(s.sp[1].p[0]).toBeCloseTo(0.2); expect(m.film).toBeGreaterThan(5);
@@ -73,10 +73,10 @@ test('Nach der kurzen Szene geht es immer nach derselben Zeit weiter: von allein
 test('Lebt niemand mehr und dauert eine Szene länger als die Pause, steht die Welt so lange still', () => {
   const s = boss(1); erwischt(s, 0); s.sp[0].film = 13; laeuft(s, PAUSE_TOT); const z = s.zeit, p = [...s.gundi.p]; laeuft(s, 4); expect(z - s.zeit).toBeLessThan(0.2); expect(s.gundi.p[0]).toBeCloseTo(p[0], 1);
 });
-test('Sirto gewinnt: erst der Film des Letzten, dann genau einmal der Kerker für alle, dann das Ende', () => {
-  for (const n of [1, 2, 4]) { const s = boss(n); for (let i = 0; i < n - 1; i++) { s.sp[i].rest = 0; s.sp[i].tot = 9999; } erwischt(s, n - 1, 0); const F = hasen.sicht(s).fall; expect(F[0]).toBe(n - 1); expect(F[1]).toBeGreaterThan(FILM[s.figs[n - 1]] - 0.2); let t = 0, wechsel = 0, vor = true; while (!hasen.ende(s) && t < 60) { hasen.tick(s, 0.05, []); t += 0.05; const film = s.fall.film > 0; if (film !== vor) { wechsel++; vor = film; } } expect(wechsel).toBe(1); expect(t).toBeGreaterThan(FILM[s.figs[n - 1]] + KERKER - 0.5); expect(t).toBeLessThan(FILM[s.figs[n - 1]] + KERKER + 2); expect(hasen.ende(s).sieger).toEqual([]); }
-  const s = boss(3); s.sp[0].rest = 0; s.sp[0].tot = 9999; s.sp[2].rest = 0; s.sp[2].tot = 9999; erwischt(s, 1, 0, [2]); hasen.zug(s, 0, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(s.fall.film).toBeGreaterThan(5); hasen.zug(s, 1, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(s.fall.film).toBe(0); expect(s.fall.kerker).toBeGreaterThan(KERKER - 1); for (const i of [0, 1]) hasen.zug(s, i, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(hasen.ende(s).sieger).toEqual([]); // überspringen, wenn beide Menschen wollen
-  const u = boss(2); u.zeit = 0.01; laeuft(u, 0.1); expect(hasen.sicht(u).fall.slice(0, 2)).toEqual([-1, 0]); laeuft(u, KERKER + 1); expect(hasen.ende(u).sieger).toEqual([]); // Zeit um: gleich in den Kerker
+test('Sirto gewinnt: erst der Film des Letzten, dann genau einmal der Kopf-Fußball für alle, dann das Ende', () => {
+  for (const n of [1, 2, 4]) { const s = boss(n); for (let i = 0; i < n - 1; i++) { s.sp[i].rest = 0; s.sp[i].tot = 9999; } erwischt(s, n - 1, 0); const F = hasen.sicht(s).fall; expect(F[0]).toBe(n - 1); expect(F[1]).toBeGreaterThan(FILM[s.figs[n - 1]] - 0.2); let t = 0, wechsel = 0, vor = true; while (!hasen.ende(s) && t < 60) { hasen.tick(s, 0.05, []); t += 0.05; const film = s.fall.film > 0; if (film !== vor) { wechsel++; vor = film; } } expect(wechsel).toBe(1); expect(t).toBeGreaterThan(FILM[s.figs[n - 1]] + FUSSBALL - 0.5); expect(t).toBeLessThan(FILM[s.figs[n - 1]] + FUSSBALL + 2); expect(hasen.ende(s).sieger).toEqual([]); }
+  const s = boss(3); s.sp[0].rest = 0; s.sp[0].tot = 9999; s.sp[2].rest = 0; s.sp[2].tot = 9999; erwischt(s, 1, 0, [2]); hasen.zug(s, 0, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(s.fall.film).toBeGreaterThan(5); hasen.zug(s, 1, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(s.fall.film).toBe(0); expect(s.fall.fussball).toBeGreaterThan(FUSSBALL - 1); for (const i of [0, 1]) hasen.zug(s, i, { tu: 'weiter' }); laeuft(s, 0.1, [2]); expect(hasen.ende(s).sieger).toEqual([]); // überspringen, wenn beide Menschen wollen
+  const u = boss(2); u.zeit = 0.01; laeuft(u, 0.1); expect(hasen.sicht(u).fall.slice(0, 2)).toEqual([-1, 0]); laeuft(u, FUSSBALL + 1); expect(hasen.ende(u).sieger).toEqual([]); // Zeit um: gleich zum Fußball
   const b = boss(1); erwischt(b, 0, 0, [0]); laeuft(b, 40, [0]); expect(hasen.ende(b).sieger).toEqual([]); // niemand mehr da: endet trotzdem
 });
 test('Stufen: unsinnige Erfahrung wird abgefangen, Vorteile sind begrenzt und wirken', () => {

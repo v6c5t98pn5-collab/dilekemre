@@ -5,7 +5,7 @@ import { TEMPO, augenhoehe, haltung, hoch, ladeStart, ladeTick, patrone, takten 
 import { ARSENAL } from './arena.js';
 import { FORM, HASENKARTEN, ausweg, breitFrei, karteOhne, leer, wegpunkt } from './hasenkarten.js';
 import { BOSSDAEMPFUNG, EXTRA, GABEN, KAUFWEIT, LADEN, SCHUB, preis, zuHaben } from './hasenextra.js';
-import { AUFTRITT, FILM, FINISHER, KERKER, PAUSE_TOT, PLANETEN, SGRENZE, SIRTO, VERWANDLUNG, neuerSirto, sirto, sirtoZuckt } from './sirto.js';
+import { AUFTRITT, FILM, FINISHER, FUSSBALL, PAUSE_TOT, PLANETEN, SGRENZE, SIRTO, VERWANDLUNG, neuerSirto, sirto, sirtoZuckt } from './sirto.js';
 import { SARTEN, SCHNITT, rabeTrifft, raben, schnitte, sirtoBoden } from './sirtowaffen.js';
 import { EP, boni, epGut, stufeVon } from './hasenstufen.js';
 
@@ -35,13 +35,13 @@ const inSzene = s => s.gundi?.art === 'sirto' && s.gundi.neu > AUFTRITT; // Film
 const LUFT = 0.4, WARTET = 0.01, filmUhr = (m, bot, dt) => { m.film = bot ? 0 : Math.max(0, m.film - dt); };
 /* Lebt niemand und sieht jemand, der wiederkommt, seinen Film länger als PAUSE_TOT, steht die Welt still. Die kurze Szene passt in die Pause; das greift nur, wenn sie je länger wird */
 function steht(s, dt, bots) { if (s.sp.some(lebt) || !s.sp.some(m => m.rest > 0 && m.film > 0 && m.tot <= WARTET)) return false; s.sp.forEach((m, i) => { filmUhr(m, bots.includes(i), dt); if (m.rest > 0) m.tot = Math.max(WARTET, m.tot - dt); }); return s.sp.every(m => m.rest <= 0 || m.film > 0 || m.tot > WARTET); }
-/* Sirto hat gewonnen: erst der Film des Letzten (i), dann sperrt er alle ein. i = -1: Die Zeit ist um, es geht gleich in den Kerker */
-function sirtoSiegt(s, i) { if (i < 0) s.sp.forEach(m => { m.film = 0; }); s.ende = 1; s.weiter = []; s.fall = { i, film: Math.max(0, ...s.sp.map(m => m.film)), kerker: KERKER + LUFT }; }
+/* Sirto hat gewonnen: erst der Film des Letzten (i), dann spielt er mit Gundi Fußball, die Köpfe aller Mitspieler sind die Bälle. i = -1: Die Zeit ist um, es geht gleich zum Fußball */
+function sirtoSiegt(s, i) { if (i < 0) s.sp.forEach(m => { m.film = 0; }); s.ende = 1; s.weiter = []; s.fall = { i, film: Math.max(0, ...s.sp.map(m => m.film)), fussball: FUSSBALL + LUFT }; }
 /* Alle sehen dasselbe zur gleichen Zeit; weiter geht es, wenn alle weitertippen oder die Szene vorbei ist */
 function gefallen(s, dt, bots) {
   const F = s.fall, da = s.sp.flatMap((_, i) => (bots.includes(i) ? [] : [i])), alle = da.length > 0 && da.every(i => s.weiter.includes(i));
   if (F.film > 0) { F.film = alle ? 0 : Math.max(0, F.film - dt); s.sp.forEach(m => { m.film = alle ? 0 : Math.max(0, m.film - dt); }); if (!F.film) s.weiter = []; return; }
-  F.kerker = alle ? 0 : Math.max(0, F.kerker - dt); if (!F.kerker) s.aus = { sieger: [] };
+  F.fussball = alle ? 0 : Math.max(0, F.fussball - dt); if (!F.fussball) s.aus = { sieger: [] };
 }
 const neuerWolf = (s, art, p) => s.wolf.push({ id: ++s.nr, art, p, hp: WOLF[art].hp, k: koerper(p, art === 'klon' ? 0.6 : WOLF[art].m > 1 ? 0.42 : 0.34, 1), cd: 1, zorn: 0, wer: 0 });
 
@@ -298,7 +298,7 @@ export default {
   ende: s => s.aus,
   sicht: s => ({
     zeit: Math.ceil(s.zeit), ev: s.ev, welle: s.welle, offen: s.wolf.length + s.kommt.length, weg: s.weg, tot: s.weggefressen, herz: s.herz.map(h => h <= 0), boden: s.boden.map(b => (b.weg ? -1 : b.w === SCHUB ? 10 + b.x : b.w)), schluss: s.ende > 0, akt: s.akt, zwischen: s.zwischen > 0 ? 1 : 0, letzter: s.letzter, pause: s.pause > 0 && !s.gundi ? Math.ceil(s.pause) : 0,
-    gabe: s.gabe.map(g => [g.id, g.w, g.p[0], g.p[2], rund(g.t)]), kraft: [Math.ceil(s.kraft.sofort), Math.ceil(s.kraft.doppelt)], zonen: s.zonen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), q.r, rund(q.t / q.max), q.art || 0]), wellen: s.wellen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), rund(q.r)]), szene: inSzene(s) ? rund(s.gundi.neu - AUFTRITT) : 0, weiter: s.weiter.length, fall: s.fall && [s.fall.i, rund(s.fall.film), rund(s.fall.kerker)], schnitte: s.schnitte.map(q => [q.id, SARTEN.indexOf(q.art), rund(q.von[0] + q.r[0] * q.a), rund(q.von[1] + q.r[2] * q.a), rund(q.w)]), raben: s.raben.map(r => [r.k, ...R(r.p), r.art, ...r.ziel.map(rund)]),
+    gabe: s.gabe.map(g => [g.id, g.w, g.p[0], g.p[2], rund(g.t)]), kraft: [Math.ceil(s.kraft.sofort), Math.ceil(s.kraft.doppelt)], zonen: s.zonen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), q.r, rund(q.t / q.max), q.art || 0]), wellen: s.wellen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), rund(q.r)]), szene: inSzene(s) ? rund(s.gundi.neu - AUFTRITT) : 0, weiter: s.weiter.length, fall: s.fall && [s.fall.i, rund(s.fall.film), rund(s.fall.fussball)], schnitte: s.schnitte.map(q => [q.id, SARTEN.indexOf(q.art), rund(q.von[0] + q.r[0] * q.a), rund(q.von[1] + q.r[2] * q.a), rund(q.w)]), raben: s.raben.map(r => [r.k, ...R(r.p), r.art, ...r.ziel.map(rund)]),
     hase: s.hase.map(h => [h.id, ...R(h.p), h.v || 0, h.gold ? 1 : 0, h.f]), wolf: s.wolf.map(w => [w.id, ARTEN.indexOf(w.art), ...R(w.p), Math.round(w.hp / WOLF[w.art].hp * 100), (w.eis > 0 ? 1 : 0) + (w.brand > 0 ? 2 : 0) + (w.wild > 0 ? 4 : 0) + (w.satz ? 8 : 0)]), stein: s.stein.map(w => [w.id, w.art, w.gross ? 1 : 0, ...R(w.p), ...R(w.v)]),
     gundi: s.gundi && { art: s.gundi.art, schild: s.gundi.schild ? 1 : 0, an: Number(s.gundi.tut?.an) || 0, wund: s.gundi.wund > 0 ? 1 : 0, p: R(s.gundi.p), hp: Math.ceil(s.gundi.hp), max: s.gundi.max, phase: s.gundi.phase, neu: s.gundi.neu > 0, tut: s.gundi.tut?.art || null, t: rund(s.gundi.tut?.t || 0), teil: s.gundi.tut?.teil || null, wen: s.gundi.tut?.i ?? s.gundi.ziel, tot: !!s.gundi.tot },
     sp: s.sp.map(m => ({ p: R(m.p), l: m.l, hp: Math.round(m.hp), tot: m.tot > 0 ? Math.max(0.01, rund(m.tot)) : 0, rest: m.rest, sch: m.schutz > 0, h: m.h, k: m.k, d: m.d, w: m.w, mun: m.mun, mag: m.mag, x: m.extra, max: m.max, pkt: m.pkt, perks: m.perks, pap: m.pap, hal: m.hal, lad: m.lad ? 1 : 0, fluch: m.fluch?.art || null, film: rund(m.film), planet: m.planet, ep: m.ep, ep0: m.ep0, st: m.st }))

@@ -1,4 +1,4 @@
-/* Töne nur für Sirtos Filme: Grillabend, Boxring, Erdkern, Rakete, Eisstock, Zaubershow, Haibecken und Kerker. pan -1 links bis 1 rechts, nah 0 bis 1 */
+/* Töne nur für Sirtos Filme: Grillabend, Boxring, Erdkern, Rakete, Eisstock, Zaubershow, Haibecken und Kopf-Fußball. pan -1 links bis 1 rechts, nah 0 bis 1 */
 import { bereit, klang, zisch } from './waldton.js';
 const hz = n => 440 * 2 ** ((n - 69) / 12), ton = (c, t, d, n, l, x) => klang(c, t, d, [[0, hz(n)], [1, hz(n)]], l, x);
 export function brutzeln(c, d = 2.5) { bereit(c); const t = c.currentTime; zisch(c, t, d, 5200, 4300, 0.22, { q: 0.7, auf: 0.3 }); for (let i = 0; i < d * 9; i++) zisch(c, t + Math.random() * d, 0.04, 2500 + Math.random() * 3000, 1500, 0.25, { q: 3, pan: Math.random() - 0.5 }); }
@@ -31,11 +31,13 @@ export function schnapp(c) { bereit(c); const t = c.currentTime; for (const v of
 /* Zwei tiefe Töne im Wechsel, die immer schneller werden */
 export function haimusik(c, d = 5) { bereit(c); const t = c.currentTime; for (let v = 0, i = 0, p = 0.62; v < d; v += p, i++, p = Math.max(0.13, p * 0.86)) for (const [k, l] of [[0, 0.34], [-12, 0.3]]) ton(c, t + v, Math.min(0.4, p * 1.3), (i % 2 ? 41 : 40) + k, l * (0.7 + 0.5 * v / d), { art: 'sawtooth', auf: 0.02, tief: 620, raum: 0.6 }); }
 export function kette(c, d = 1.2) { bereit(c); const t = c.currentTime; for (let i = 0; i < d * 15; i++) { const f = 1500 + (i * 13 % 7) * 210, v = t + i / 15 + Math.random() * 0.02; klang(c, v, 0.08, [[0, f], [1, f * 0.9]], 0.13, { art: 'square', tief: 3600, raum: 0.4 }); zisch(c, v, 0.03, 4200, 2600, 0.3, { q: 2 }); } }
-/* Kerker */
+/* Kopf-Fußball */
+export function kruecke(c, pan = 0) { bereit(c); const t = c.currentTime; klang(c, t, 0.12, [[0, 940], [1, 610]], 0.5, { art: 'triangle', pan, raum: 0.4 }); klang(c, t, 0.07, [[0, 2300], [1, 1500]], 0.22, { art: 'square', pan, tief: 3800 }); zisch(c, t, 0.05, 3000, 1300, 0.7, { q: 1.6, pan, raum: 0.3 }); }
+export function pfosten(c) { bereit(c); const t = c.currentTime; for (const [f, l] of [[392, 0.42], [1046, 0.3], [1713, 0.22], [2790, 0.12]]) klang(c, t, 1.5, [[0, f], [1, f * 0.995]], l, { art: 'triangle', auf: 0.002, wackel: 4, raum: 0.8 }); klang(c, t, 0.15, [[0, 190], [1, 50]], 0.8, { art: 'triangle' }); zisch(c, t, 0.05, 4200, 1800, 0.7, { q: 1, raum: 0.4 }); }
+export function netz(c) { bereit(c); const t = c.currentTime; zisch(c, t, 0.45, 6200, 1900, 0.7, { q: 0.9, auf: 0.02, raum: 0.4 }); for (let i = 0; i < 6; i++) zisch(c, t + 0.05 + i * 0.05, 0.05, 3600 - i * 260, 2000, 0.3, { q: 2.4, pan: i % 2 ? 0.3 : -0.3 }); klang(c, t, 0.2, [[0, 130], [1, 52]], 0.6, { art: 'triangle' }); }
+/* Trillerpfeife: n Pfiffe, der letzte ist lang */
+export function pfiff(c, n = 1) { bereit(c); const t = c.currentTime; for (let i = 0; i < n; i++) { const d = i === n - 1 ? 0.75 : 0.2, v = t + i * 0.3; for (const f of [2750, 3010]) klang(c, v, d, [[0, f], [1, f * 0.99]], 0.16, { art: 'square', auf: 0.01, tief: 5200, wackel: 31, raum: 0.7 }); zisch(c, v, d, 3400, 3000, 0.2, { q: 2, raum: 0.5 }); } }
+/* Gemischtes */
 export function tor(c, l = 1) { bereit(c); const t = c.currentTime; for (const f of [97, 146, 233, 391, 622]) klang(c, t, 1.5, [[0, f], [1, f * 0.98]], 0.17 * l, { art: 'square', auf: 0.002, tief: 1900, raum: 1 }); klang(c, t, 0.4, [[0, 120], [1, 30]], 1 * l, { art: 'triangle', raum: 0.8 }); zisch(c, t, 0.16, 3600, 900, 0.8 * l, { q: 0.7, raum: 0.8 }); }
 export function schloss(c) { bereit(c); const t = c.currentTime; for (const [v, f] of [[0, 2600], [0.09, 1700], [0.2, 3300]]) zisch(c, t + v, 0.05, f, f * 0.6, 0.7, { q: 4, raum: 0.4 }); klang(c, t + 0.2, 0.18, [[0, 420], [1, 260]], 0.3, { art: 'square', tief: 1500, raum: 0.5 }); }
-export function klimpern(c) { bereit(c); const t = c.currentTime; for (let i = 0; i < 9; i++) { const f = 3000 + Math.random() * 2600; klang(c, t + i * 0.06 + Math.random() * 0.03, 0.25, [[0, f], [1, f * 0.99]], 0.07, { art: 'triangle', raum: 0.5 }); } }
-export function schluck(c) { bereit(c); const t = c.currentTime; klang(c, t, 0.24, [[0, 260], [0.6, 95], [1, 210]], 0.8, { raum: 0.3 }); klang(c, t + 0.28, 0.3, [[0, 130], [1, 55]], 0.6, { art: 'triangle' }); }
 export function lachen(c, tief = 1) { bereit(c); const t = c.currentTime; for (let i = 0; i < 6; i++) for (const [f, l] of [[118, 0.45], [237, 0.25], [410, 0.12]]) klang(c, t + i * 0.21, 0.19, [[0, f * tief * (1.25 - i * 0.05)], [1, f * tief * (0.85 - i * 0.04)]], l, { art: 'sawtooth', auf: 0.02, tief: 1300, wackel: 26, raum: 0.8 }); }
-/* Dunkler Orgelklang, wenn alle eingesperrt werden */
-export function orgel(c, d = 6) { bereit(c); const t = c.currentTime; [[38, 45, 50, 53, 57], [36, 43, 48, 51, 55], [34, 41, 46, 50, 53], [33, 40, 45, 49, 52]].forEach((a, i) => a.forEach(n => ton(c, t + i * d / 4, d / 4 + 0.5, n + 12, 0.065, { art: 'sawtooth', auf: 0.1, tief: 1500, raum: 1 }))); }

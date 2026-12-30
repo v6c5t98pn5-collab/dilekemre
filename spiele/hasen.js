@@ -13,7 +13,7 @@ import { XMUND, bildchen, sirto, sonderwaffe } from './hasentiere.js';
 import { Boden } from './hasenboden.js';
 import { Finale, Raub, sirtoPose } from './hasenfilm.js';
 import { EXTRA, GABEN, KAUFWEIT, LADEN, preis, zuHaben } from '../regeln/hasenextra.js';
-import { FILM, FINISHER, KERKER, PLANETEN, SPHASEN, SZENE } from '../regeln/sirto.js';
+import { FILM, FINISHER, FUSSBALL, PLANETEN, SPHASEN, SZENE } from '../regeln/sirto.js';
 import { SARTEN, SCHNITTV } from '../regeln/sirtowaffen.js';
 import { krieger, kriegerPose, rabe, rabePose, roterSchnitt } from './sirtofigur.js';
 import { Auftakt } from './sirtoszene.js';
@@ -78,17 +78,17 @@ export default function (feld, api) {
   function zahl(menge, kopfT) { const d = document.createElement('div'); d.className = 'hud schaden' + (kopfT ? ' kopfschuss' : ''); d.textContent = menge; d.style.left = 50 + (Math.random() - 0.5) * 16 + '%'; box.append(d); setTimeout(() => d.remove(), 650); }
   let trefUhr = 0; function kreuz(art) { const t = $('.tref'); clearTimeout(trefUhr); t.className = 'hud tref'; void t.offsetWidth; t.classList.add('da', art); trefUhr = setTimeout(() => { t.className = 'hud tref'; }, art === 'aus' ? 420 : 200); }
 
-  // ---- Filme: die Szene, wenn Sirto erscheint, „Kopf ab“, der lange Todesfilm beim letzten Leben und der Kerker. Alle haben eine eigene Welt, deshalb bleibt hier alles, wie es war ----
+  // ---- Filme: die Szene, wenn Sirto erscheint, „Kopf ab“, der lange Todesfilm beim letzten Leben und der Kopf-Fußball am Ende. Alle haben eine eigene Welt, deshalb bleibt hier alles, wie es war ----
   const filmtext = (t, unter = '', art = '') => { const e = $('.filmtext'); if (!e) return; e.hidden = !t && !unter; e.className = 'hud filmtext ' + (art === 6 ? 'titel' : art === 3 ? 'riesig' : typeof art === 'string' ? art : ''); e.children[0].textContent = t; e.children[1].textContent = unter; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; if (art === 6) { const f = $('.weiss'); f.classList.remove('da'); void f.offsetWidth; f.classList.add('da'); } }, filmton = (was, ...a) => Ton.tier(was, ...a);
   const auf = () => { if (!auftakt) { auftakt = new Auftakt({ handy, ton: filmton, text: filmtext }); auftakt.vorab(r); } return auftakt; };
-  /* Filme werden geladen und gebaut, solange es noch ruhig ist; f = Figur, 'kopfab' oder 'kerker' */
+  /* Filme werden geladen und gebaut, solange es noch ruhig ist; f = Figur, 'kopfab' oder 'fussball' */
   const holFilm = f => filmLager[f] ||= ladeFilm(f).then(F => { if (!v) return null; const q = new F({ handy, ton: filmton, text: filmtext, fig: f === 'kopfab' ? meine : f, alle: pl.map(p => ({ fig: p.fig, name: p.name })) }); q.vorab(r); return q; }).catch(() => { delete filmLager[f]; return null; }), wartet = [], spaeter = (f, ms) => wartet.push(setTimeout(() => { if (v) f(); }, ms));
-  let filmeDa = false; const filmeHolen = () => { if (filmeDa) return; filmeDa = true; if (v.sp[ich].rest > 1) spaeter(() => holFilm('kopfab'), 3800); if (v.sp[ich].rest > 0) spaeter(() => holFilm(meine), 5100); spaeter(() => holFilm('kerker'), 7700); };
+  let filmeDa = false; const filmeHolen = () => { if (filmeDa) return; filmeDa = true; if (v.sp[ich].rest > 1) spaeter(() => holFilm('kopfab'), 3800); if (v.sp[ich].rest > 0) spaeter(() => holFilm(meine), 5100); spaeter(() => holFilm('fussball'), 7700); };
   const filmWeg = f => { const q = filmLager[f]; delete filmLager[f]; q?.then(x => x?.weg()); };
-  /* Welcher Film läuft, steht im Stand vom Server; so stimmt es auch, wenn die Seite neu geladen wurde. Der eigene geht vor, dann der des Letzten, dann der Kerker */
+  /* Welcher Film läuft, steht im Stand vom Server; so stimmt es auch, wenn die Seite neu geladen wurde. Der eigene geht vor, dann der des Letzten, dann der Kopf-Fußball */
   function filmWahl(m) {
-    const F = v.fall, i = m.film > 0.2 ? ich : F && F[1] > 0.2 ? v.sp.reduce((a, q, k) => (q.film > (v.sp[a]?.film || 0) ? k : a), -1) : -1, key = i >= 0 ? `${i}:${v.sp[i].rest}` : F && F[1] <= 0 ? 'kerker' : ''; if (F && !key && filmKey) return; if (key === filmKey) return; filmEnde(); filmKey = key; if (!key) return;
-    const f = i < 0 ? 'kerker' : v.sp[i].rest > 0 ? 'kopfab' : pl[i].fig, ab = Math.max(0, i < 0 ? KERKER - F[2] : (f === 'kopfab' ? FINISHER : FILM[f]) - v.sp[i].film), planet = v.sp[i]?.planet, t0 = performance.now(); holFilm(f).then(q => { if (!q || !v || filmKey !== key) return; film0 = q; q.start(i >= 0 ? pl[i].name : '', ab + (performance.now() - t0) / 1000, planet); if (api.raum().status === 'ende') filmtext(''); });
+    const F = v.fall, i = m.film > 0.2 ? ich : F && F[1] > 0.2 ? v.sp.reduce((a, q, k) => (q.film > (v.sp[a]?.film || 0) ? k : a), -1) : -1, key = i >= 0 ? `${i}:${v.sp[i].rest}` : F && F[1] <= 0 ? 'fussball' : ''; if (F && !key && filmKey) return; if (key === filmKey) return; filmEnde(); filmKey = key; if (!key) return;
+    const f = i < 0 ? 'fussball' : v.sp[i].rest > 0 ? 'kopfab' : pl[i].fig, ab = Math.max(0, i < 0 ? FUSSBALL - F[2] : (f === 'kopfab' ? FINISHER : FILM[f]) - v.sp[i].film), planet = v.sp[i]?.planet, t0 = performance.now(); holFilm(f).then(q => { if (!q || !v || filmKey !== key) return; film0 = q; q.start(i >= 0 ? pl[i].name : '', ab + (performance.now() - t0) / 1000, planet); if (api.raum().status === 'ende') filmtext(''); });
   }
   const dreht = () => (v?.szene > 0 ? auf() : filmKey && film0 || null), filmEnde = () => { if (film0) film0.laeuft = false; film0 = null; filmKey = ''; filmtext(''); const we = $('.weiter'); if (we) we.disabled = false; };
   function vorbereiten() { spaeter(auf, 2500); filmeHolen(); spaeter(() => { G2 ||= krieger(); G2.kaefig.visible = true; const l = [G2.g, rabe(), ...SARTEN.map(a => roterSchnitt(a))], q = new T.Group(); q.add(...l.map(x => x.isObject3D ? x : x.g)); q.position.y = -40; sz.add(q); r.compile(sz, cam); sz.remove(q); q.remove(G2.g); }, 6500); } // in der stillen Pause vor Sirto, damit später nichts ruckelt
@@ -302,7 +302,7 @@ export default function (feld, api) {
       tot = m.tot > 0; hp = m.hp; andere.forEach((o, i) => { if (!o) return; const g = v.sp[i]; o.schild.setz(Math.round(g.hp / g.max * 100), g.st); puffern(o, jetzt, { p: g.p, l: g.l, w: g.w, x: g.x, tot: g.tot > 0, sch: g.sch, hal: g.hal, lad: g.lad }); });
       if (api.raum().status !== 'ende' || !filmKey) filmWahl(m); if (v.gundi?.art === 'sirto') { filmeHolen(); if (m.rest <= 1 && !m.tot) filmWeg('kopfab'); if (m.rest <= 0 && !v.fall) v.sp.forEach((q, i) => { if (q.rest === 1 && !q.tot) holFilm(pl[i].fig); }); } stand(m, jetzt); for (const e of v.ev) ereignis(e, jetzt); if (v.letzter >= 0 && (v.zwischen || v.schluss)) siegfilm(v.letzter, v.gundi?.art === 'sirto', 0);
       const mi = $('.mitte'), zeigt = tot && !(szene?.i === ich) && !ende?.an && !dreht(); if (mi.hidden === zeigt) mi.hidden = !zeigt; if (zeigt) { const t = m.rest <= 0 ? (v.sp.some(q => q.rest > 0) ? 'Die anderen kämpfen weiter!' : 'Das Rudel hat gewonnen …') : `Weiter in ${Math.ceil(m.tot)}`; if (!mi.firstChild) mi.innerHTML = '<div><b></b><span></span></div>'; mi.querySelector('b').textContent = m.rest <= 0 ? 'Keine Leben mehr' : `Noch ${m.rest} von ${ROLLEN} Leben`; const q = mi.querySelector('span'); if (q.textContent !== t) q.textContent = t; mi.classList.toggle('klein', m.rest <= 0); }
-      if (api.raum().status === 'ende') { if (filmKey === 'kerker') filmtext(''); else if (filmKey) filmEnde(); } if (api.raum().status === 'ende' && document.pointerLockElement === box) document.exitPointerLock(); hud();
+      if (api.raum().status === 'ende') { if (filmKey === 'fussball') filmtext(''); else if (filmKey) filmEnde(); } if (api.raum().status === 'ende' && document.pointerLockElement === box) document.exitPointerLock(); hud();
     },
     weg() {
       S.weg(); removeEventListener('keydown', kaufTaste); cancelAnimationFrame(rf); v = null; Ton.musik(null); Ton.tier('halt'); beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock(); auftakt?.weg(); auftakt = film0 = null; wartet.forEach(clearTimeout); for (const q of Object.values(filmLager)) q.then(f => f?.weg()); filmLager = {};
