@@ -14,6 +14,23 @@
   window.matchMedia = q => (/pointer:\s*coarse/.test(q) ? { matches: true, addEventListener() {}, removeEventListener() {} } : echt(q));
   wert(window, 'devicePixelRatio', () => +rahmen.dataset.schaerfe || 1);
   wert(navigator, 'vibrate', () => m => { rahmen.brumm && rahmen.brumm(m); return true; });
+  /* Wann gezeichnet wird, bestimmt der Fernseher: Er ruft reihum bildJetzt auf (siehe spiele/tvguete.js) */
+  let nr = 0, wartend = new Map(), umstellen = false;
+  window.requestAnimationFrame = f => { wartend.set(++nr, f); return nr; };
+  window.cancelAnimationFrame = n => { wartend.delete(n); };
+  window.bildJetzt = () => { if (umstellen) { umstellen = false; stelle(); } const l = [...wartend.keys()], t = performance.now(); for (const n of l) { const f = wartend.get(n); if (!f) continue; wartend.delete(n); try { f(t); } catch (e) { console.error(e); } } };
+  /* Spiele mit 3D melden hier ihren Zeichner an; guete(schaerfe, schatten) stellt ihn ein */
+  let zeichner = null, soll = null;
+  const stelle = () => {
+    if (!zeichner || !soll) return; const { r, sz, groesse } = zeichner, [s, schatten] = soll, an = schatten > 0;
+    if (r.getPixelRatio() !== s) { r.setPixelRatio(s); groesse(); }
+    if (r.shadowMap.enabled !== an) { r.shadowMap.enabled = an; sz.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }
+    if (an) r.shadowMap.needsUpdate = true;
+  };
+  window.FERN = z => {
+    zeichner = z; const { r, sz } = z; r.shadowMap.autoUpdate = false; r.debug.checkShaderErrors = false; stelle(); // die Fehlerprüfung würde bei jedem neuen Stoff kurz anhalten
+  };
+  window.guete = (s, schatten) => { soll = [s, schatten]; window.FERNSCHATTEN = schatten; umstellen = true; }; // erst direkt vor dem nächsten Malen, sonst ist das Bild so lange schwarz
   if (rahmen.klang) window.AudioContext = function () { return rahmen.klang; }; // ein gemeinsamer Ton für alle Bilder
   if (window.FERNBILD > 1) wert(window, 'speechSynthesis', () => undefined);
   const DATEI = { arena: 'arena', boss: 'arena', wald: 'wald', hotel: 'hotel', hasen: 'hasen', flug: 'flug', huepf: 'huepf' };

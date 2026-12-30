@@ -18,7 +18,7 @@ export default function (feld, api) {
   box.addEventListener('pointerdown', hoch); addEventListener('keydown', taste);
   function male(t) {
     rf = requestAnimationFrame(male);
-    const dt = Math.min(0.033, (t - vor) / 1000 || 0); vor = t;
+    const dt = Math.min(globalThis.FERN ? 0.07 : 0.033, (t - vor) / 1000 || 0); vor = t;
     const r = box.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const s = h / H, breit = w / s, px = Math.min(120, breit * 0.28);

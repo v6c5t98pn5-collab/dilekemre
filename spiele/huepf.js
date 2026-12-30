@@ -87,7 +87,7 @@ export default function (feld, api) {
 
   // ---- Bild ----
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width || !q.height) return; breit = q.width; hoch = q.height; r.setSize(breit, hoch, false); cam.aspect = breit / hoch; }
-  const beob = new ResizeObserver(groesse); beob.observe(box); groesse();
+  const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); globalThis.FERN?.({ r, sz, groesse });
   /* Vorschau: ein Bild je Durchgang, gemalt in eine Ecke der Leinwand, die danach gleich überdeckt wird */
   let studio = null;
   function vorschau() {
@@ -142,8 +142,8 @@ export default function (feld, api) {
     box.classList.toggle('gefahr', bleibt < 1.5);
     namen.forEach((e, i) => { if (!e) return; const s = S[i], da = !offen && !(s.aus && n - s.aus.n > 1.5); if (!da) { e.hidden = true; return; } const P = new T.Vector3(s.x, s.y + 1.25, s.z).project(cam); e.hidden = Math.abs(P.x) > 1.02 || Math.abs(P.y) > 1.02; if (!e.hidden) e.style.transform = `translate(${((P.x + 1) / 2 * breit).toFixed(1)}px,${((1 - P.y) / 2 * hoch).toFixed(1)}px) translate(-50%,-100%)`; });
     if (offen || !BILDER.fertig) { if (!vorschau()) BILDER.fertig = 1; } bilder++; summe += dt;
-    if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 38 && !document.hidden) { if (guete > 0.8) { guete = Math.max(0.75, guete * 0.82); r.setPixelRatio(guete); groesse(); } else if (schattenAn && fps < 24) { schattenAn = false; sonne.castShadow = false; } } }
-    if (schattenAn && (!handy || bilder % 2 === 0)) r.shadowMap.needsUpdate = true; r.render(sz, cam);
+    if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 38 && !document.hidden && !globalThis.FERN) { if (guete > 0.8) { guete = Math.max(0.75, guete * 0.82); r.setPixelRatio(guete); groesse(); } else if (schattenAn && fps < 24) { schattenAn = false; sonne.castShadow = false; } } }
+    if (schattenAn && bilder % (globalThis.FERNSCHATTEN || (handy ? 2 : 1)) === 0) r.shadowMap.needsUpdate = true; r.render(sz, cam);
   }
   /* Glocke an den Gleisen und der vorbeirauschende Zug, nur in der Nähe */
   function laeute(t) { if (v.ph !== 'los' || !lebt() || t < 0) return; for (let k = Math.max(0, p.r - 2); k < p.r + 5; k++) { const R = reihe(k); if (R.art !== 'gleis') continue; const z = zugZeit(R, t), a = bimmelt.get(k) ?? 9, was = z < 0.4 ? 1 : z > ZUG.vor - 0.3 && z < ZUG.vor + 0.2 ? 2 : 0; if (was && a !== was) api.ton(was === 1 ? 'hu_glocke' : 'hu_zug'); if (was || z > 3) bimmelt.set(k, was); } if (bimmelt.size > 12) bimmelt.delete(bimmelt.keys().next().value); }

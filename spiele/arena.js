@@ -126,7 +126,7 @@ export default function (feld, api) {
   function werfen() { if (mitBoss || tot || v?.sp[ich].gran > 0) return; zieh = 0.7; Ton.ton('schwung'); api.zug({ tu: 'gran', r: richtung(S.yaw, S.pitch).map(q => +q.toFixed(3)) }); }
 
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.updateProjectionMatrix(); hand.scale.setScalar(cam.aspect < 1 ? 0.55 : 0.64); }
-  const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); r.shadowMap.needsUpdate = true; hud();
+  const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); globalThis.FERN?.({ r, sz, groesse }); r.shadowMap.needsUpdate = true; hud();
   /* Leicht verzögert zeichnen, damit alles flüssig läuft: Stand zwischen zwei Meldungen */
   function mische(g, t, dt) {
     const f = g.puffer, z = t - 110; while (f.length > 2 && f[1].t < z) f.shift();
@@ -236,8 +236,8 @@ export default function (feld, api) {
     herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); streu.schritt(s); park.beweg(s, cam); fx.schritt(dt, cam);
     if (meldBis && t > meldBis) { meldBis = 0; $('.meldung').textContent = ''; }
     // Läuft es nicht flüssig, wird die Auflösung von selbst kleiner
-    bilder++; summe += dt; if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 38 && !document.hidden) { if (guete > 0.8) { guete = Math.max(0.75, guete * 0.82); r.setPixelRatio(guete); groesse(); } else schattenAn = false; } }
-    if (schattenAn && (!handy || bilder % 2 === 0)) r.shadowMap.needsUpdate = true;
+    bilder++; summe += dt; if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 38 && !document.hidden && !globalThis.FERN) { if (guete > 0.8) { guete = Math.max(0.75, guete * 0.82); r.setPixelRatio(guete); groesse(); } else schattenAn = false; } }
+    if (schattenAn && bilder % (globalThis.FERNSCHATTEN || (handy ? 2 : 1)) === 0) r.shadowMap.needsUpdate = true;
     r.render(sz, cam);
   }
   rf = requestAnimationFrame(bild);

@@ -99,7 +99,7 @@ function empfang(m, vonLokal) {
   if (m.t === 'frei') { if (raum && !lokal) { heim(); hinweis('Der Raum ist nicht mehr da.'); } if (will) { const w = will; will = null; beitreten(w); } return; }
   if (m.t === 'zu') { if (raum && !lokal) { heim(); hinweis(m.text); } return; }
   if (vonLokal !== !!lokal) return;
-  if (m.t === 'raum') { const alt = raum; raum = m; will = null; if (alt?.runde !== m.runde || alt?.code !== m.code) stand = null; raumZeigen(alt); }
+  if (m.t === 'raum') { ansicht?.vorRaum?.(); const alt = raum; raum = m; will = null; if (alt?.runde !== m.runde || alt?.code !== m.code) stand = null; raumZeigen(alt); }
   if (m.t === 'stand' && raum) { stand = m.v; standRoh = m; spielZeigen(); }
   if (m.t === 'mz' && raum) muenzStand(m);
   if (m.t === 'fern') ansicht?.fern?.(m);

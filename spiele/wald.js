@@ -158,7 +158,7 @@ export default function (feld, api) {
   $('.rennen').onpointerdown = e => { e.preventDefault(); rennUm(!rennt); }; $('.lampe').onpointerdown = e => { e.preventDefault(); lichtUm(); }; $('.nimm').onpointerdown = e => { e.preventDefault(); nimm(); };
   function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; seit = performance.now(); naechster = seit + 9000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', K.innen); }, 60); try { speechSynthesis?.getVoices(); } catch { /* egal */ } meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, F Licht, E nehmen', 5000); if (!handy) try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* egal */ } }
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.fov = cam.aspect < 1 ? 80 : 70; cam.updateProjectionMatrix(); greif.position.x = cam.aspect < 1 ? 0.16 : 0.27; }
-  const beob = new ResizeObserver(groesse); beob.observe(box); groesse();
+  const beob = new ResizeObserver(groesse); beob.observe(box); groesse(); globalThis.FERN?.({ r, sz, groesse });
   const kx = $('.koernung').getContext('2d'), kbilder = Array.from({ length: 5 }, () => { const d = kx.createImageData(256, 160); for (let i = 0; i < d.data.length; i += 4) { const g = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 255; } return d; });
 
   /* Zwischen zwei Meldungen des Servers weich zeichnen */
@@ -236,8 +236,8 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
     regie(t); wucht.schritt(t);
     $('.puste i').style.transform = `scaleX(${Math.max(0, puste).toFixed(2)})`; $('.puste').classList.toggle('knapp', puste < 0.2); if (meldBis && t > meldBis) { $('.meldung').textContent = ''; meldBis = 0; }
     if (bereit && !tot && !ausser && t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)], licht: licht && t >= dunkelBis }); }
-    bilder++; summe += dt; if (summe > 2.5) { const f = bilder / summe; bilder = summe = 0; if (f < 34 && !document.hidden) { if (guete > 0.75) { guete = Math.max(0.7, guete * 0.82); r.setPixelRatio(guete); groesse(); } else lampe.castShadow = false; } }
-    r.render(sz, cam);
+    bilder++; summe += dt; if (summe > 2.5) { const f = bilder / summe; bilder = summe = 0; if (f < 34 && !document.hidden && !globalThis.FERN) { if (guete > 0.75) { guete = Math.max(0.7, guete * 0.82); r.setPixelRatio(guete); groesse(); } else lampe.castShadow = false; } }
+    if (globalThis.FERN && bilder % (globalThis.FERNSCHATTEN || 1) === 0) r.shadowMap.needsUpdate = true; r.render(sz, cam);
   }
   rf = requestAnimationFrame(bild); aufbau().catch(e => { console.error(e); if (!zu) { knopfL().textContent = 'Noch einmal laden'; knopfL().disabled = false; knopfL().onclick = () => location.reload(); } });
 

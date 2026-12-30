@@ -2,6 +2,7 @@
    Die Finger kommen vom Handy (spiele/tvpad.js) und werden hier zu Berührungen im Rahmen. */
 import { MUENZE } from './muenzen.js';
 import { REGLER, SPIELKNOEPFE, liste, klassen } from './tvpad.js';
+import { Guete, STUFEN, gemerkt, merke, zusammen } from './tvguete.js';
 const css = document.getElementById('tvcss') || Object.assign(document.createElement('link'), { id: 'tvcss', rel: 'stylesheet', href: 'spiele/tv.css' });
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 
@@ -10,22 +11,25 @@ const tonHolen = () => { try { klang ||= new AudioContext(); if (klang.state ===
 for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, tonHolen, { capture: true });
 const zahl = (x, g = 4000) => (Number.isFinite(x) ? Math.max(-g, Math.min(g, x)) : 0);
 
+/* Text eines Knopfs, ohne dass der Browser dafür neu messen muss (das täte innerText) */
+const text = e => { const l = [], geh = k => { for (const c of k.childNodes) if (c.nodeType === 3) l.push(c.data); else if (!c.hidden && c.nodeName !== 'svg') geh(c); }; geh(e); return l.join(' '); };
+
 export default function (feld, api) {
-  const spiel = api.raum().spiel, bilder = new Map(); let mz = null, rf = 0, vor = 0, stand = null, zu = false;
+  const spiel = api.raum().spiel, bilder = new Map(); let mz = null, rf = 0, vor = 0, stand = null, zu = false, dran = 0; const regler = new Guete(gemerkt()); let stufe = regler.s;
   feld.innerHTML = '<div class="tvteile"></div>'; const teile = feld.firstElementChild;
   tonHolen();
   const zuletzt = new Map(), ton = (...a) => { const t = performance.now(), k = String(a[0]); if (t - (zuletzt.get(k) || -99) < 40) return; zuletzt.set(k, t); api.ton(...a); }; // gleicher Ton aus zwei Bildern nur einmal
 
   function neuesBild(i) {
     const p = api.raum().plaetze[i], el = api.el(`<section class="tvteil" style="--sf:var(--s${i})"><iframe src="tvbild.html" title="${api.esc(p.name)}" tabindex="-1" allow="autoplay"></iframe><b class="tvname">${api.kopf(p.fig, p.aus)}${api.esc(p.name)}</b><div class="tvweg" hidden>Handy getrennt …</div></section>`);
-    const f = el.querySelector('iframe'), b = { i, el, f, a: null, finger: new Map(), pad: '', seit: 0, wartet: null };
+    const f = el.querySelector('iframe'), b = { i, el, f, a: null, post: null, voll: 1, finger: new Map(), pad: '', seit: 0, wartet: null };
     f.dataset.nr = bilder.size + 1; f.klang = klang; f.brumm = m => api.sende({ t: 'pad', i, d: { b: m } });
     f.onload = async () => {
-      f.onload = null; const w = f.contentWindow;
+      f.onload = null; const w = f.contentWindow; stelle(b);
       try {
         const a = await w.starte(spiel, { ...api, ich: i, tv: false, controller: false, ton, zug: z => { if (!zu) api.sende({ t: 'zug', i, z }); }, name: j => (j === i ? 'Du' : api.raum().plaetze[j].name) });
         if (zu || !bilder.has(i)) return a.weg?.();
-        b.a = a; if (mz) a.muenz?.({ ...mz, e: [] }); if (stand) zeig(b, stand);
+        b.a = a; if (mz) a.muenz?.({ ...mz, e: [] }); if (stand) { b.post = null; zeig(b, stand); trag(b); }
       } catch (e) { console.error(e); api.hinweis('Das Spiel konnte nicht geladen werden. Lade die Seite neu.'); }
     };
     return b;
@@ -42,12 +46,14 @@ export default function (feld, api) {
     const n = bilder.size; teile.className = `tvteile n${n}`; const r = teile.getBoundingClientRect(); if (!r.width) return;
     for (const b of bilder.values()) {
       const q = b.el.getBoundingClientRect(), k = q.width >= q.height ? q.height / (n > 1 ? 410 : 480) : q.width / 440;
-      Object.assign(b.f.style, { width: q.width / k + 'px', height: q.height / k + 'px', transform: `scale(${k})` }); b.f.dataset.schaerfe = Math.max(0.75, k * (devicePixelRatio || 1) * (n > 2 ? 0.8 : 1)).toFixed(2);
+      Object.assign(b.f.style, { width: q.width / k + 'px', height: q.height / k + 'px', transform: `scale(${k})` }); b.voll = k * Math.min(devicePixelRatio || 1, 1080 / r.height); stelle(b);
     }
   }
   const beob = new ResizeObserver(ordne); beob.observe(teile);
-  /* mehrere Bilder teilen sich die Meldung: jedes bekommt seine eigene Kopie */
-  const zeig = (b, m) => { const v = m.vs ? m.vs[b.i] : m.v; if (v) b.a.neu(bilder.size > 1 ? JSON.parse(JSON.stringify(v)) : v); };
+  function stelle(b) { const q = STUFEN[stufe], s = +(b.voll * q.f).toFixed(2); b.f.dataset.schaerfe = s; b.f.contentWindow?.guete?.(s, q.schatten); }
+  /* Meldungen vom Server liegen bereit, bis das Bild wieder dran ist. Teilen sich mehrere Bilder eine Meldung, bekommt jedes seine eigene Kopie */
+  const zeig = (b, m) => { const v = m.vs ? m.vs[b.i] : m.v; if (v) b.post = zusammen(b.post, !m.vs && bilder.size > 1 ? JSON.parse(JSON.stringify(v)) : v); };
+  const trag = b => { const v = b.post; b.post = null; if (v && b.a) try { b.a.neu(v); } catch (e) { console.error(e); } };
 
   // ---- Finger vom Handy ----
   const box = b => b.f.contentDocument?.querySelector('.arena,.flug');
@@ -82,23 +88,28 @@ export default function (feld, api) {
   }
   /* Handys melden etwa 30-mal in der Sekunde; dazwischen wird weich weitergedreht */
   function bild(t) {
-    rf = requestAnimationFrame(bild); const dt = Math.min(0.05, (t - vor) / 1000 || 0), k = 1 - Math.exp(-dt * 34); vor = t;
+    rf = requestAnimationFrame(bild); const roh = vor ? t - vor : 0, dt = Math.min(0.05, roh / 1000), k = 1 - Math.exp(-dt * 34); vor = t;
     for (const b of bilder.values()) {
       if (!b.a) continue;
       for (const [id, f] of b.finger) { let x = f.zx - f.dx, y = f.zy - f.dy; if (!x && !y) continue; if (f.folgt && Math.abs(x) + Math.abs(y) > 0.4) { x *= k; y *= k; } f.dx += x; f.dy += y; if (Math.abs(f.zx - f.dx) + Math.abs(f.zy - f.dy) < 0.05) { f.dx = f.zx; f.dy = f.zy; } bewege(b, id, f); }
-      if (t - b.seit < 110) continue; b.seit = t;
+      if (t - b.seit < 150) continue; b.seit = t;
       const o = box(b); if (!o) continue;
       const d = { k: klassen(o), s: {}, l: liste(spiel, o).map(q => [q.t, q.aus ? 1 : 0, q.art]) };
-      for (const [n, wahl] of Object.entries(SPIELKNOEPFE)) { const e = o.querySelector(wahl); if (e) d.s[n] = e.hidden ? 0 : [klassen(e), e.disabled ? 1 : 0, ...(/^(nimm|kauf|weiter|w4)$/.test(n) ? [(n === 'w4' ? e.getAttribute('aria-label') || '' : e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60)] : [])]; }
+      for (const [n, wahl] of Object.entries(SPIELKNOEPFE)) { const e = o.querySelector(wahl); if (e) d.s[n] = e.hidden ? 0 : [klassen(e), e.disabled ? 1 : 0, ...(/^(nimm|kauf|weiter|w4)$/.test(n) ? [(n === 'w4' ? e.getAttribute('aria-label') || '' : text(e)).replace(/\s+/g, ' ').trim().slice(0, 60)] : [])]; }
       const j = JSON.stringify(d); if (j !== b.pad) { b.pad = j; api.sende({ t: 'pad', i: b.i, d }); }
     }
+    // Reihum zeichnen: bei zwei Bildern jedes Mal eins, bei drei und vier zwei
+    const l = [...bilder.values()], n = STUFEN[stufe].alle ? l.length : Math.ceil(l.length / 2);
+    for (let q = 0; q < n; q++) { const b = l[dran++ % l.length]; trag(b); b.f.contentWindow?.bildJetzt?.(); }
+    if (document.hidden || !l.every(b => b.a)) return;
+    const neu = regler.bild(t, roh); if (neu !== stufe) { stufe = neu; merke(regler); l.forEach(stelle); }
   }
   ordne(); rf = requestAnimationFrame(bild);
   return {
     ohneLeiste: true, fern,
     muenz(m) { mz = m; for (const b of bilder.values()) { b.a?.muenz?.(m); let q = b.el.querySelector('.tvmz'); if (!q) { q = api.el(`<span class="tvmz">${MUENZE}<i></i></span>`); b.el.querySelector('.tvname').append(q); } q.lastChild.textContent = m.mu[b.i] || 0; } },
-    raumNeu: ordne, bildVon: i => [...bilder.values()].find(b => b.a)?.a.bildVon?.(i),
-    neu(v, m) { stand = m; for (const b of bilder.values()) if (b.a) zeig(b, m); },
+    raumNeu: ordne, vorRaum() { for (const b of bilder.values()) trag(b); }, bildVon: i => [...bilder.values()].find(b => b.a)?.a.bildVon?.(i),
+    neu(v, m) { stand = m; for (const b of bilder.values()) if (b.a) { zeig(b, m); if (document.hidden) trag(b); } },
     weg() { zu = true; cancelAnimationFrame(rf); beob.disconnect(); for (const b of bilder.values()) { try { b.a?.weg?.(); } catch (e) { console.error(e); } b.el.remove(); } bilder.clear(); }
   };
 }

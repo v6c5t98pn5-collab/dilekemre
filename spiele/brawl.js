@@ -66,7 +66,7 @@ function spiel(feld, api, pl, ein, karte) {
   const ich = api.ich, tv = !!api.tv, handy = !tv && matchMedia('(pointer:coarse)').matches, figs = pl.map(p => p.fig);
   feld.innerHTML = `<div class="brawl ${tv ? 'tv' : ''}"><canvas></canvas><div class="bhud"><time></time><div class="bleute">${pl.map((p, i) => `<div class="bplatz" style="--p:${FARBEN[i]}"><span class="bring"></span><div><b>${api.esc(i === ich ? 'Du' : p.name)}</b><i></i></div></div>`).join('')}</div></div></div>`;
   const box = feld.firstElementChild, cv = box.querySelector('canvas'), x = cv.getContext('2d', { alpha: false }), plaetze = [...box.querySelectorAll('.bplatz')]; plaetze.forEach((p, i) => p.querySelector('.bring').append(portrait(figs[i], 112, pl[i].aus)));
-  const B = buehne(karte), weg = [tastatur(ein)]; if (handy) weg.push(touch(box, ein)); let guete = Math.min(devicePixelRatio || 1, tv ? 1 : 2), W = 0, Hh = 0, rf, vor = 0, v = null, beben = 0, blitz = 0, kinoAb = 0, bilder = 0, summe = 0, meldung = null, name = null, los = 0, jubel = 0;
+  const B = buehne(karte), weg = [tastatur(ein)]; if (handy) weg.push(touch(box, ein)); let guete = tv ? Math.min(1, 1280 / innerWidth) : Math.min(devicePixelRatio || 1, 2), W = 0, Hh = 0, rf, vor = 0, v = null, beben = 0, blitz = 0, kinoAb = 0, bilder = 0, summe = 0, meldung = null, name = null, los = 0, jubel = 0;
   const ueben = karte === 'uebung', zahlen = [], offen = AUFGABEN.map(() => true); let getan = 0;
   const puffer = [], teile = [], ringe = [], spuren = figs.map(() => []), lauf = figs.map(() => 0), wehen = figs.map(() => [0, 0]), wirbel = figs.map(() => 0), cam = { x: 0, y: -120, s: 1 };
   const groesse = () => { const q = box.getBoundingClientRect(); if (!q.width) return; W = q.width; Hh = q.height; cv.width = Math.round(W * guete); cv.height = Math.round(Hh * guete); }, beob = new ResizeObserver(groesse); beob.observe(box); groesse();
@@ -155,7 +155,9 @@ function spiel(feld, api, pl, ein, karte) {
     x.save(); x.translate(q.x, q.y - (q.luft ? 0 : Math.abs(S(zeit * 12)) * Math.min(7, Math.abs(d) * 2))); x.scale(q.r, 1); x.drawImage(q.b, -g / 2, -g * 0.9, g, g); x.restore();
   }
   const streu = muenzen2d();
+  let kleiner = false;
   function mal(t) {
+    if (kleiner) { kleiner = false; groesse(); }
     rf = requestAnimationFrame(mal); const dt = Math.min(0.05, (t - vor) / 1000 || 0), zeit = t / 1000; vor = t; if (!v || !W) return; if (ich >= 0) gamepad(ein);
     const k60 = dt * 60, sp = mische(t); x.setTransform(guete, 0, 0, guete, 0, 0); x.lineJoin = x.lineCap = 'round';
     if (v.kino && kinoAb) { kinoBild(x, W, Hh, Math.min(0.999, (t - kinoAb) / (KINO / 60 * 1000)), figs[v.kino.von], figs[v.kino.an], zeit, v.kino.nr, [kleider[v.kino.von], kleider[v.kino.an]]); box.classList.add('kino'); return; } box.classList.remove('kino');
@@ -190,7 +192,7 @@ function spiel(feld, api, pl, ein, karte) {
     if (blitz > 0.02) { x.fillStyle = `rgba(255,255,255,${blitz})`; x.fillRect(0, 0, W, Hh); blitz *= Math.pow(0.78, k60); }
     const g = Math.min(W * 0.16, Hh * 0.24); if (v.warte) los = t + 700; if (v.warte > 20) { const n = Math.ceil((v.warte - 20) / 60); schrift(x, String(n), W / 2, Hh * 0.4, g * (1 + ((v.warte - 20) % 60) / 120), '#ffe56b', '#ff5a5f', 0); } else if (v.warte || t < los) schrift(x, 'KÄMPFT!', W / 2, Hh * 0.4, g * 0.8, '#ffe56b', '#ff5a5f');
     if (meldung) { const a = (t - meldung.ab) / meldung.d; if (a > 1) meldung = null; else { x.globalAlpha = Math.min(1, (1 - a) * 4); schrift(x, meldung.t, W / 2, Hh * 0.24, Math.min(46, W * 0.05) * (1 + Math.max(0, 0.2 - a) * 3), '#fff', meldung.f, -0.03, W * 0.9); x.globalAlpha = 1; } }
-    bilder++; summe += dt; if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 42 && guete > 0.6 && !document.hidden) { guete = Math.max(0.6, guete * 0.8); groesse(); } }
+    bilder++; summe += dt; if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 42 && guete > (tv ? 0.4 : 0.6) && !document.hidden) { guete = Math.max(tv ? 0.4 : 0.6, guete * 0.8); kleiner = true; } } // umgestellt wird erst vor dem nächsten Malen, sonst blitzt es schwarz
   }
   Ton.musik?.(karte); rf = requestAnimationFrame(mal); let hAlt = '';
   return {

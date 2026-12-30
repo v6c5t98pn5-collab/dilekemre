@@ -37,6 +37,7 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 - Geteiltes Bild (`geteilt: true` in den Regeln: Arena, Endboss, Hasen retten, Laidas Wald, Hotel, Wellensittich-Flug, Hüpf rüber): Jeder Spieler hat am
   Fernseher einen eigenen Rahmen (`tvbild.html`), in dem das Spiel wie auf einem Handy läuft. `spiele/tvgeteilt.js` ordnet die Rahmen und
   macht aus den Fingern vom Handy Berührungen, `spiele/tvpad.js` ist der Controller auf dem Handy. Neue Knöpfe dort in `SPIELKNOEPFE` eintragen.
+- Damit es auf schwachen Fernsehern nicht hängt, werden die Rahmen reihum gezeichnet, und `spiele/tvguete.js` senkt oder hebt Auflösung und Schatten, je nachdem, was das Gerät schafft.
 - Federkampf zeigt alle in einem Bild. Bei Brett- und Kartenspielen steht der Tisch am Fernseher (`api.tv`), gespielt wird auf dem Handy.
 
 ## Shop, Münzen und Konto
