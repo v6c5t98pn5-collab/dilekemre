@@ -62,4 +62,3 @@ export async function rechne(...namen) {
 }
 /* Eine Variante, nicht zweimal hintereinander dieselbe */
 const zuletzt = {}; export function variante(fam) { const l = [...fertig.keys()].filter(q => q.replace(/\d$/, '') === fam), f = l.length > 1 ? l.filter(q => q !== zuletzt[fam]) : l; return fertig.get(zuletzt[fam] = f[Math.floor(Math.random() * f.length)]); }
-export const klangVon = q => fertig.get(q); // zum Messen
