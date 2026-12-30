@@ -52,7 +52,7 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |
 | `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |
-| `regeln/hasen*.js`, `regeln/sirto.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, sechs Rudel, die Bosse Gundi und Sirto, Perks und Sonderwaffen (`hasenextra.js`), Szenen und Geräusche |
+| `regeln/hasen*.js`, `regeln/sirto.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, sechs Rudel, die Bosse Gundi und Sirto, Perks und Sonderwaffen (`hasenextra.js`), Szenen und Geräusche. Der Film nach einem besiegten Boss (`hasenfilm.js`) zeigt bei allen die Figur, die den letzten Treffer hatte (Ereignis `gtot`, im Stand `letzter`) |
 | `regeln/sirto.js`, `regeln/sirtowaffen.js` | Sirto, der Endboss: fünf Phasen, Eisschwerter, rote Schnitte, zwei Raben. Stärke einstellen: `SIRTO.hp`, `TEMPO`, `PAUSE`, `HAERTE` |
 | `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, der Finisher mit den fünf Planeten, seine Töne |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
