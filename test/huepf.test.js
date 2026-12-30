@@ -6,7 +6,8 @@ import { Regel } from '../regeln/raum.js';
 const reihen = (w, art, n = 400) => Array.from({ length: n }, (_, k) => k).filter(k => w.reihe(k).art === art);
 const los = (n, bots = []) => { const s = G.neu(n, Math.random); for (let i = 0; i < n; i++) if (!bots.includes(i)) G.zug(s, i, { tu: 'fig', f: Object.keys(HUEPFER)[i], ok: true }); G.tick(s, 0.05, bots); while (s.t < 0) G.tick(s, 0.05, bots); return s; };
 
-test('zwölf Figuren, Şeker und Yusuf vorn', () => { const k = Object.values(HUEPFER).map(f => f[0]); expect(k.length).toBe(12); expect(new Set(k).size).toBe(12); expect(k.slice(0, 2)).toEqual(['Şeker', 'Yusuf ibn Khalid']); });
+test('vierzehn Figuren, die drei Wellensittiche und Yusuf vorn, der Server nimmt jede an', () => { const k = Object.values(HUEPFER).map(f => f[0]); expect(k.length).toBe(14); expect(new Set(k).size).toBe(14); expect(k.slice(0, 4)).toEqual(['Şeker', 'Yusuf ibn Khalid', 'Pamuk', 'Yumuş']);
+  for (const f of Object.keys(HUEPFER)) { const s = G.neu(1, Math.random); G.zug(s, 0, { tu: 'fig', f, ok: true }); G.tick(s, 0.05, []); expect(G.sicht(s).sp[0].f).toBe(f); } });
 
 test('gleiche Startzahl, gleiche Strecke', () => {
   const a = strecke(77), b = strecke(77); b.reihe(300); for (let k = 0; k < 300; k++) expect(a.reihe(k)).toEqual(b.reihe(k)); expect(JSON.stringify(strecke(78).reihe(40)) + strecke(78).reihe(41).art).not.toBe(JSON.stringify(a.reihe(40)) + a.reihe(41).art);

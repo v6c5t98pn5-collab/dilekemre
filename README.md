@@ -23,7 +23,7 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Hüpf rüber:** Zwölf eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut und Mochi.
+**Hüpf rüber:** Vierzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut und Mochi.
 Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
 von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
 
@@ -61,7 +61,7 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, der Finisher mit den fünf Planeten, seine Töne |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
-| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die zwölf Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.

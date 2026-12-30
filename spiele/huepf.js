@@ -10,10 +10,10 @@ const css = document.getElementById('huepfcss') || Object.assign(document.create
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 const TV = globalThis.FERNBILD || 0, ALLE = Object.keys(HUEPFER), ORT = 'dilekemre.huepf-', FIGORT = 'figur' + (TV ? '-tv' + TV : ''); // am Fernseher hat jeder Rahmen seine eigene Figur
 const lies = k => { try { return localStorage.getItem(ORT + k); } catch { return null; } }, merke = (k, v) => { try { localStorage.setItem(ORT + k, v); } catch { /* privater Modus */ } };
-const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c' };
+const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', pamuk: '#5b7fd6', yumus: '#ffb199', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c' };
 const BILDER = {}; let gewaehlt = false; // Vorschaubilder der Figuren; gewaehlt = in diesem Besuch schon eine Figur ausgesucht
 const NACH = [0, -Math.PI / 2, Math.PI, Math.PI / 2], WINKEL = 0.27, NEIG = 0.9, TAN = Math.tan(11 * Math.PI / 180);
-const schoen = n => n.replace('Ş', '<i class="h-s">Ş</i>'); // Fredoka hat kein Ş: Es wird aus S und Häkchen gebaut (huepf.css)
+const schoen = n => n.replace(/[Şş]/g, z => `<i class="h-s${z === 'ş' ? ' k' : ''}">${z}</i>`); // Fredoka hat kein Ş: Es wird aus S und Häkchen gebaut (app.css)
 const weich = x => x * x * (3 - 2 * x), zwischen = (a, b, k) => a + (b - a) * k;
 
 export default function (feld, api) {
@@ -79,7 +79,7 @@ export default function (feld, api) {
   const TASTE = { ArrowUp: 0, KeyW: 0, Space: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
   function taste(e) {
     if (e.target.tagName === 'INPUT' || document.getElementById('blatt')?.open || document.getElementById('ende')) return; const d = TASTE[e.code];
-    if (offen) { const i = ALLE.indexOf(p.f), n = e.code === 'Space' || e.code === 'Enter' ? 0 : [-4, 1, 4, -1][d]; if (n === undefined || e.repeat) return; e.preventDefault(); if (!n) { if (!$('.h-los').disabled) nimm(p.f, true); } else nimm(ALLE[(i + n + 12) % 12], p.ok && !solo); return; }
+    if (offen) { const l = [...start0.querySelectorAll('[data-f]')], reihe = l.filter(b => b.offsetTop === l[0].offsetTop).length, i = ALLE.indexOf(p.f), n = e.code === 'Space' || e.code === 'Enter' ? 0 : [-reihe, 1, reihe, -1][d]; if (n === undefined || e.repeat) return; e.preventDefault(); if (!n) { if (!$('.h-los').disabled) nimm(p.f, true); } else nimm(ALLE[(i + n + ALLE.length) % ALLE.length], p.ok && !solo); return; }
     if (d === undefined || v?.ph !== 'los') return; e.preventDefault(); if (!e.repeat) huepfe(d);
   }
   const nein = e => e.preventDefault(), H = [[box, 'pointerdown', runter], [window, 'pointermove', zieht], [window, 'pointerup', hochF], [window, 'pointercancel', hochF], [box, 'contextmenu', nein], [window, 'keydown', taste]]; H.forEach(([o, t, f]) => o.addEventListener(t, f));

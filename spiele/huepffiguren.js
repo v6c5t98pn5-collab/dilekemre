@@ -1,4 +1,4 @@
-/* Die zwölf Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
+/* Die vierzehn Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
    Man sieht sie meist von hinten oben: Rücken, Ohren und Schwanz müssen sie verraten. */
 import * as T from '../vendor/three.js';
 import { Bau, STOFF } from './modelle.js';
@@ -10,17 +10,23 @@ const augen = (b, x, y, z, g = 0.09, f = S) => { for (const s of [-1, 1]) b.b(g,
 const paar = (b, w, h, d, f, x, y, z, rx = 0, ry = 0, rz = 0) => { for (const s of [-1, 1]) b.b(w, h, d, f, s * x, y, z, rx, s * ry, s * rz); return b; };
 const neu = () => new Bau();
 
+/* Wellensittich: Şeker, Pamuk und Yumuş haben denselben Bau. Farben: Kopf, Scheitel, Bauch, Brust, Wellen, Wachshaut, Backe, Punkte, Flügel, Flügelspitze, Schwanz oben und unten */
+function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr) {
+  const k = neu().b(0.44, 0.46, 0.4, L, 0, 0.34, 0.02).b(0.4, 0.3, 0.06, B, 0, 0.32, -0.19);
+  k.b(0.46, 0.36, 0.42, G, 0, 0.72, -0.02).b(0.38, 0.06, 0.34, H, 0, 0.92, -0.02).b(0.12, 0.09, 0.06, N, 0, 0.8, -0.24).b(0.12, 0.13, 0.1, '#f2a33a', 0, 0.7, -0.26).b(0.08, 0.06, 0.05, '#d9822a', 0, 0.63, -0.24); augen(k, 0.15, 0.77, -0.235);
+  for (const [y, w] of [[0.86, 0.4], [0.78, 0.44], [0.7, 0.44], [0.62, 0.42]]) k.b(w, 0.026, 0.02, D, 0, y, 0.195).b(0.02, 0.026, 0.2, D, 0.232, y, 0.09).b(0.02, 0.026, 0.2, D, -0.232, y, 0.09); // Wellen am Hinterkopf
+  paar(k, 0.08, 0.06, 0.03, C, 0.17, 0.615, -0.225); for (const x of [-0.1, 0, 0.1]) k.b(0.04, 0.04, 0.03, P, x, 0.55, -0.22);
+  paar(k, 0.12, 0.05, 0.18, '#e79aa0', 0.11, 0.03, -0.04).b(0.18, 0.08, 0.34, U, 0, 0.16, 0.34, 0.5).b(0.1, 0.05, 0.3, V, 0, 0.06, 0.52, 0.45);
+  const fl = s => { const b = neu().b(0.08, 0.36, 0.36, F, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, E, s * 0.03, -0.34, 0.16); for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); return b; };
+  mehr?.(k); return { k, t: [[fl(-1), [-0.24, 0.52, 0], 'fluegel', -1], [fl(1), [0.24, 0.52, 0], 'fluegel', 1]] };
+}
 /* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet) */
 const PLAN = {
-  seker() {
-    const G = '#ffd92e', H = '#ffe873', D = '#3b3524', k = neu().b(0.44, 0.46, 0.4, G, 0, 0.34, 0.02).b(0.4, 0.3, 0.06, H, 0, 0.32, -0.19);
-    k.b(0.46, 0.36, 0.42, G, 0, 0.72, -0.02).b(0.38, 0.06, 0.34, H, 0, 0.92, -0.02).b(0.12, 0.09, 0.06, '#4f86ff', 0, 0.8, -0.24).b(0.12, 0.13, 0.1, '#f2a33a', 0, 0.7, -0.26).b(0.08, 0.06, 0.05, '#d9822a', 0, 0.63, -0.24); augen(k, 0.15, 0.77, -0.235);
-    for (const [y, w] of [[0.86, 0.4], [0.78, 0.44], [0.7, 0.44], [0.62, 0.42]]) k.b(w, 0.026, 0.02, D, 0, y, 0.195).b(0.02, 0.026, 0.2, D, 0.232, y, 0.09).b(0.02, 0.026, 0.2, D, -0.232, y, 0.09); // Wellen am Hinterkopf
-    paar(k, 0.08, 0.06, 0.03, '#6f7dff', 0.17, 0.615, -0.225); for (const x of [-0.1, 0, 0.1]) k.b(0.04, 0.04, 0.03, S, x, 0.55, -0.22);
-    paar(k, 0.12, 0.05, 0.18, '#e79aa0', 0.11, 0.03, -0.04).b(0.18, 0.08, 0.34, '#2f9fd8', 0, 0.16, 0.34, 0.5).b(0.1, 0.05, 0.3, '#2468c0', 0, 0.06, 0.52, 0.45);
-    const fl = s => { const b = neu().b(0.08, 0.36, 0.36, '#fff0a0', s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, '#7a8f3a', s * 0.03, -0.34, 0.16); for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); return b; };
-    return { k, t: [[fl(-1), [-0.24, 0.52, 0], 'fluegel', -1], [fl(1), [0.24, 0.52, 0], 'fluegel', 1]] };
-  },
+  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', D: '#3b3524', N: '#4f86ff', C: '#6f7dff', P: S, F: '#fff0a0', E: '#7a8f3a', U: '#2f9fd8', V: '#2468c0' }),
+  // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
+  pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', P: '#3d92ea', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch
+    k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05).b(0.47, 0.09, 0.43, '#8fd0f8', 0, 0.55, 0.0); }),
+  yumus: () => sittich({ G: '#fff08a', H: '#fff7b8', L: '#86cffa', B: '#b4e3fd', D: '#4aa9e6', N: '#5aa9f0', C: '#ff9fb4', P: '#4aa9e6', F: '#fff08a', E: '#86cffa', U: '#fff08a', V: '#5fb8ee' }),
   yusuf() {
     const R = '#ff8fc3', H = '#ffd3e6', D = '#f06aa8', k = neu().b(0.46, 0.4, 0.46, R, 0, 0.29, 0.04).b(0.32, 0.28, 0.05, H, 0, 0.28, -0.2).b(0.5, 0.42, 0.42, R, 0, 0.66, -0.06).b(0.26, 0.17, 0.08, H, 0, 0.56, -0.28).b(0.08, 0.055, 0.05, '#e0447f', 0, 0.635, -0.315).b(0.09, 0.07, 0.03, W, 0, 0.5, -0.31);
     augen(k, 0.165, 0.7, -0.275, 0.1); paar(k, 0.09, 0.05, 0.03, '#ff5f9f', 0.2, 0.585, -0.265); paar(k, 0.16, 0.1, 0.26, H, 0.14, 0.05, -0.1); paar(k, 0.12, 0.2, 0.12, D, 0.19, 0.32, -0.16); k.b(0.22, 0.2, 0.16, W, 0, 0.26, 0.32).b(0.14, 0.12, 0.08, '#fff4f9', 0, 0.28, 0.42);
@@ -106,9 +112,9 @@ export function figur(id, geist = false) {
 }
 /* Bewegung: h = Höhe im Sprung 0 bis 1, seit = Sekunden seit der Landung, t = Uhr. Jede Figur wartet auf ihre Art. */
 export function pose(f, h, seit, t) {
-  const K = f.koerper, wart = Math.min(1, Math.max(0, seit - 0.4)), dick = f.id === 'bommel' ? 1.5 : 1, federt = seit < 0.26 ? Math.sin(seit / 0.26 * PI) * (1 - seit / 0.26) * 0.42 * dick : 0; let y = 1 + h * 0.14 - federt, rz = 0, rx = 0, hoch = 0;
-  if (f.id === 'watschel') rz = Math.sin(t * 7) * 0.12 * wart; else if (f.id === 'bommel') y += Math.sin(t * 3) * 0.035 * wart; else if (f.id === 'mochi') rx = wart * Math.max(0, Math.sin(t * 0.9)) * -0.16; else if (f.id === 'seker') hoch = Math.abs(Math.sin(t * 6)) * 0.05 * wart * (Math.sin(t * 1.3) > 0 ? 1 : 0); else if (f.id === 'quax') y += Math.max(0, Math.sin(t * 5)) * 0.07 * wart; else y += Math.sin(t * 4) * 0.018 * wart;
-  K.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y)); K.rotation.set(rx, 0, rz); K.position.y = hoch;
+  const K = f.koerper, wart = Math.min(1, Math.max(0, seit - 0.4)), dick = f.id === 'bommel' ? 1.5 : 1, federt = seit < 0.26 ? Math.sin(seit / 0.26 * PI) * (1 - seit / 0.26) * 0.42 * dick : 0; let y = 1 + h * 0.14 - federt, rz = 0, rx = 0, hoch = 0, bausch = 1;
+  if (f.id === 'watschel') rz = Math.sin(t * 7) * 0.12 * wart; else if (f.id === 'bommel') y += Math.sin(t * 3) * 0.035 * wart; else if (f.id === 'mochi') rx = wart * Math.max(0, Math.sin(t * 0.9)) * -0.16; else if (f.id === 'seker') hoch = Math.abs(Math.sin(t * 6)) * 0.05 * wart * (Math.sin(t * 1.3) > 0 ? 1 : 0); else if (f.id === 'pamuk') { const b = Math.max(0, Math.sin(t * 1.5)) ** 3 * wart; bausch = 1 + b * 0.17 + b * Math.sin(t * 38) * 0.02; } else if (f.id === 'yumus') { rz = Math.sin(t * 4.2) * 0.15 * wart; hoch = Math.abs(Math.sin(t * 4.2)) * 0.05 * wart; } else if (f.id === 'quax') y += Math.max(0, Math.sin(t * 5)) * 0.07 * wart; else y += Math.sin(t * 4) * 0.018 * wart;
+  K.scale.set(bausch / Math.sqrt(y), y * (0.5 + bausch / 2), bausch / Math.sqrt(y)); K.rotation.set(rx, 0, rz); K.position.y = hoch;
   for (const q of f.teile) {
     const r = q.n.rotation;
     if (q.art === 'ohr') { r.x = -h * 0.9 + federt * 1.6 + (f.id === 'yusuf' ? Math.max(0, Math.sin(t * 2.3 + q.s)) * 0.32 * wart : 0); r.z = -q.s * (0.12 + h * 0.2) + (f.id === 'blubbi' ? Math.sin(t * 3) * 0.12 * q.s : 0); }

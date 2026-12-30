@@ -18,6 +18,8 @@ export function liste(spiel, o) {
   return f ? [...f.querySelectorAll('button')].slice(0, 24).map(el => ({ el, t: (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), aus: el.disabled, art: /^(\d|Weg|OK)$/.test(el.textContent) ? 1 : el.classList.contains('an') ? 2 : 0 })) : [];
 }
 
+/* Text in einen Knopf, Ş und ş zusammengesetzt (siehe .h-s in app.css) */
+const schreibe = (b, t) => b.append(...t.split(/([Şş])/).map(z => (/^[Şş]$/.test(z) ? Object.assign(document.createElement('i'), { className: z === 'ş' ? 'h-s k' : 'h-s', textContent: z }) : z)));
 const css = n => document.getElementById(n + 'css') || new Promise(r => { const l = Object.assign(document.createElement('link'), { id: n + 'css', rel: 'stylesheet', href: `spiele/${n}.css` }); l.onload = l.onerror = r; document.head.append(l); });
 const HEFT = '<button class="heft" aria-label="Notizen"><svg viewBox="0 0 24 24"><path d="M5 3h13v18H5zM8 3v18M11 8h4M11 12h4"/></svg></button>', FAUST = '<svg viewBox="0 0 40 24" height="24"><path fill="#ffd9b0" d="M8 6h20v4h4v8h-4v3H10v-4H8z"/><path fill="#d9a877" d="M13 6v7m5-7v7m5-7v7" stroke="#b98452" stroke-width="1.5"/></svg>';
 const ORT = 'dilekemre.steuerung', mal = n => 2 ** ((n - 5) / 3.5);
@@ -76,7 +78,7 @@ export default async function (feld, api) {
     }
     const l = Array.isArray(d.l) ? d.l.slice(0, 24) : [], j = JSON.stringify(l), k = $('.padliste'); if (j === listeAlt) return; listeAlt = j; k.hidden = !l.length; if (l.length && finger.size) los();
     k.classList.toggle('zahlen', l.filter(q => q[2] === 1).length > 9);
-    k.replaceChildren(...l.map(([t, aus, art], i) => { const b = document.createElement('button'); b.textContent = String(t); b.disabled = !!aus; b.className = art === 1 ? 'zahl' : art === 2 ? 'an' : ''; b.onclick = () => { navigator.vibrate?.(8); offen.push(['k', i, String(t)]); raus(); }; return b; }));
+    k.replaceChildren(...l.map(([t, aus, art], i) => { const b = document.createElement('button'); schreibe(b, String(t)); b.disabled = !!aus; b.className = art === 1 ? 'zahl' : art === 2 ? 'an' : ''; b.onclick = () => { navigator.vibrate?.(8); offen.push(['k', i, String(t)]); raus(); }; return b; }));
   }
   // Bis der Fernseher antwortet, immer wieder melden: Er lädt vielleicht noch
   const ruf = setInterval(() => { if (da) return clearInterval(ruf); offen.push(['da', 0]); raus(); }, 700);

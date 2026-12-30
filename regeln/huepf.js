@@ -5,7 +5,9 @@
 import { nein, wahl, mischen } from './hilfe.js';
 
 export const HUEPFER = { // Name und ein Satz zur Eigenheit; Modelle in spiele/huepffiguren.js, Laute in spiele/huepfton.js
-  seker: ['Şeker', 'Wellensittich, plappert gern'], yusuf: ['Yusuf ibn Khalid', 'Kaninchen mit Wackelohren'], fips: ['Fips', 'Fuchs mit Puschelschwanz'], funkel: ['Funkel', 'Drache, hustet Feuer'],
+  seker: ['Şeker', 'Wellensittich, plappert gern'], yusuf: ['Yusuf ibn Khalid', 'Kaninchen mit Wackelohren'],
+  pamuk: ['Pamuk', 'Wellensittich, plustert sich auf'], yumus: ['Yumuş', 'Wellensittich, tanzt beim Warten'],
+  fips: ['Fips', 'Fuchs mit Puschelschwanz'], funkel: ['Funkel', 'Drache, hustet Feuer'],
   lilli: ['Lilli', 'Einhorn mit Regenbogenmähne'], watschel: ['Watschel', 'Pinguin, wackelt beim Warten'], bommel: ['Bommel', 'Yeti, macht dicke Hüpfer'], flamme: ['Flämmchen', 'Phönix mit Glutfedern'],
   blubbi: ['Blubbi', 'Axolotl, lächelt immer'], quax: ['Quax', 'Froschkönig, quakt laut'], knut: ['Knut', 'Capybara mit Orange'], mochi: ['Mochi', 'Panda, döst gern ein']
 };
