@@ -30,8 +30,6 @@ const inSzene = s => s.gundi?.art === 'sirto' && s.gundi.neu > AUFTRITT; // Film
 const LUFT = 0.4, WARTET = 0.01, filmUhr = (m, bot, dt) => { m.film = bot ? 0 : Math.max(0, m.film - dt); };
 /* Lebt niemand und sieht jemand seinen Film länger als die alte Pause, steht die Welt still: Der längere Film kostet nichts */
 function steht(s, dt, bots) { if (s.sp.some(lebt) || !s.sp.some(m => m.rest > 0 && m.film > 0 && m.tot <= WARTET)) return false; s.sp.forEach((m, i) => { filmUhr(m, bots.includes(i), dt); if (m.rest > 0) m.tot = Math.max(WARTET, m.tot - dt); }); return s.sp.every(m => m.rest <= 0 || m.film > 0 || m.tot > WARTET); }
-/* Sieht jemand seinen Film länger als die Pause, vertreten ihn die anderen so lange: Sie treffen Sirto härter und stecken weniger ein. So wird der Kampf durch lange Filme nicht schwerer */
-const vertritt = s => { const da = s.sp.filter(lebt).length; return da ? 1 + s.sp.filter(m => m.rest > 0 && m.film > 0 && m.tot > 0 && m.tot <= WARTET).length / da : 1; };
 /* Sirto hat gewonnen: erst der Film des Letzten (i), dann sperrt er alle ein. i = -1: Die Zeit ist um, es geht gleich in den Kerker */
 function sirtoSiegt(s, i) { if (i < 0) s.sp.forEach(m => { m.film = 0; }); s.ende = 1; s.weiter = []; s.fall = { i, film: Math.max(0, ...s.sp.map(m => m.film)), kerker: KERKER + LUFT }; }
 /* Alle sehen dasselbe zur gleichen Zeit; weiter geht es, wenn alle weitertippen oder die Szene vorbei ist */
@@ -75,7 +73,7 @@ function rabeGetroffen(s, i, r, menge) { const G = s.gundi; if (!G || G.tot || G
 function bossTrifft(s, i, menge, kopf) {
   const G = s.gundi; if (!G || G.tot || G.neu > 0 || s.aus) return; if (G.tut?.art === 'fressen') menge = Math.round(menge * 0.4); if (s.kraft.sofort > 0) menge = Math.round(menge * 1.5);
   if (G.art === 'sirto') { // Eispanzer in Phase 3; benommen nimmt er mehr Schaden; keine Phase lässt sich überspringen
-    if (G.tut?.art === 'wandel') return; sirtoZuckt(s, G, meld); menge = Math.max(1, Math.round(menge * vertritt(s) * (G.schild ? 0.15 : G.wund > 0 ? 1.5 : 1))); const grenze = G.max * SGRENZE[G.phase], alt = G.hp; G.hp = Math.max(grenze, G.hp - menge); s.sp[i].d += alt - G.hp; lohn(s, i, (alt - G.hp) * 0.15); meld(s, 'gtreffer', { i, menge, kopf, panzer: G.schild ? 1 : 0 });
+    if (G.tut?.art === 'wandel') return; sirtoZuckt(s, G, meld); menge = Math.max(1, Math.round(menge * (G.schild ? 0.15 : G.wund > 0 ? 1.5 : 1))); const grenze = G.max * SGRENZE[G.phase], alt = G.hp; G.hp = Math.max(grenze, G.hp - menge); s.sp[i].d += alt - G.hp; lohn(s, i, (alt - G.hp) * 0.15); meld(s, 'gtreffer', { i, menge, kopf, panzer: G.schild ? 1 : 0 });
     if (G.hp > grenze + 0.01) return; if (G.phase < 4) { G.phase++; G.tut = { art: 'wandel', t: G.phase === 4 ? VERWANDLUNG : 2.4 }; G.hops = null; G.p[1] = 0; s.wellen = []; s.zonen = []; s.schnitte = []; alleLernen(s, EP.phase[G.phase]); if (G.phase === 3 || G.phase === 4) s.wolf = s.wolf.filter(w => w.art !== 'klon'); return meld(s, 'phase', { n: G.phase }); }
     G.hp = 0; G.tot = 1; G.tut = null; s.letzter = i; s.wolf = []; s.kommt = []; s.zonen = []; s.wellen = []; s.schnitte = []; s.sieg = 1; alleLernen(s, EP.sirto); s.ende = 27; s.sp.forEach(m => { m.fluch = null; m.film = 0; }); return meld(s, 'gtot', { i, p: R(G.p) });
   }
@@ -236,7 +234,7 @@ function gaben(s, dt) {
 }
 /* Nach der Szene: neue Kraft, ein Leben dazu, das vierte Rudel ist unterwegs */
 function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.letzter = -1; s.stein = []; s.zeit = DAUER2; s.pause = 8; s.vorrat = 26 + s.sp.length * 4; s.sp.forEach(m => { m.rest = Math.min(ROLLEN, m.rest + 1); m.fluch = null; if (m.tot > 0) m.tot = 0.01; else { m.hp = m.max; m.schutz = 3; } }); meld(s, 'akt2'); }
-const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 1, 1.22, 1.32][s.sp.length] / vertritt(s)), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
+const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 1, 1.22, 1.32][s.sp.length]), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
 
 export default {
   id: 'hasen', geteilt: true, min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),

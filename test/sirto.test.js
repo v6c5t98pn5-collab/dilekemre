@@ -54,9 +54,8 @@ test('Nach dem Todesfilm geht es immer weiter: von allein, mit „Überspringen�
   const s = boss(1), z = s.zeit; for (const r of [2, 1]) { const m = erwischt(s, 0, r), l = m.l; hasen.zug(s, 0, { tu: 'weiter' }); laeuft(s, PAUSE_TOT + 0.2); expect(m.l).toBe(l + 1); expect(m.tot).toBe(0); expect(hasen.sicht(s).sp[0].film).toBe(0); } expect(s.fall).toBe(null); expect(s.zeit).toBeLessThan(z);
   const b = boss(2), q = erwischt(b, 1, 2, [1]); laeuft(b, PAUSE_TOT + 0.2, [1]); expect(q.tot).toBe(0); // Computer-Helfer warten nicht auf Filme
 });
-test('Lange Filme ändern den Kampf nicht: allein steht die Welt still, zu mehreren vertreten die anderen', () => {
+test('Lebt niemand mehr, steht die Welt still, bis der Film vorbei ist', () => {
   const s = boss(1); erwischt(s, 0); laeuft(s, PAUSE_TOT); const z = s.zeit, p = [...s.gundi.p]; laeuft(s, 4); expect(z - s.zeit).toBeLessThan(0.2); expect(s.gundi.p[0]).toBeCloseTo(p[0], 1);
-  const treffer = guckt => { const s = boss(2); erwischt(s, 0); laeuft(s, 0.1); s.sp[0].tot = 0.01; s.sp[0].film = guckt ? 5 : 0; s.gundi.hp = s.gundi.max; s.gundi.tut = null; const G = s.gundi, m = s.sp[1]; m.tot = 0; m.schuss = 0; m.p = [G.p[0], 0, G.p[2] + 1.6, 0, 0]; hasen.zug(s, 1, { tu: 'schuss', w: 3, r: [0, 0, -1], t: [{ id: 'g', n: 1 }] }); return G.max - G.hp; }; expect(treffer(true)).toBe(treffer(false) * 2);
 });
 test('Sirto gewinnt: erst der Film des Letzten, dann genau einmal der Kerker für alle, dann das Ende', () => {
   for (const n of [1, 2, 4]) { const s = boss(n); for (let i = 0; i < n - 1; i++) { s.sp[i].rest = 0; s.sp[i].tot = 9999; } erwischt(s, n - 1, 0); const F = hasen.sicht(s).fall; expect(F[0]).toBe(n - 1); expect(F[1]).toBeGreaterThan(FILM[s.figs[n - 1]] - 0.2); let t = 0, wechsel = 0, vor = true; while (!hasen.ende(s) && t < 60) { hasen.tick(s, 0.05, []); t += 0.05; const film = s.fall.film > 0; if (film !== vor) { wechsel++; vor = film; } } expect(wechsel).toBe(1); expect(t).toBeGreaterThan(FILM[s.figs[n - 1]] + KERKER - 0.5); expect(t).toBeLessThan(FILM[s.figs[n - 1]] + KERKER + 2); expect(hasen.ende(s).sieger).toEqual([]); }
