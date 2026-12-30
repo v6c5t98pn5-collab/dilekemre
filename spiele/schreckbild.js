@@ -18,10 +18,10 @@ export function blutig(fig, teil, male) {
    Alles ruckartig in 14 Stufen je Sekunde. a = Breite zu Höhe des Bildes. Liefert Ort, Drehung, Mund 0 bis 1 und Zittern r(1 bis 5) */
 export const WEGE = { sprung: [0, -0.4], seite: [1.1, 0], unten: [0, -1.4], oben: [0, 1.3], kopfueber: [0, 1.2], quer: [1.2, 0.1], greift: [0, -0.95] };
 export function kopfweg(q, a) {
-  const n = Math.floor(q.t * 14) + q.zufall * 97, r = i => { const x = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }, greift = q.wie === 'greift', los = greift ? 0.34 : 0, k = weich(klemm(0, 1, (q.t - los) / 0.09)), stoss = weich(klemm(0, 1, (q.t - los - Math.max(0.16, (q.dauer - los) * 0.42)) / 0.07)), wo = WEGE[q.wie] || WEGE.sprung, liegt = q.wie === 'quer' && a < 1 ? 0.09 : 0, weit = (a < 1 ? 0.33 : 0.31) + liegt, nah = (a < 1 ? 0.235 : 0.215) + liegt, rest = 1 - k;
+  const n = Math.floor(q.t * 14) + q.zufall * 97, r = i => { const x = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }, greift = q.wie === 'greift', los = greift ? 0.34 : 0, k = weich(klemm(0, 1, (q.t - los) / 0.09)), stoss = weich(klemm(0, 1, (q.t - los - Math.max(0.16, (q.dauer - los) * 0.42)) / 0.07)), wo = WEGE[q.wie] || WEGE.sprung, liegt = q.wie === 'quer' && a < 1 ? 0.09 : 0, weit = (a < 1 ? 0.33 : 0.31) + liegt, nah = (a < 1 ? 0.235 : 0.215) + liegt, rest = 1 - k, mitte = a < 1 ? 0.045 : 0.026;
   let y = wo[1] * rest, z = -(weit - (weit - nah) * stoss) - (q.wie === 'sprung' ? 1.9 * rest : 0.18 * rest); if (greift) { const g = weich(klemm(0, 1, q.t / 0.1)); y = (-1.25 + 0.8 * g + Math.sin(q.t * 40) * 0.012) * rest; z = -0.8 * rest + z * k; }
   const rz = (q.wie === 'kopfueber' ? PI : q.wie === 'quer' ? q.s * 1.25 : q.schief) + r(3) * 0.1 * k; // gedreht wird um die Mitte des Gesichts, nicht um die Augen
-  return { k, stoss, r, x: (wo[0] * q.s) * rest + r(1) * 0.012 - 0.045 * Math.sin(rz), y: y + r(2) * 0.012 + 0.045 * Math.cos(rz), z, rz, mund: klemm(0, 1, (q.t - los) / 0.16) };
+  return { k, stoss, r, x: (wo[0] * q.s) * rest + r(1) * 0.012 - mitte * Math.sin(rz), y: y + r(2) * 0.012 + mitte * Math.cos(rz), z, rz, mund: klemm(0, 1, (q.t - los) / 0.16) };
 }
 export const neuerKopf = (wie, dauer, x) => ({ t: 0, start: performance.now(), dauer, wie, s: Math.random() < 0.5 ? -1 : 1, schief: zf(-0.25, 0.25), zufall: Math.random(), ...x });
 
