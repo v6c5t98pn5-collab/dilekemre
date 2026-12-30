@@ -6,7 +6,9 @@ import { GREIF, HERZEN, SEITEN } from '../regeln/wald.js';
 import { MAPS, seitenOrt } from '../regeln/waldkarte.js';
 import { bilderDa, gehe, laidaPose, lade, mensch, netz } from './echt.js';
 import { glueh, kegel, leinwand, quader, seitenbild, welt as bauWelt } from './waldwelt.js';
-import { hand, schrecken, SPRUECHE } from './waldschreck.js';
+import { blutig, brumm, kopfweg, neuerKopf, schock as schockbild } from './schreckbild.js';
+import { schrecken, SPRUECHE } from './waldschreck.js';
+import { bereite } from './waldton.js';
 import * as Ton from './ton.js';
 await Promise.all(['arena', 'wald'].map(n => document.getElementById(n + 'css') || new Promise(r => { const l = document.createElement('link'); l.id = n + 'css'; l.rel = 'stylesheet'; l.href = `spiele/${n}.css`; l.onload = l.onerror = r; document.head.append(l); })));
 
@@ -55,7 +57,7 @@ export default function (feld, api) {
   const knopfL = () => $('.anfang .knopf');
   async function aufbau() {
     const figs = [...new Set(pl.filter((_, i) => i !== ich).map(q => q.fig))]; let a = 0, b = 0; const zeig = () => { if (!zu) knopfL().textContent = `Lädt … ${Math.round((a + b) * 50)} %`; };
-    const [w, m] = await Promise.all([bauWelt(sz, K, handy, q => { a = q; zeig(); }), lade(['laida', 'm-lampe', 'm-koffer', ...(K.innen ? ['m-rollstuhl'] : []), ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return;
+    const [, w, m] = await Promise.all([bereite('angst', 'fang', 'stich', 'packt'), bauWelt(sz, K, handy, q => { a = q; zeig(); }), lade(['laida', 'm-lampe', 'm-koffer', ...(K.innen ? ['m-rollstuhl'] : []), ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return;
     welt = w; const f = mensch(m.laida); L.f = f; L.g.add(f.g); const v = f.ort('eye.R'); augen = ['eye.L', 'eye.R'].map(n => { const q = new T.Sprite(new T.SpriteMaterial({ map: w.glueh, color: '#ffe9c8', blending: T.AdditiveBlending, depthWrite: false, transparent: true })); q.scale.setScalar(0.09); q.position.set(0, 0, -0.03); f.k[n].add(q); return q; }); void v;
     sKopf = mensch(m.laida); sKopf.g.rotation.y = Math.PI; const h = sKopf.ort('head'); sKopf.g.position.set(h[0], -h[1] - 0.06, h[2]); schreckG.add(sKopf.g); sKopf.g.traverse(o => { o.castShadow = false; });
     sTafel = tafel(); sTafel.position.set(0.34, -0.2, 0.12); sTafel.rotation.set(0.2, -0.35, -0.3); schreckG.add(sTafel);
@@ -63,8 +65,16 @@ export default function (feld, api) {
     if (m['m-rollstuhl']) { stuhl = { g: netz(m['m-rollstuhl']), t: 0 }; stuhl.g.visible = false; sz.add(stuhl.g); }
     andere.forEach((o, i) => { if (!o) return; o.f = mensch(m[pl[i].fig]); o.g.add(o.f.g); const l = netz(m['m-lampe']); l.position.set(0.3, 1.12, -0.32); l.rotation.y = Math.PI; o.g.add(l); });
     // Einmal alles vorbereiten, damit beim ersten Schreck nichts ruckelt
-    S.probe(true); L.g.visible = schreckG.visible = true; L.g.position.set(cam.position.x, 0, cam.position.z - 3); laidaPose(f, 'jagt', 0, 0); laidaPose(sKopf, 'fratze', 0, 0); welt.schritt(0, 0.01, p, false); r.render(sz, cam); S.probe(false); L.g.visible = schreckG.visible = false;
+    haut(m.laida); S.probe(true); L.g.visible = schreckG.visible = true; L.g.position.set(cam.position.x, 0, cam.position.z - 3); laidaPose(f, 'jagt', 0, 0); laidaPose(sKopf, 'fratze', 0, 0); welt.schritt(0, 0.01, p, false); r.render(sz, cam); S.probe(false); L.g.visible = schreckG.visible = false;
     da = true; const kn = knopfL(); kn.disabled = false; kn.textContent = 'Licht an'; kn.onclick = los; if (v0) { const q = v0; v0 = null; neuerStand(q); }
+  }
+  /* Laidas Haut: tiefe dunkle Augenhöhlen, blutige Tränen, ein verschmierter Mund und Adern unter der Haut */
+  function haut(m) {
+    const teil = m.teile.find(q => q.name === 'laida-haut'), [, y, z] = L.f.ort('eye.R'), my = y - 0.083; if (!teil) return;
+    blutig([L.f, sKopf], teil, ({ tupfe, linie }) => {
+      for (const s of [-1, 1]) { const x = s * 0.035; tupfe([x, y, z], 0.036, '#0a0203', 0.5); tupfe([x, y - 0.004, z], 0.024, '#1c0203', 0.55); for (const [a, b, l, br] of [[-0.006, -0.012, 0.075, 0.011], [0.004, 0.004, 0.1, 0.007], [0.013, 0.02, 0.055, 0.006]]) linie([[x + a * s, y - 0.012, z], [x + b * s, y - 0.012 - l * 0.5, z - 0.005], [x + b * s * 1.2, y - 0.012 - l, z]], br, '#5c0306'); for (let i = 0; i < 6; i++) { const w = i * 1.05 + s, p = [x + Math.cos(w) * 0.03, y + Math.sin(w) * 0.024, z], e = [x + Math.cos(w + 0.3) * 0.062, y + Math.sin(w + 0.3) * 0.055, z + 0.01]; linie([p, [(p[0] + e[0]) / 2 + 0.005, (p[1] + e[1]) / 2, z], e], 0.0028, '#2a1230', 0.6, 0.003); } }
+      tupfe([0, my, z - 0.012], 0.044, '#4a0204', 0.75); tupfe([0.012, my - 0.03, z], 0.032, '#6a0406', 0.7); for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.008; linie([[x, my - 0.012, z - 0.01], [x * 1.2, my - 0.045, z], [x * 1.25, my - 0.06 - Math.random() * 0.05, z + 0.03]], 0.006 + Math.random() * 0.007, '#560305'); } linie([[-0.02, my, z], [-0.05, my + 0.02, z + 0.02], [-0.07, my + 0.012, z + 0.05]], 0.014, '#4c0305', 0.7); linie([[0.018, y + 0.075, z + 0.01], [0.022, y + 0.045, z], [0.05, y + 0.02, z]], 0.007, '#5a0205');
+    }); for (const t of m.teile) if (t.name === 'zaehne') { const n = t.mat.clone(); n.color.set('#8a4a3a'); sKopf.g.traverse(o => { if (o.isSkinnedMesh && o.material === t.mat) o.material = n; }); }
   }
   /* Angebissene Tafel Schokolade */
   function tafel() { const g = new T.Group(), m = new T.MeshStandardMaterial({ color: '#2c140a', roughness: 0.42 }), s = new T.BoxGeometry(0.048, 0.048, 0.016), u = new T.BoxGeometry(0.054, 0.054, 0.012); for (let a = 0; a < 4; a++) for (let b = 0; b < 6; b++) { if (b > 3 && a + b > 6) continue; const q = new T.Mesh(s, m), w = new T.Mesh(u, m); q.position.set(a * 0.054, b * 0.054, 0.007); w.position.set(a * 0.054, b * 0.054, -0.004); g.add(q, w); } return g; }
@@ -80,19 +90,25 @@ export default function (feld, api) {
 
   // ---- Schreckmomente ----
   /* Gesicht springt in die Kamera. wie: 'sprung', 'seite', 'unten', 'kopfueber'; art = Schrei (0 bis 3) */
-  function gesicht(dauer = 0.55, { lang = false, wie = 'sprung', art = lang ? 1 : 0, tafel: mitTafel = lang } = {}) { schreckT = { t: 0, start: performance.now(), dauer, wie, art, s: Math.random() < 0.5 ? -1 : 1, schief: (Math.random() - 0.5) * 0.5 }; schreckG.visible = true; box.classList.add('schreck'); if (sTafel) sTafel.visible = mitTafel; G('schrei', art, 0, lang ? 1 : 0.85); bebt = Math.max(bebt, lang ? 1.6 : 1); navigator.vibrate?.(lang ? [120, 40, 260] : 140); }
+  function gesicht(dauer = 0.55, { lang = false, wie = 'sprung', tafel: mitTafel = lang } = {}) {
+    schreckT = neuerKopf(wie, dauer); schreckG.visible = true; box.classList.add('schreck'); if (sTafel) sTafel.visible = mitTafel; const los = wie === 'greift' ? 340 : 0;
+    if (los) { G('schreck', 'packt', 0.8); bebt = Math.max(bebt, 0.8); wucht.los(0.6, 0); } const ab = () => { if (schreckT?.wie !== wie) return; G('schreck', lang ? 'fang' : 'angst', 1); bebt = Math.max(bebt, lang ? 2.2 : 1.6); wucht.los(lang ? 1.2 : 1, 0); if (los) wucht.hand(Math.random() * 50, 20 + Math.random() * 30); brumm(lang ? [260, 50, 380, 60, 480] : [180, 40, 160]); }; los ? spaeter(los, ab) : ab();
+  }
+  const wucht = schockbild(box, cam);
+  /* Schreck ohne Gesicht vor der Kamera: Klang, Beben, Ruck nach vorn, Blut am Rand und Zittern in der Hand */
+  const schock = (was = 'stich', l = 1, seite = 0, beben = 1.2) => { G('schreck', was, l, seite); bebt = Math.max(bebt, beben * l); wucht.los(l * 0.9, 0.8); brumm(was === 'angst' ? [160, 40, 120] : 110); };
   /* Sie schiebt sich lautlos von der Seite neben dein Gesicht */
   function schulter(dauer) { schreckT = { t: 0, start: performance.now(), dauer, wie: 'schulter', s: Math.random() < 0.5 ? -1 : 1 }; schreckG.visible = true; if (sTafel) sTafel.visible = false; }
   const dunkel = ms => { dunkelBis = Math.max(dunkelBis, performance.now() + ms); };
   const ohr = (x, z) => { const a = x - p.x, b = z - p.z; return [a * Math.cos(yaw) - b * Math.sin(yaw), a * Math.sin(yaw) + b * Math.cos(yaw)]; }; // Lage zum Kopf: rechts, hinten
   const H = {
-    K, p, G, sz, box, spaeter, vorn, pan, ohr, freiHier, gesicht, schulter, sprich, kraehen, dunkel, name: pl[ich].name, get glueh() { return welt.glueh; }, get lampen() { return welt.lampen || []; }, get stuhl() { return stuhl; }, get yaw() { return yaw; }, get geist() { return geist; }, set geist(q) { geist = q; }, get ernst() { return jagt || tot || !!lp.art; }, get schulterDa() { return schreckT?.wie === 'schulter'; },
+    K, p, G, sz, box, spaeter, vorn, pan, ohr, freiHier, gesicht, schulter, schock, wucht, brumm, meld, sprich, kraehen, dunkel, name: pl[ich].name, get glueh() { return welt.glueh; }, get lampen() { return welt.lampen || []; }, get stuhl() { return stuhl; }, get yaw() { return yaw; }, get geist() { return geist; }, set geist(q) { geist = q; }, get ernst() { return jagt || tot || !!lp.art; }, get schulterDa() { return schreckT?.wie === 'schulter'; },
     flacker: x => { flacker = Math.max(flacker, x); }, beben: x => { bebt = Math.max(bebt, x); }, blitz: x => welt.blitz?.(x), trug: (t, ms) => { trug = { t, bis: performance.now() + ms }; }, hauch: () => { const q = $('.hauch'); q.classList.remove('da'); void q.offsetWidth; q.classList.add('da'); }
   };
   const S = schrecken(H), SCHRECKEN = S.liste;
   /* Regie in Wellen: Ruhe, dann Vorboten mit wachsender Spannung, dann der Schreck. Danach Entwarnung, und manchmal kommt doch noch etwas.
      Ab und zu passiert am Ende gar nichts, damit man sich auf nichts verlassen kann. */
-  let phase = 'ruhe', vorboten = 2, druck = 0; const oft = {};
+  let phase = 'ruhe', vorboten = 2, druck = 0, still = false; const oft = {};
   function waehle(laut) {
     const l = Object.entries(SCHRECKEN).filter(([k, q]) => !!q.laut === laut && !letzte.includes(k) && n >= (q.ab || 0) && (!q.nur || q.nur.includes(K.id)));
     for (let i = 0; i < 6 && l.length; i++) { // was selten dran war und zu dieser Map gehört, kommt eher
@@ -103,16 +119,17 @@ export default function (feld, api) {
   }
   const ruhe = (a, b) => { phase = 'ruhe'; druck = 0; naechster = Math.max(naechster, performance.now() + (a + Math.random() * (b - a)) * 1000); };
   function regie(t) {
-    if (!bereit || tot || jagt || lp.art || geist || schreckT || !$('.blattseite').hidden || schlussDa || ausser) { if (jagt || lp.art) { phase = 'ruhe'; druck = 0; } naechster = Math.max(naechster, t + 3200); return; }
+    if (!bereit || tot || jagt || lp.art || geist || schreckT || !$('.blattseite').hidden || schlussDa || ausser) { if (jagt || lp.art) { phase = 'ruhe'; druck = 0; } still = false; naechster = Math.max(naechster, t + 3200); return; }
     if (t < naechster) return;
     const eile = 1 - n * 0.055;
-    if (phase === 'ruhe') { phase = 'vorbote'; vorboten = Math.floor(Math.random() * 3) + (n < 2 ? 1 : 0); druck = 0.25; }
+    if (phase === 'ruhe') { const kalt = n > 0 && Math.random() < 0.14; /* aus heiterem Himmel */ phase = kalt ? 'spitze' : 'vorbote'; vorboten = Math.floor(Math.random() * 3) + (n < 2 ? 1 : 0); druck = 0.25; }
     if (phase === 'vorbote' && vorboten > 0) { vorboten--; waehle(false)?.(); druck = Math.min(0.85, druck + 0.22); naechster = t + (4200 + Math.random() * 4200) * eile; return; }
     if (phase === 'vorbote') { // kurz vor dem Schreck: Stille, ansteigende Streicher oder nichts
       phase = 'spitze'; druck = 1; const q = Math.random(); if (q < 0.38) { G('stille', 2.4); naechster = t + 1500 + Math.random() * 1300; } else if (q < 0.7) { G('streicher', 3, 0.4); naechster = t + 2900; } else naechster = t + 300; return;
     }
     if (phase === 'spitze' && Math.random() < 0.14) { phase = 'finte'; druck = 0; naechster = t + 2600 + Math.random() * 4500; return; } // Fehlalarm; der Schreck kommt, wenn man aufatmet
-    const w = waehle(true); if (!w) { naechster = t + 500; return; } w(); const doch = phase !== 'doch' && Math.random() < 0.16 + n * 0.015; phase = doch ? 'doch' : 'ruhe'; druck = 0; naechster = t + (doch ? 6500 + Math.random() * 2500 : (15000 + Math.random() * 13000) * eile);
+    if (!still) { still = true; druck = 0; G('leere', 0.75); if (Math.random() < 0.3) G('luftholen', [Math.random() - 0.5, 1], 0.5); naechster = t + 380 + Math.random() * 260; return; } // ein Augenblick ohne jeden Ton
+    still = false; const w = waehle(true); if (!w) { naechster = t + 500; return; } w(); const doch = phase !== 'doch' && Math.random() < 0.2 + n * 0.015; phase = doch ? 'doch' : 'ruhe'; druck = 0; naechster = t + (doch ? 5000 + Math.random() * 4500 : (Math.random() < 0.15 ? 26000 + Math.random() * 8000 : 10500 + Math.random() * 13000) * eile); // mal kurz, mal sehr lang Ruhe
   }
 
   // ---- Eingabe ----
@@ -134,6 +151,8 @@ export default function (feld, api) {
   const taste = e => { if (document.getElementById('blatt').open) return; if (e.type === 'keyup') return tasten.delete(e.code); if (!bereit && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return los(); } if (e.repeat) return; tasten.add(e.code); if (e.code === 'KeyF') lichtUm(); if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); nimm(); } };
   const stopp = () => { tasten.clear(); blicke.clear(); if (stick) hoch({ pointerId: stick.id }); };
   box.addEventListener('pointerdown', runter); addEventListener('pointermove', zieht); addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('keydown', taste); addEventListener('keyup', taste); addEventListener('blur', stopp); box.addEventListener('contextmenu', e => e.preventDefault());
+  /* Seite im Hintergrund: laufende Schrecken brechen ab, damit beim Zurückkommen nichts hängt */
+  const pause = () => { if (!document.hidden) return; G('schreckAus'); G('laut'); if (!fang) { S.ruhe(); if (!geist?.fest) geist = null; ruhe(4, 9); } }; document.addEventListener('visibilitychange', pause);
   const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys()], hoch, stopp);
   $('.rennen').onpointerdown = e => { e.preventDefault(); rennUm(!rennt); }; $('.lampe').onpointerdown = e => { e.preventDefault(); lichtUm(); }; $('.nimm').onpointerdown = e => { e.preventDefault(); nimm(); };
   function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; seit = performance.now(); naechster = seit + 9000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', K.innen); }, 60); try { speechSynthesis?.getVoices(); } catch { /* egal */ } meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, F Licht, E nehmen', 5000); if (!handy) try { box.requestPointerLock()?.catch?.(() => {}); } catch { /* egal */ } }
@@ -163,11 +182,11 @@ export default function (feld, api) {
   }
   /* Erwischt: Sie reißt dich herum, schreit, wirft dich um und zieht dich an den Füßen weg */
   function fange(letztes) {
-    const w = lp.art || L.g.visible ? Math.atan2(-(lp.x - p.x), -(lp.z - p.z)) : yaw + Math.PI, t0 = performance.now(), zieh = [-Math.sin(w), -Math.cos(w)]; let zug = 0; fang = { t0, w, yaw, pitch, x: p.x, z: p.z }; S.ruhe(); druck = 0; $('.meldung').textContent = ''; schreckT = null; schreckG.visible = false; rest.intensity = 1.5; box.classList.add('schreck');
+    const w = lp.art || L.g.visible ? Math.atan2(-(lp.x - p.x), -(lp.z - p.z)) : yaw + Math.PI, t0 = performance.now(), zieh = [-Math.sin(w), -Math.cos(w)]; let zug = 0; fang = { t0, w, yaw, pitch, x: p.x, z: p.z }; S.ruhe(); druck = 0; $('.meldung').textContent = ''; schreckT = null; schreckG.visible = false; rest.intensity = 1.5; box.classList.add('schreck'); G('laut');
     geist = { x: p.x + zieh[0] * 1.5, z: p.z + zieh[1] * 1.5, art: 'schreit', start: t0, bis: t0 + 3300, fest: 1, tu(g, t, dt) { const s = (t - t0) / 1000; if (!fang) return void (geist = null); if (s < 0.45) return; g.art = 'zerrt'; const q = [fang.x + zieh[0] * dt * 0.85, fang.z + zieh[1] * dt * 0.85]; if (s > 2.05 && freiHier(...q, 0.3)) { [fang.x, fang.z] = q; zug += dt; } g.x = fang.x + zieh[0] * 1.35; g.z = fang.z + zieh[1] * 1.35; g.w = w + Math.PI; lp.lauf += dt * 2; } };
 const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist man schon wieder wach, fällt der Rest aus
-    G('stich', 1); G('stille', 4); flacker = 3.4; navigator.vibrate?.([60, 200, 300]); dann(430, () => { gesicht(1.2, { lang: true }); }); dann(1650, () => { G('platsch'); G('schleifen', 1.6); bebt = 1.4; }); dann(2100, () => G('atem', [0, -1], 0.5, 1));
-    dann(3150, () => gesicht(0.6, { wie: 'unten', art: 3 })); dann(3700, () => { dann(900, () => { fang = null; }); geist = null; schwarzAb = performance.now() + 2600; schwarz(letztes ? 'Laida hat dich' : 'Laida hat dich erwischt', letztes ? 'Es gibt jetzt Schokolade. Für immer.' : 'Du wachst gleich wieder auf …'); G('kichern', [0, 1], 0.4); for (let i = 0; i < 3; i++) spaeter(500 + i * 560, () => G('herz', 0.6 - i * 0.15)); });
+    G('schreck', 'packt', 1); G('stille', 4); bebt = 1.4; wucht.los(1, 0.7); wucht.hand(4, 14); flacker = 3.4; brumm([140, 60, 100]); dann(430, () => { gesicht(1.2, { lang: true }); }); dann(1650, () => { G('platsch'); G('schleifen', 1.6); bebt = 1.8; wucht.los(0.9, 0.5); wucht.hand(48, 30); brumm([90, 60, 90, 60, 90, 60, 90]); }); dann(2100, () => G('atem', [0, -1], 0.5, 1));
+    dann(2850, () => gesicht(0.85, { wie: 'greift' })); dann(3700, () => { dann(900, () => { fang = null; }); geist = null; schwarzAb = performance.now() + 2600; schwarz(letztes ? 'Laida hat dich' : 'Laida hat dich erwischt', letztes ? 'Es gibt jetzt Schokolade. Für immer.' : 'Du wachst gleich wieder auf …'); G('schreckAus'); G('kichern', [0, 1], 0.4); for (let i = 0; i < 3; i++) spaeter(500 + i * 560, () => G('herz', 0.6 - i * 0.15)); });
   }
 
   function bild(t) {
@@ -199,7 +218,7 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
     if (schreckT) {
       const q = schreckT; q.t = Math.max(0, t - q.start) / 1000; const k = Math.min(1, q.t / 0.11), ks = k * k * (3 - 2 * k), z = (Math.random() - 0.5) * 0.025, o = sKopf.k;
       if (q.wie === 'schulter') { const a = Math.min(1, q.t / 2.2, Math.max(0, (q.dauer - q.t) / 0.25)), e = a * a * (3 - 2 * a), rand = Math.min(0.34, cam.aspect * 0.3); schreckG.position.set(q.s * (rand + 0.42 * (1 - e)), -0.03, -0.54); schreckG.rotation.set(0, -q.s * 0.35, q.s * -0.16 * e); laidaPose(sKopf, 'lausch', s, 0); o.head.scale.set(1, 1, 1); o.jaw.rotation.x = -0.03 - Math.max(0, q.t - 2.4) * 0.3; sLicht.intensity = 0.09 * e; }
-      else { const wo = { sprung: [0, -0.4], seite: [q.s * 1.1, 0], unten: [0, -1.4], kopfueber: [0, 1.2] }[q.wie]; schreckG.position.set(wo[0] * (1 - ks) + z, (q.wie === 'kopfueber' ? 0 : 0.045) + wo[1] * (1 - ks) + (Math.random() - 0.5) * 0.02, (q.wie === 'sprung' ? -2 + k * 1.67 : -0.53 + k * 0.2) + Math.sin(q.t * 34) * 0.02); schreckG.rotation.set(0, 0, (q.wie === 'kopfueber' ? Math.PI : q.schief) + Math.sin(q.t * 29) * 0.09); laidaPose(sKopf, 'fratze', s * 1.6, 0); for (const b of ['spine01', 'spine03', 'neck01']) o[b].rotation.set(0, 0, 0); o.head.rotation.set(0.05 + Math.sin(q.t * 41) * 0.05, Math.sin(q.t * 37) * 0.09, Math.sin(q.t * 23) * 0.1); sLicht.intensity = 0.4 + Math.sin(q.t * 13) * 0.06; const m = Math.min(1, q.t / 0.3); o.jaw.rotation.x = -0.35 - m * 0.42 - Math.sin(q.t * 21) * 0.05; o.head.scale.set(1 - m * 0.05, 1 + m * 0.1, 1); }
+      else { const w = kopfweg(q, cam.aspect), { r, mund: m } = w; schreckG.position.set(w.x, w.y + (q.wie === 'kopfueber' ? 0 : 0.045), w.z); schreckG.rotation.set(0, 0, w.rz); laidaPose(sKopf, q.wie === 'greift' ? 'greift' : 'fratze', s * 1.6, 0); for (const b of ['spine01', 'spine03', 'neck01']) o[b].rotation.set(0, 0, 0); o.head.rotation.set(0.05 + r(4) * 0.1 - w.stoss * 0.08, r(5) * 0.17, r(3) * 0.16); sLicht.intensity = 0.75; o.jaw.rotation.x = -0.3 - m * 0.55 - w.stoss * 0.12 + r(2) * 0.07; o.head.scale.set(1 - m * 0.06, 1 + m * 0.12 + w.stoss * 0.06, 1); }
       rest.intensity = q.wie === 'schulter' ? 1.1 : 0.3; if (q.t > q.dauer) { rest.intensity = 1.5; schreckT = null; if (!fang) box.classList.remove('schreck'); schreckG.visible = false; sLicht.intensity = 0; }
     }
     // Nähe: Rauschen, roter Rand, Herzschlag, Hetzmusik
@@ -213,7 +232,7 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
     if (t < wurmBis) { let zi = offen ? [K.tor[0], 0, K.tor[1]] : null, b = 1e9; if (!offen) v.wo.forEach((o, k) => { if (v.seiten[k]) return; const q = seitenOrt(K, o), d = Math.hypot(q[0] - p.x, q[2] - p.z); if (d < b) { b = d; zi = q; } }); if (zi) { const a = zi[0] - p.x, c = zi[2] - p.z, d = Math.hypot(a, c) || 1; wuermer.forEach((w, i) => { const e = Math.min(d, 2.2 + i * 0.8); w.position.set(p.x + a / d * e + Math.sin(s * 1.7 + i * 2) * 0.35, 1.25 + Math.sin(s * 2.3 + i) * 0.25, p.z + c / d * e + Math.cos(s * 1.3 + i * 3) * 0.35); w.material.opacity = Math.min(1, (t - wurmStart) / 900, (wurmBis - t) / 900) * (0.6 + Math.sin(s * 5 + i) * 0.4); }); } } else if (wuermer[0].material.opacity) wuermer.forEach(w => { w.material.opacity = 0; });
     for (const k of kraehen) if (k.t > 0) { k.t -= dt; k.m.position.x += k.v[0] * dt; k.m.position.y += k.v[1] * dt; k.m.position.z += k.v[2] * dt; k.m.rotation.set(0.3, Math.atan2(-k.v[0], -k.v[2]), 0); k.f.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * Math.sin(s * 30 + k.v[0]) * 0.8; }); if (k.t <= 0) k.m.visible = false; }
     if (stuhl?.t) { const k = Math.min(1, (t - stuhl.start) / 2300), e = 1 - (1 - k) ** 1.6; stuhl.g.visible = true; stuhl.g.position.set(stuhl.a[0] + (stuhl.e[0] - stuhl.a[0]) * e, 0, stuhl.a[1] + (stuhl.e[1] - stuhl.a[1]) * e); stuhl.g.rotation.y = Math.atan2(stuhl.e[0] - stuhl.a[0], stuhl.e[1] - stuhl.a[1]) + Math.sin(t / 90) * 0.02; if (t - stuhl.start > 5200) { stuhl.t = 0; stuhl.g.visible = false; } }
-    regie(t);
+    regie(t); wucht.schritt(t);
     $('.puste i').style.transform = `scaleX(${Math.max(0, puste).toFixed(2)})`; $('.puste').classList.toggle('knapp', puste < 0.2); if (meldBis && t > meldBis) { $('.meldung').textContent = ''; meldBis = 0; }
     if (bereit && !tot && !ausser && t - gesendet > 50) { gesendet = t; api.zug({ tu: 'pos', l: leben, p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)], licht: licht && t >= dunkelBis }); }
     bilder++; summe += dt; if (summe > 2.5) { const f = bilder / summe; bilder = summe = 0; if (f < 34 && !document.hidden) { if (guete > 0.75) { guete = Math.max(0.7, guete * 0.82); r.setPixelRatio(guete); groesse(); } else lampe.castShadow = false; } }
@@ -227,8 +246,8 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
     const w = $('.blattseite'); w.replaceChildren(seitenbild(e.k).image); w.hidden = false;
     // Danach: mal ändert sich die Schrift, mal steht sie hinter dir, mal geht das Licht aus, mal passiert nichts
     const art = fundArt = eins(['blatt', 'hinten', 'gesicht', 'dunkel', 'ruhe', 'leise'].filter(q => q !== fundArt)), fertig = () => { w.hidden = true; return n < SEITEN && !jagt && !tot && !lp.art; }; ruhe(9, 15);
-    if (art === 'blatt') { spaeter(1100, () => { const c = w.firstChild, x = c?.getContext?.('2d'); if (!x) return; x.fillStyle = '#120503d8'; x.fillRect(0, 0, 512, 680); x.fillStyle = '#d8c39a'; x.textAlign = 'center'; x.font = '170px Kritzel, Fredoka'; x.fillText('HINTER', 256, 300, 470); x.fillText('DIR', 256, 480, 470); G('stich', 0.8); }); spaeter(1950, () => { if (fertig()) { G('atem', [0, 1], 0.6, 1); S.hinten(); } }); }
-    else spaeter(1500, () => { if (!fertig()) return; if (art === 'hinten') { G('stille', 2); G('atem', [0.2, 1], 0.6, 1); S.hinten(); } else if (art === 'gesicht') gesicht(0.55, { wie: eins(['sprung', 'seite', 'unten']), art: eins([0, 2, 3]) }); else if (art === 'dunkel') { G('klack', 0, 0.9); dunkel(2600); spaeter(700, () => G('schritt', 1)); spaeter(1200, () => G('ihrSchritt', [0.4, 1], 0.7)); spaeter(1900, () => G('kichern', [0, 1], 0.35)); } else if (art === 'leise') { G('fluestern', [0.8, 0.6], 0.6); sprich(eins(SPRUECHE)); } });
+    if (art === 'blatt') { spaeter(1100, () => { const c = w.firstChild, x = c?.getContext?.('2d'); if (!x) return; x.fillStyle = '#120503d8'; x.fillRect(0, 0, 512, 680); x.fillStyle = '#d8c39a'; x.textAlign = 'center'; x.font = '170px Kritzel, Fredoka'; x.fillText('HINTER', 256, 300, 470); x.fillText('DIR', 256, 480, 470); schock('stich', 0.8); }); spaeter(1950, () => { if (fertig()) { G('atem', [0, 1], 0.6, 1); S.hinten(); } }); }
+    else spaeter(1500, () => { if (!fertig()) return; if (art === 'hinten') { G('stille', 2); G('atem', [0.2, 1], 0.6, 1); S.hinten(); } else if (art === 'gesicht') gesicht(0.55, { wie: eins(['sprung', 'seite', 'unten', 'oben', 'quer']) }); else if (art === 'dunkel') { G('klack', 0, 0.9); dunkel(2600); spaeter(700, () => G('schritt', 1)); spaeter(1200, () => G('ihrSchritt', [0.4, 1], 0.7)); spaeter(1900, () => G('kichern', [0, 1], 0.35)); } else if (art === 'leise') { G('fluestern', [0.8, 0.6], 0.6); sprich(eins(SPRUECHE)); } });
   }
   let fundArt = null;
   function neuerStand(nv) {
@@ -245,11 +264,11 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
     for (const e of v.ev) {
       if (e.e === 'seite') gefunden(e);
       if (e.e === 'akku' && e.i === ich) { G('akku'); meld('Neue Batterie'); }
-      if (e.e === 'da' && e.i === ich && bereit) { if (e.hinten) { G('fluestern', [0, 1], 0.7); spaeter(600, () => sprich('Hinter dir.')); } else { G('stich', 0.35); flacker = 0.4; } }
-      if (e.e === 'jagd') { if (e.i === ich) { S.ruhe(); dunkelBis = Math.min(dunkelBis, t + 250); schreckT && schreckT.wie === 'schulter' && (schreckT.dauer = 0); ansage('Lauf!', e.wie === 'kriecht' ? 'Sie kommt auf allen vieren' : 'Laida ist hinter dir her', '#ff3b3b'); if (lp.wie === 'schreit') G('schrei', 2, pan(lp.x, lp.z), 0.7); G('stich', 1); hetzeUm = t + 500; navigator.vibrate?.([80, 60, 80]); } else meld(`Laida jagt ${pl[e.i].name}!`); }
+      if (e.e === 'da' && e.i === ich && bereit) { if (e.hinten) { G('fluestern', [0, 1], 0.7); spaeter(600, () => sprich('Hinter dir.')); } else { G('stich', 0.5); flacker = 0.4; } }
+      if (e.e === 'jagd') { if (e.i === ich) { S.ruhe(); dunkelBis = Math.min(dunkelBis, t + 250); ansage('Lauf!', e.wie === 'kriecht' ? 'Sie kommt auf allen vieren' : 'Laida ist hinter dir her', '#ff3b3b'); G('laut'); { const d = Math.hypot(lp.x - p.x, lp.z - p.z); G('schreck', 'angst', 0.95, pan(lp.x, lp.z), Math.max(0, Math.min(0.8, (d - 9) / 16))); } bebt = Math.max(bebt, 0.6); wucht.los(0.6, 0.3); if (schreckT && !fang) schreckT.dauer = Math.min(schreckT.dauer, schreckT.t + 0.12); /* sofort freie Sicht */ hetzeUm = t + 500; brumm([120, 60, 120, 60, 200]); } else meld(`Laida jagt ${pl[e.i].name}!`); }
       if (e.e === 'naeher' && e.i === ich && Math.random() < 0.5) G('ihrSchritt', lp.art ? ohr(lp.x, lp.z) : 0, 0.3);
       if (e.e === 'weg' && e.i === ich) { G('kichern', [0.5, 1], 0.25); flacker = 0.6; }
-      if (e.e === 'gefasst') { if (e.i === ich) { rennUm(false); fange(!e.hp); } else { meld(`Laida hat ${pl[e.i].name} erwischt`); G('schrei', 1, 0.5, 0.25); } }
+      if (e.e === 'gefasst') { if (e.i === ich) { rennUm(false); fange(!e.hp); } else { meld(`Laida hat ${pl[e.i].name} erwischt`); G('schreck', 'angst', 0.8, 0.5, 0.8); } }
       if (e.e === 'tor') spaeter(1600, () => { ansage(...TX.tor, '#ffd98a'); G('torAuf'); seit = performance.now() - 6000; bebt = 0.8; });
       if (e.e === 'raus') { if (e.i === ich) { G('frei'); schwarz('Du bist draußen!', 'Endlich in Sicherheit …', true, true); if (!v.schluss && v.sp.some((q, i) => i !== ich && !q.raus && q.tot < 99)) spaeter(2300, () => { if (!schlussDa) schwarz('', '', false); }); } else meld(`${pl[e.i].name} ist entkommen`); }
     }
@@ -259,7 +278,7 @@ const dann = (ms, f) => spaeter(ms, () => { if (fang?.t0 === t0) f(); }); // ist
   return {
     ohneLeiste: true, neu: neuerStand,
     weg() {
-      wache(); zu = true; uhren.forEach(clearTimeout); cancelAnimationFrame(rf); G('halt'); try { speechSynthesis?.cancel(); } catch { /* egal */ } beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
+      wache(); zu = true; G('schreckAus'); document.removeEventListener('visibilitychange', pause); uhren.forEach(clearTimeout); cancelAnimationFrame(rf); G('halt'); try { speechSynthesis?.cancel(); } catch { /* egal */ } beob.disconnect(); if (document.pointerLockElement === box) document.exitPointerLock();
       removeEventListener('pointermove', zieht); removeEventListener('pointerup', hoch); removeEventListener('pointercancel', hoch); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', stopp);
       sz.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss();
     }

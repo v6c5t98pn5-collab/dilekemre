@@ -1,13 +1,16 @@
 /* Geräusche für „Laidas Wald“, alles im Browser erzeugt. c = AudioContext; pan -1 links bis 1 rechts oder [x, z] = Stelle rund um den Kopf (x rechts, z hinten), nah 0 bis 1. */
-let c0 = null, aus = null, bett = null, hall = null, rausch = null, grund = null, naehe = null, angst = null;
+import { rechne, variante } from './schreckton.js';
+let c0 = null, aus = null, bett = null, leise = null, umgeb = null, hall = null, rausch = null, grund = null, naehe = null, angst = null;
 function bereit(c) {
   if (c0 === c) return; c0 = c;
   rausch = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const a = rausch.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
   const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 7; k.attack.value = 0.002; k.release.value = 0.2; aus = c.createGain(); aus.gain.value = 0.95; // Zum Schluss eine weiche Grenze: Auch wenn alles zugleich schreit, übersteuert nichts
-  const b = c.createWaveShaper(), f = new Float32Array(1025); for (let i = 0; i < 1025; i++) f[i] = Math.tanh((i / 512 - 1) * 1.6) * 0.92; b.curve = f; bett = c.createGain(); bett.gain.value = 0.85; bett.connect(b); aus.connect(k).connect(b).connect(c.destination);
+  const b = c.createWaveShaper(), f = new Float32Array(1025); for (let i = 0; i < 1025; i++) f[i] = Math.tanh((i / 512 - 1) * 1.6) * 0.92; b.curve = f; bett = c.createGain(); bett.gain.value = 0.85; umgeb = c.createGain(); leise = c.createGain(); /* umgeb = nur Wind und Dröhnen, leise = alles außer den Schreckklängen */ bett.connect(umgeb).connect(b); aus.connect(k).connect(b).connect(leise).connect(ausgang(c));
   const h = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let q = 0; q < 2; q++) { const d = h.getChannelData(q); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
   const v = c.createConvolver(); v.buffer = h; hall = c.createGain(); hall.gain.value = 0.5; hall.connect(v).connect(aus);
 }
+/* Letzte Grenze vor dem Lautsprecher, am Fernseher eine für alle Bilder: Bis 0,9 bleibt der Klang unverändert, darüber wird er weich gebremst und kommt nie über 0,98 */
+function ausgang(c) { if (!c.letzteGrenze) { const g = c.createGain(), w = c.createWaveShaper(), f = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 4, a = Math.abs(x); f[i] = Math.sign(x) * (a < 0.9 ? a : 0.9 + 0.08 * Math.tanh((a - 0.9) / 0.4)); } g.gain.value = 0.25; w.curve = f; g.connect(w).connect(c.destination); c.letzteGrenze = g; } return c.letzteGrenze; }
 /* Echter Raumklang: Man hört, ob etwas vorne, hinten, links oder rechts ist. fahrt = [[Sekunde, x, z], …] bewegt den Klang */
 function stelle(c, pan, raum = 0.3, fahrt) {
   if (!Array.isArray(pan)) return pan; const p = c.createPanner(), t = c.currentTime; p.panningModel = 'HRTF'; p.rolloffFactor = 0; const [x, z] = pan, l = Math.hypot(x, z) || 1;
@@ -66,6 +69,8 @@ export function frei(c) { bereit(c); const t = c.currentTime; [[0, 60], [0, 64],
 export function quietsch(c, pan = 0) { bereit(c); const t = c.currentTime; for (let i = 0; i < 8; i++) klang(c, t + i * 0.28 + Math.random() * 0.03, 0.2, [[0, 1500 + (i % 2) * 260], [0.5, 1900 + (i % 2) * 200], [1, 1350]], 0.05 + i * 0.012, { art: 'triangle', auf: 0.07, pan: pan * (1 - i / 9), wackel: 23, raum: 0.8 }); zisch(c, t, 2.3, 260, 420, 0.4, { q: 0.8, auf: 1.6, pan, raum: 0.4 }); }
 /* Zuschlagende Eisentür */
 export function knall(c, pan = 0) { bereit(c); const t = c.currentTime; zisch(c, t, 0.16, 2600, 200, 1.1, { q: 0.5, pan, raum: 1 }); klang(c, t, 0.7, [[0, 130], [1, 32]], 1.1, { art: 'triangle', pan, raum: 0.9 }); for (const f of [311, 467, 742]) klang(c, t, 1.5, [[0, f], [1, f * 0.98]], 0.07, { pan, raum: 1 }); }
+/* Sie holt Luft, ganz nah: gleich schreit sie */
+export function luftholen(c, ort = [0, 1], l = 0.4) { bereit(c); ort = stelle(c, ort, 0.12); const t = c.currentTime; zisch(c, t, 0.42, 900, 3100, l, { q: 1.3, auf: 0.34, pan: ort }); zisch(c, t + 0.03, 0.38, 2300, 5200, l * 0.4, { q: 1.6, auf: 0.3, pan: ort }); }
 /* Wassertropfen im leeren Flur */
 export function tropfen(c, pan = 0, l = 0.12) { bereit(c); const t = c.currentTime; for (let i = 0; i < 4; i++) klang(c, t + i * 0.9 + Math.random() * 0.3, 0.09, [[0, 1100 + Math.random() * 500], [1, 2300]], l, { pan: pan + (Math.random() - 0.5) * 0.4, auf: 0.002, raum: 1.4 }); }
 /* Verfolgung: ein Takt Trommeln und Bass, wird vom Spiel immer wieder angestoßen */
@@ -116,7 +121,23 @@ export function spannung(c, x) {
   if (!angst) { const g = c.createGain(), b = c.createBiquadFilter(), u = c.createGain(), l = []; g.gain.value = u.gain.value = 0; b.type = 'lowpass'; b.frequency.value = 200; b.Q.value = 2; [110, 116.8, 123.1, 164.2, 174.9, 233.4].forEach((f, i) => { const o = c.createOscillator(), v = c.createOscillator(), h = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; v.frequency.value = 0.13 + i * 0.07; h.gain.value = f * 0.012; v.connect(h).connect(o.frequency); o.connect(b); l.push(o, v); }); const s = c.createOscillator(), puls = c.createOscillator(), pg = c.createGain(); s.frequency.value = 34; puls.frequency.value = 0.8; pg.gain.value = 0.35; const sg = c.createGain(); sg.gain.value = 0.65; puls.connect(pg).connect(sg.gain); s.connect(sg).connect(u).connect(grund.g); l.push(s, puls); b.connect(g).connect(grund.g); l.forEach(o => o.start(t)); grund.l.push(...l); angst = { g, b, u }; }
   angst.g.gain.setTargetAtTime(x * x * 0.075, t, 0.9); angst.b.frequency.setTargetAtTime(180 + x * x * 1100, t, 1.2); angst.u.gain.setTargetAtTime(x * 0.32, t, 0.8);
 }
-/* Plötzlich völlige Stille: Wind, Dröhnen und Grillen setzen aus */
-export function stille(c, d = 2) { if (!grund) return; const g = grund.g.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.05); g.setTargetAtTime(1, t + d, 0.5); }
+/* Plötzlich völlige Stille: Wind, Regen, Dröhnen und Grillen setzen aus */
+export function stille(c, d = 2) { if (!umgeb || c0 !== c) return; const g = umgeb.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.05); g.setTargetAtTime(1, t + d, 0.5); }
+/* Für einen Augenblick gar nichts mehr, auch keine Schritte und keine Musik: der Moment vor dem Schreck. laut() hebt das sofort auf */
+export function leere(c, d = 0.6, rest = 0.0005) { bereit(c); const g = leise.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(rest, t, 0.03); g.setTargetAtTime(1, t + d, 0.3); }
+export function laut(c) { if (c0 !== c) return; for (const { gain: g } of [leise, umgeb]) { g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(1, c.currentTime, 0.12); } }
+/* Schreckklang aus spiele/schreckton.js. Alles andere tritt zurück, damit er allein im Raum steht. fern 0 bis 1 = aus der Entfernung, dumpf und hallig */
+export const bereite = (...namen) => rechne(...namen); const laeuft = new Set();
+export function schreck(c, was, l = 1, pan = 0, fern = 0) {
+  bereit(c); const b = variante(was), t = c.currentTime; if (!b) return /stich|packt/.test(was) ? stich(c, l, pan) : schrei(c, /^b/.test(was) ? 3 : 2, pan, l); // noch nicht fertig: die einfachen Töne
+  const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = 0.97 + Math.random() * 0.06; p.pan.value = Math.max(-0.7, Math.min(0.7, pan));
+  if (fern) { const f = c.createBiquadFilter(), h = c.createGain(); f.type = 'lowpass'; f.frequency.value = 6500 - fern * 4300; h.gain.value = 0.9; g.gain.value = l * (1 - fern * 0.5); s.connect(f).connect(g).connect(p).connect(aus); p.connect(h).connect(hall); }
+  else {
+    for (const q of laeuft) q.g.gain.setTargetAtTime(0.0001, t, 0.03); /* der vorige macht Platz */ g.gain.value = l * (c.schreckBis > t ? 0.6 : 1); if (l > 0.5) c.schreckBis = t + 1; /* zwei Spieler am Fernseher zugleich */ s.connect(g).connect(p).connect(ausgang(c));
+    const x = leise.gain; x.cancelScheduledValues(t); x.setTargetAtTime(0.07, t, 0.012); x.setTargetAtTime(1, t + Math.min(1.5, b.duration * 0.6) * Math.min(1, l + 0.2), 0.55); const e = { s, g }; laeuft.add(e); s.onended = () => laeuft.delete(e);
+  }
+  s.start(t);
+}
+export function schreckAus(c) { if (c) for (const q of laeuft) q.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.05); }
 export function nahe(c, x) { if (naehe) naehe.gain.setTargetAtTime(x * 0.2, c.currentTime, 0.12); }
-export function halt(c) { if (!c || !grund) return; const { g, l } = grund; grund = naehe = angst = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0.0001, c.currentTime, 0.15); setTimeout(() => { l.forEach(o => { try { o.stop(); } catch { /* schon aus */ } }); g.disconnect(); }, 900); }
+export function halt(c) { if (!c) return; if (c0 === c) { schreckAus(c); laut(c); } if (!grund) return; const { g, l } = grund; grund = naehe = angst = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0.0001, c.currentTime, 0.15); setTimeout(() => { l.forEach(o => { try { o.stop(); } catch { /* schon aus */ } }); g.disconnect(); }, 900); }

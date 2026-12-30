@@ -14,7 +14,6 @@
 .arena .nimm:active{transform:translateX(-50%) scale(.95)}
 .arena.maus .nimm{display:block}.arena .nimm[hidden]{display:none}.arena.maus .nimm{line-height:54px}
 .wald .blattseite{inset:0;display:grid;place-items:center;background:#000000b0;z-index:6}.wald .blattseite[hidden]{display:none}.wald .blattseite canvas{position:static;width:auto;height:min(66vh,440px);transform:rotate(-3deg);box-shadow:0 18px 60px #000;animation:seite .35s both}
-.wald .klecks{position:absolute;width:44vmin;height:52vmin;pointer-events:none;animation:klecks 5s both;z-index:5}
 .wald .schwarz{inset:0;background:#000;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;opacity:0;transition:opacity .25s;z-index:7;padding:0 24px}.wald .schwarz.da{opacity:1}.wald .schwarz.weiss{background:#f5efe0;color:#20160f}.wald .schwarz b{font-size:clamp(26px,7.5vmin,42px);line-height:1.1}.wald .schwarz span{font-size:17px;opacity:.85}
 .wald .anfang{position:absolute;inset:0;z-index:16;background:linear-gradient(#04060bd0,#04060bf5);display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:calc(54px + env(safe-area-inset-top,0px)) 26px 18px;overflow:auto}.wald .anfang[hidden]{display:none}.wald .anfang h2{font-size:clamp(30px,9vmin,50px);line-height:1;color:#fff;margin:0}.wald .anfang p{max-width:440px;margin:0;font-size:16px;line-height:1.45;color:#ffffffd0}.wald .anfang small{max-width:420px;font-size:13.5px;color:#ffffff90}.wald .anfang .knopf{min-width:220px}
 /* Atem auf der Scheibe und die Augenlider beim Aufwachen */
@@ -22,7 +21,7 @@
 .wald .lider{inset:0;overflow:hidden;z-index:6}.wald .lider::before,.wald .lider::after{content:"";position:absolute;left:-10%;right:-10%;height:62%;background:#000;box-shadow:0 0 40px 26px #000;opacity:0}.wald .lider::before{top:0;border-radius:0 0 50% 50%/0 0 18% 18%}.wald .lider::after{bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0}.wald .lider.da::before,.wald .lider.da::after{animation:lid 2.5s both;opacity:1}.wald .lider.da::before{--z:-120%}.wald .lider.da::after{--z:120%}
 .arena.wald .meldung{top:auto;bottom:calc(188px + var(--b0));font-size:17px;z-index:3}
 .arena.wald .ansage{top:22%}
-@keyframes lock{to{box-shadow:0 0 0 8px #f0183f30}}@keyframes seite{from{transform:rotate(9deg) scale(.4);opacity:0}}@keyframes klecks{0%{transform:scale(1.7) rotate(var(--w));opacity:0}3%,60%{opacity:.95;transform:rotate(var(--w))}100%{opacity:0;transform:translateY(40px) rotate(var(--w))}}
+@keyframes lock{to{box-shadow:0 0 0 8px #f0183f30}}@keyframes seite{from{transform:rotate(9deg) scale(.4);opacity:0}}
 @media(orientation:landscape) and (max-height:520px){.wald .anfang{gap:9px;padding-top:14px}.wald .anfang p{max-width:600px;font-size:15px}.arena .rennen{bottom:calc(50px + var(--b0))}.arena .lampe{bottom:calc(42px + var(--b0))}.arena .nimm{bottom:calc(18px + var(--b0))}.arena.wald .meldung{bottom:calc(80px + var(--b0))}}
 .arena.wald.schreck .tast,.arena.wald.schreck .stick,.arena.wald.schreck .oben,.arena.wald.schreck .werte{opacity:0}
 #feld:has(#ende) .wald .schwarz *{visibility:hidden}

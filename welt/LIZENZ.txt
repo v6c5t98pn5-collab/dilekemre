@@ -14,5 +14,14 @@ haar-josef, k-leinenschuh, Jacke auf k-josef und k-josef-n
 blut.webp und das Blut auf schweig-haut.webp und schweig-hemd.webp
   Selbst berechnet, ohne fremde Vorlagen.
 
+t-*.bin   Schreie für die Horrorspiele, alle CC0 1.0 (gemeinfrei), gekürzt und in ein eigenes kleines Format umgewandelt
+  t-frau1, t-luft   „Female Scream 1“ von Nocturnal_Vanguard (AuraVoice), https://opengameart.org/node/147410
+  t-frau2           „Girl_Scream“ von tcrocker68, https://freesound.org/people/tcrocker68/sounds/235592/
+  t-frau3           „pandoramachineannalisaloefflerscreams_03“ von pushkin, https://freesound.org/people/pushkin/sounds/241591/
+  t-frau4           „WomanScream“ von Archeos, https://freesound.org/people/Archeos/sounds/261419/
+                    (t-frau2 bis t-frau4 über https://opengameart.org/content/female-screams)
+  t-tier1, t-tier2, t-nass   „Monster or beast sounds“ von pauliuw, https://opengameart.org/content/monster-or-beast-sounds
+  t-tier3           „Monster Sound Effects Pack“ von Ogrebane, https://opengameart.org/content/monster-sound-effects-pack
+
 handschrift.woff2   Reenie Beanie, SIL Open Font License 1.1 (https://openfontlicense.org)
 grabschrift.woff2   IM Fell English SC, SIL Open Font License 1.1 (https://openfontlicense.org)
