@@ -2,8 +2,9 @@
    Welche kommt, bestimmt die Spezialattacke, siehe FINISHER in regeln/brawl.js.
    p läuft von 0 bis 1 (5,5 Sekunden), q ist der Fortschritt innerhalb einer Szene.
    Maße in Einheiten von 1/900 Bildbreite: X und Y zählen ab der Bildmitte, F wie Y, hängt aber am Boden (wichtig im Hochformat). */
-import { ding, handschuh, kopf, laptop, loewe, mix, mond, rose, taste, zigarette, GEIST, KONTUR } from './brawlfigur.js';
-import { C, PI, S, blaetter, blick, bluete, blutmond, einschlag, erde, feuerfaust, feuerlaptop, flaeche, funkeln, glut, held, hiebe, klemm, ko, kreis, opfer, pose, pranke, ranke, rauch, raus, rein, riesentaste, ring, risse, savanne, schein, schrift, serverraum, sterne, stoerung, strahlen, streifen, tempolinien, titel, treffer, vieleck, wackeln, weiss, zacken, zaehler, zufall } from './brawlkino-hilfen.js';
+import { ding, handschuh, kopf, laptop, loewe, mix, rose, taste, zigarette, GEIST, KONTUR } from './brawlfigur.js';
+import { C, PI, S, blaetter, blick, bluete, einschlag, erde, feuerfaust, feuerlaptop, flaeche, glut, held, hiebe, klemm, ko, kreis, opfer, pose, pranke, ranke, rauch, raus, rein, riesentaste, ring, risse, savanne, schein, schrift, serverraum, sterne, stoerung, strahlen, streifen, tempolinien, titel, treffer, vieleck, wackeln, weiss, zacken, zaehler, zufall } from './brawlkino-hilfen.js';
+import { torte as mira } from './brawlkino-demet.js';
 import EINS from './brawlkino-1.js';
 import ZWEI from './brawlkino-2.js';
 export { schrift } from './brawlkino-hilfen.js';
@@ -59,29 +60,6 @@ const emre = [
   }]
 ];
 
-const mira = [
-  [0.19, (k, q) => blick(k, q, () => { sterne(k, 60, 3); blutmond(k, k.cx - 270 * k.E, k.cy - 20 * k.E, 190 * k.E, klemm(q * 1.6)); mond(k.x, k.cx - 270 * k.E, k.cy - 20 * k.E, 5 * k.E, k.zeit * 2, undefined, 2); })],
-  [0.42, (k, q) => { // Die Finsternis verschlingt den Mond
-    const { x, W, h, E, cx, cy, G, zeit } = k, u = raus(q * 1.3); flaeche(k, '#07030f', '#2a0a2a', '#7a1030'); sterne(k, 90, 11); const r = (210 + q * 50) * E, my = cy - (10 + u * 30) * E; strahlen(k, cx, my, W, 18, zeit * 0.3, '#ff2a3a1f'); blutmond(k, cx, my, r, klemm(q * 2), klemm(q * 1.5 - 0.35)); if (q > 0.85) { x.strokeStyle = '#ffd0c0'; x.lineWidth = 7 * E; x.beginPath(); x.arc(cx, my, r, 0, 7); x.stroke(); funkeln(k, cx - r * 0.7, my - r * 0.7, 330 * E, '#ff9a8a'); }
-    for (let i = 0; i < 7; i++) kreis(x, ['#2a0b26', '#1c0719'][i % 2], (i / 6) * W, h * 0.99, (110 + (i * 37) % 60) * E); vieleck(x, '#14040f', [cx - 190 * E, h, cx - 90 * E, h * 0.8, cx + 90 * E, h * 0.8, cx + 210 * E, h]);
-    for (let i = 0; i < 9; i++) { const w = zeit * 1.7 + i * 0.7; mond(x, cx + C(w) * 330 * E * u, my + S(w) * 130 * E * u, 1.1 * E, w * 4, undefined, 2.6); } held(k, 'mira', cx, h * 0.8 + 4, 2 * E, pose('ns', { glut: '#ff4a5a', wehen: 8, wehenY: 14 })); titel(k, q, '#ffe0c0', '#d3122e');
-  }],
-  [0.68, (k, q) => { // Schnitte im Dunkeln
-    const { x, W, h, E, cx, cy, zeit } = k, n = Math.floor(q * 15), t = q * 15 % 1, hell = n % 2; flaeche(k, hell ? '#d3122e' : '#0a0410'); wackeln(k, 16); opfer(k, cx, cy + 110 * E, 2.9 * E, hell ? 1 : -1); const st = zufall(n + 3);
-    for (let i = 0; i <= Math.min(n, 9); i++) { const w = i * 1.9 + 0.4, frisch = i === Math.min(n, 9), l = W * (frisch ? raus(t * 3) : 1), o = (S(i * 5.3)) * 70 * E, d = (frisch ? 26 * (1 - t) + 5 : 5) * E; x.save(); x.translate(cx - S(w) * o, cy + C(w) * o); x.rotate(w); vieleck(x, frisch ? '#fff' : hell ? '#ffffffb0' : '#ff4a5ac0', [-l, 0, 0, -d, l, 0, 0, d]); x.restore(); }
-    const w = n * 1.9 + 0.4, d = (t * 2 - 1) * W * 0.5; mond(x, cx + C(w) * d, cy + S(w) * d, 5 * E, zeit * 40, undefined, 2); held(k, 'mira', cx + C(w) * d * 0.7 - 60 * E, cy + S(w) * d * 0.4 + 120 * E, 2.3 * E, pose(['sl', 'sa', 'na', 'ss'][n % 4], { waffe: 1, wehen: 12, boden: false })); if (st() < 0.4) treffer(k, 2); zaehler(k, `${n + 1} SCHNITTE!`);
-  }],
-  [0.84, (k, q) => { // Der Mond wird zur Sichel und teilt das Bild
-    const { x, W, h, E, cx, cy, zeit } = k, s = klemm((q - 0.5) * 2.2), o = rein(s) * 260 * E, szene = () => { flaeche(k, '#3a0618', '#d3122e', '#ff9a6a'); streifen(k, '#ffffff44', -0.5, 26, 9); opfer(k, cx, cy + 205 * E, 3.2 * E, 1, 0.2); };
-    if (!s) { szene(); wackeln(k, 20); const a = -W * 0.3 + q * 2 * W * 1.5; x.save(); x.translate(a, cy - (a - cx) * 0.55); x.rotate(-0.5 + zeit * 0.3); mond(x, 0, 0, 13 * E, 0, ['#ffd0a0', '#d3122e', '#ffffff'], 1.6); x.restore(); held(k, 'mira', a - 120 * E, cy - (a - cx) * 0.55 + 150 * E, 2 * E, pose('ss', { waffe: 1, wehen: 14, boden: false })); }
-    else { flaeche(k, '#fff'); for (const v of [-1, 1]) { x.save(); x.beginPath(); x.moveTo(-W, cy + W * 0.55 + cx * 0.55); x.lineTo(W * 2, cy - W * 0.825 - cx * 0.0); x.lineTo(W * 2, v < 0 ? -h * 3 : h * 4); x.lineTo(-W, v < 0 ? -h * 3 : h * 4); x.closePath(); x.translate(v * o * 0.9, v * o * -0.5); x.clip(); szene(); x.restore(); } funkeln(k, cx, cy, 500 * E * (1 - s), '#ffd0a0'); }
-    weiss(k, (q - 0.88) * 9);
-  }],
-  [1, (k, q) => { // Der Mond stürzt auf die Erde
-    const { x, W, E, cx, cy, zeit } = k, f = klemm(q * 3.2), da = f >= 1, r = raus((q - 0.31) * 1.5); flaeche(k, '#0a0212', '#4a0820'); sterne(k, 100, 9); if (da) wackeln(k, 34 * (1 - q)); const b = cy + 170 * E; if (da) for (const s of [1, 0.7]) { x.strokeStyle = s === 1 ? '#ff9a6a' : '#fff0b0'; x.globalAlpha = 1 - r * 0.7; x.lineWidth = 24 * E * s; x.beginPath(); x.ellipse(cx, b - 100 * E, (220 + r * 560 * s) * E, (60 + r * 170 * s) * E, 0.12, 0, 7); x.stroke(); } x.globalAlpha = 1;
-    erde(k, cx, b, 190 * E); const mx = cx - (1 - f) * 380 * E, my = b - 220 * E - (1 - f) * 330 * E; if (!da) { x.strokeStyle = '#ff5a3a88'; x.lineWidth = 240 * E; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx - W, my - W * 0.87); x.stroke(); blutmond(k, mx, my, 150 * E, 1); opfer(k, mx + 110 * E, my + 150 * E, 0.9 * E); } else { zacken(x, cx, b - 150 * E, (120 + r * 240) * E, 16, '#d3122e', 7 * E, zeit); zacken(x, cx, b - 150 * E, (80 + r * 150) * E, 13, '#ffb06a', 0, -zeit); zacken(x, cx, b - 150 * E, (40 + r * 80) * E, 11, '#fff', 0, zeit); for (let i = 0; i < 14; i++) { const w = i * 0.449; mond(x, cx + C(w) * (100 + r * 480) * E, b - 150 * E + S(w) * (90 + r * 360) * E, (1 + i % 3 * 0.4) * E, zeit * 9 + i, ['#ff8a7a', '#7a0a20', '#ffe0c0'], 2.4); } opfer(k, cx + r * 380 * E, b - (150 + r * 230) * E, (1.2 - r * 0.6) * E, 1, zeit * 9); ko(k, (q - 0.31) * 1.45, '#ffe0a0', '#d3122e'); weiss(k, 1 - (q - 0.31) * 9); }
-  }]
-];
 
 const leon = [
   [0.19, (k, q) => blick(k, q, () => loewe(k.x, k.cx - 300 * k.E, k.cy + 10 * k.E, 5.4 * k.E, 0, q, undefined, 1.8))],

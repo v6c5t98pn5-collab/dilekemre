@@ -3,13 +3,13 @@ import { bildnis } from './spiele/bildnis.js';
 export const FIG = {
   dilek: { name: 'Dilek', haut: '#f6cfae', haar: '#6f4122', haar2: '#8a5530', auge: '#1f9ea3', auge2: '#3c86d6', brau: '#54301a', top: '#f27fb0', hose: '#1f2029', schuh: '#e0558f', bg: '#ffe487', stil: 'lang', frau: true },
   emre: { name: 'Emre', haut: '#eebf97', haar: '#5a3519', haar2: '#7a4b27', auge: '#2f9b4a', auge2: '#58b96a', brau: '#452711', top: '#8c1c2c', hose: '#1f2029', schuh: '#f1f1f1', bg: '#bfe8c8', stil: 'locken', bart: 'voll' },
-  mira: { name: 'Ayla', haut: '#d79f74', haar: '#1d1a26', haar2: '#373146', auge: '#5b3a22', auge2: '#7a5232', brau: '#1d1a26', top: '#e5484d', hose: '#2a2a3a', schuh: '#ffd33d', bg: '#ffc9c4', stil: 'bob', frau: true },
+  mira: { name: 'Demet', haut: '#f6cfae', haar: '#6f4122', haar2: '#8a5530', auge: '#1f9ea3', auge2: '#3c86d6', brau: '#54301a', top: '#3f8fe8', hose: '#27498c', schuh: '#8fd0ff', bg: '#c4e1ff', stil: 'kinn', frau: true },
   leon: { name: 'Lina', haut: '#fbdcc0', haar: '#ecbb52', haar2: '#f9d987', auge: '#3a7fd0', auge2: '#6aa7ea', brau: '#b98a32', top: '#f07f2e', hose: '#c2491c', schuh: '#6b3f22', bg: '#cde3ff', stil: 'zoepfe', frau: true },
   aylin: { name: 'Gül', haut: '#f9d3b7', haar: '#b5432a', haar2: '#d0603f', auge: '#7d6a28', auge2: '#a58d3c', brau: '#8c3320', top: '#1f8fb0', hose: '#6a3f6b', schuh: '#ffffff', bg: '#d8ccff', stil: 'dutt', frau: true, brille: true },
   kaan: { name: 'Josef', haut: '#f2cbaa', haar: '#231b1a', haar2: '#41322d', auge: '#4a3020', auge2: '#7a5638', brau: '#231b1a', top: '#23252e', hose: '#3d6db3', schuh: '#1d1d24', bg: '#a9e4de', stil: 'scheitel', bund: '#14151b' }
 };
 /* Licht der Figur auf der Startseite: Hauptfarbe und zweite Farbe */
-export const LICHT = { dilek: ['#ff7fc0', '#ffe56b'], emre: ['#ff3a34', '#ffb52e'], mira: ['#9a7bff', '#fff0b0'], leon: ['#ff9a1f', '#fff0a0'], aylin: ['#ff3f7f', '#a6f27a'], kaan: ['#14e0c8', '#7fb8ff'] };
+export const LICHT = { dilek: ['#ff7fc0', '#ffe56b'], emre: ['#ff3a34', '#ffb52e'], mira: ['#4fa8ff', '#ffb3da'], leon: ['#ff9a1f', '#fff0a0'], aylin: ['#ff3f7f', '#a6f27a'], kaan: ['#14e0c8', '#7fb8ff'] };
 /* Der Endboss: nicht wählbar */
 export const LAIDA = { name: 'Laida', haut: '#f6efec', haar: '#8f8894', haar2: '#c9c3cc', auge: '#ff3b30', auge2: '#ff8a3d', brau: '#5a5260', top: '#7a1f3d', hose: '#2c2233', schuh: '#1b151f', bg: '#c98aa0', stil: 'laida', frau: true, brille: true };
 export const VOGEL = {

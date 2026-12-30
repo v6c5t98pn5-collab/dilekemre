@@ -13,7 +13,7 @@ const tupfen = (x, farben, n, r, a0, b0, w, h) => { for (let i = 0; i < n; i++) 
 // ---- Was trägt die Figur? ----
 const KLEID = new Map(), JACKE = { weste: '#5a4632', strick: '#c58a4a', regen: '#ffcf1f', jeans: '#44719f', sport: '#1c5fc4', college: '#a11d33', leder: '#1c1b22', puffer: '#23252e', mantel: '#b08a58', fell: '#e8dccb', zirkus: '#c21f2e', sterne: '#231a5c' };
 const ANZUG = { drache: '#a8201c', kristall: '#a9def8', phoenix: '#ee6a1c', galaxie: '#241a66', gold: '#ffcb35' }, FEST = { ritter: '#aab6c6', knochen: '#17181f', weltall: '#1c1552', drache: '#2f8a5a', krawatte: '#f6f7fa', frack: '#23242c' };
-const ALT = { lang: 1, bob: 1, dutt: 1, locken: 1, zoepfe: 1, scheitel: 1 }, KURZ = ['shirt', 'polo', 'bauchfrei', 'punkte', 'herz', 'stern', 'blitz', 'lachen', 'pizza', 'katze', 'sittich', 'pamuk', 'trikot', 'blumen', 'tarn', 'ruesche', 'batik', 'mieder'];
+const ALT = { lang: 1, bob: 1, kinn: 1, dutt: 1, locken: 1, zoepfe: 1, scheitel: 1 }, KURZ = ['shirt', 'polo', 'bauchfrei', 'punkte', 'herz', 'stern', 'blitz', 'lachen', 'pizza', 'katze', 'sittich', 'pamuk', 'trikot', 'blumen', 'tarn', 'ruesche', 'batik', 'mieder'];
 const ROCK = { mini: 0.55, falten: 0.72, schotten: 0.85, langrock: 1.5, dirndl: 0.95, tutu: 0.5, ball: 1.75 }, HOSENFARBE = { ritter: '#aab6c6', weltall: '#1c1552' };
 /* null = Original; sonst Farben (f) und was sich geändert hat */
 export function gewand(id, aus) {
@@ -25,9 +25,9 @@ export function gewand(id, aus) {
   if (L.oc) f.top = w('oc')[0]; if (L.pc) f.hose = w('pc')[0]; if (L.sc) f.schuh = w('sc')[0];
   g.oben = !!(an || L.ob || L.ja || id === 'kaan' && L.oc); // sonst bleibt das Original, höchstens anders gefärbt
   if (id === 'kaan' && !g.oben && L.jc) f.top = w('jc')[0];
-  if (g.oben) { g.ober = L.ob || (id === 'kaan' ? 'langarm' : 'original'); if (id === 'kaan' && !L.oc) f.top = '#f1ede4'; if (!L.oc && FEST[L.ob] || L.ob === 'ritter' || L.ob === 'weltall') f.top = FEST[L.ob] || f.top; g.jacke = L.ja ? (L.ja === 'ohne' ? null : L.ja) : id === 'kaan' ? 'puffer' : null; g.jackenfarbe = g.jacke && (w('jc')?.[0] || JACKE[g.jacke]); if (an) { g.jacke = null; g.ober = 'o' + an; f.top = ANZUG[an]; } g.arm = g.jacke && g.jacke !== 'weste' ? 'lang' : g.ober === 'traeger' ? 'ohne' : KURZ.includes(g.ober) || g.ober === 'original' && (id === 'dilek' || id === 'leon') ? 'kurz' : 'lang'; }
+  if (g.oben) { g.ober = L.ob || (id === 'kaan' ? 'langarm' : 'original'); if (id === 'kaan' && !L.oc) f.top = '#f1ede4'; if (!L.oc && FEST[L.ob] || L.ob === 'ritter' || L.ob === 'weltall') f.top = FEST[L.ob] || f.top; g.jacke = L.ja ? (L.ja === 'ohne' ? null : L.ja) : id === 'kaan' ? 'puffer' : null; g.jackenfarbe = g.jacke && (w('jc')?.[0] || JACKE[g.jacke]); if (an) { g.jacke = null; g.ober = 'o' + an; f.top = ANZUG[an]; } g.arm = g.jacke && g.jacke !== 'weste' ? 'lang' : g.ober === 'traeger' ? 'ohne' : KURZ.includes(g.ober) || g.ober === 'original' && (id === 'dilek' || id === 'mira' || id === 'leon') ? 'kurz' : 'lang'; }
   g.unten = !!(an || L.ho); if (g.unten) { g.hose = an ? 'jeans' : L.ho; f.hose = an ? dkl(ANZUG[an], 0.18) : HOSENFARBE[L.ho] || (L.pc ? f.hose : id === 'leon' ? '#8a4a26' : id === 'aylin' ? '#6a3f6b' : f.hose); g.rock = ROCK[g.hose] || 0; }
-  g.schuh = an ? 'o' + an : L.su || (L.sc ? { emre: 'sneaker', kaan: 'leinen', leon: 'haferl', mira: 'stiefel' }[id] : null);
+  g.schuh = an ? 'o' + an : L.su || (L.sc ? { emre: 'sneaker', kaan: 'leinen', leon: 'haferl', mira: 'turn' }[id] : null);
   if (L.ru && L.ru !== 'ohne') { g.ruecken = L.ru; g.rueckenfarbe = w('rc')?.[0]; } if (L.ke && L.ke !== 'ohne') g.kette = L.ke; if (L.oh && L.oh !== 'ohne') g.ohr = L.oh; if (L.be && L.be !== 'ohne') g.tier = L.be;
   g.hoch = Math.max({ zauberhut: 32, zylinder: 22, party: 30, hase: 26, koch: 18, bommel: 14, hoerner: 14, eiskrone: 18, sonne: 16, krone: 10, wikinger: 12, drachenhelm: 14, schein: 14, propeller: 12, cowboy: 6 }[g.hut] || 0, { turm: 20, wolke: 14, stachel: 10, flammen: 12, schleife: 14, kristall: 10, iro: 8 }[g.frisur] || 0); // so viel höher hängt der Name
   if (KLEID.size > 60) KLEID.clear(); KLEID.set(k, g); return g;

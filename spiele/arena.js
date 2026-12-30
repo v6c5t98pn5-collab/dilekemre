@@ -66,7 +66,7 @@ export default function (feld, api) {
   const HOLT = new T.Vector3(-0.2, -0.2, -0.75), feuerBild = stern(), glanz = (farbe, g) => { const q = new T.Sprite(new T.SpriteMaterial({ map: feuerBild, color: farbe, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); q.scale.setScalar(g); return q; };
   const blitz = glanz('#fff2a8', 0.42); blitz.visible = false; hand.add(blitz); andere.forEach(g => { if (g) { g.blitz = glanz('#fff2a8', 0.9); g.blitz.visible = false; g.hand.add(g.blitz); } });
   cam.traverse(o => { o.castShadow = o.receiveShadow = false; });
-  const fx = new Effekte(sz, K, handy);
+  const fx = new Effekte(sz, K, handy); if (pl.some(q => q.fig === 'mira')) fx.backen(); // Demets Muffins
 
   const p = { x: 0, y: 0, z: 0, vy: 0, boden: true }; let leben = 0, w = 0, bereitAb = 0, ladenBis = 0, letzte = 0, hal = 0, schritt = 0, rueck = 0, v = null, tot = false, hp = LEBEN, gesendet = 0, blitzBis = 0, meldBis = 0;
   let zieh = 0, wippe = [0, 0], wAlt = [0, 0], bebt = 0, bilder = 0, summe = 0; let muni = WAFFEN.map(x => x.magazin);

@@ -11,7 +11,7 @@ const w = (name, schaden, takt, magazin, laden, kugeln, streu, zoom, farbe, auto
 export const ARSENAL = {
   dilek: [w('Federsturm', 9, 0.095, 36, 1.4, 1, 0.022, 1.25, '#ffd93b', true), w('Körnerflinte', 13, 0.8, 6, 1.9, 7, 0.075, 1.15, '#ffb84a'), w('Himmelsbogen', 62, 1.05, 6, 2, 1, 0.002, 2.8, '#6fe3ff')],
   emre: [w('Waldläufer', 13, 0.15, 28, 1.6, 1, 0.015, 1.4, '#7dff9b', true), w('Donnerbüchse', 19, 1, 4, 2.1, 6, 0.09, 1.1, '#ff9d2e'), w('Falkenauge', 80, 1.4, 5, 2.3, 1, 0.0015, 3.6, '#5dff8f')],
-  mira: [w('Rubinlaser', 6, 0.07, 50, 1.7, 1, 0.012, 1.3, '#ff4d6d', true), w('Kirschkracher', 9, 0.6, 8, 1.8, 8, 0.08, 1.15, '#ff6a7a'), w('Skorpion', 70, 1.2, 5, 2.1, 1, 0.002, 3.2, '#ff3d5e')],
+  mira: [w('Zuckerguss-Spritze', 6, 0.07, 50, 1.7, 1, 0.012, 1.3, '#ff9fd0', true), w('Muffin-Kanone', 9, 0.6, 8, 1.8, 8, 0.08, 1.15, '#ffc46a'), w('Pilates-Schleuder', 70, 1.2, 5, 2.1, 1, 0.002, 3.2, '#6fc0ff')],
   leon: [w('Frostgewehr', 17, 0.2, 22, 1.5, 1, 0.01, 1.5, '#8fe3ff', true), w('Schneekanone', 11, 0.7, 7, 1.9, 7, 0.07, 1.15, '#e2f8ff'), w('Eiszapfen', 88, 1.6, 4, 2.4, 1, 0.0015, 3.4, '#a8ecff')],
   aylin: [w('Zauberstab', 21, 0.26, 18, 1.3, 1, 0.006, 1.4, '#c79bff', true), w('Sternenregen', 8, 0.75, 6, 1.8, 11, 0.095, 1.1, '#ffe56b'), w('Mondstrahl', 55, 0.9, 7, 2, 1, 0.003, 2.6, '#cfd9ff')],
   kaan: [w('Turbo-Dreher', 7, 0.08, 45, 1.9, 1, 0.028, 1.2, '#5dffe6', true), w('Bassbox', 15, 0.9, 5, 2, 7, 0.085, 1.1, '#ffd33d'), w('Hai-Harpune', 75, 1.3, 5, 2.2, 1, 0.002, 3, '#7fd0ff')]

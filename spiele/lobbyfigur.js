@@ -4,6 +4,7 @@ import { LICHT } from '../figuren.js';
 import { Bau, STOFF, flattern, laptop, lobbymensch } from './modelle.js';
 import { loewe } from './bossmodelle.js';
 import { begleiten, begleiter } from './begleiter.js';
+import { falter, muffin, torte } from './backwerk.js';
 import { ding, lies, seltenheit } from '../regeln/shop.js';
 
 export const FORMAT = 10 / 11; // Breite : Höhe, genauso sind die Standbilder lobby-*.webp
@@ -18,7 +19,6 @@ function podest(id) {
   return g;
 }
 const handschuh = () => new Bau(0.02).b(0.27, 0.29, 0.29, '#ff3428', 0, -0.13, 0).b(0.29, 0.14, 0.25, '#ff4a3c', 0, -0.21, -0.01).b(0.1, 0.18, 0.14, '#e0241c', 0.14, -0.08, -0.09).b(0.26, 0.09, 0.26, '#ffffff', 0, 0.06, 0).b(0.265, 0.03, 0.265, '#ffb52e', 0, 0.06, 0).netz();
-const mond = () => { const b = new Bau(0.03), p = 0.05; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) < 6.4 && Math.hypot(x + 3, y - 1.6) > 5) b.b(p, p, 0.1, (x * 7 + y * 13) % 5 ? '#ffe9a8' : '#ffd56a', x * p, y * p, 0); const n = b.netz(STOFF.licht); n.castShadow = n.receiveShadow = false; return n; };
 const rose = () => { const b = new Bau(0.02); b.b(0.028, 0.5, 0.028, '#2f8f45', 0, 0.05, 0).b(0.11, 0.02, 0.06, '#3fae58', 0.06, 0.1, 0, 0, 0, 0.5).b(0.11, 0.02, 0.06, '#3fae58', -0.06, 0.19, 0, 0, 0, -0.5); return b.b(0.15, 0.1, 0.15, '#c4164a', 0, 0.34, 0).b(0.2, 0.08, 0.1, '#e8265e', 0, 0.37, 0).b(0.1, 0.08, 0.2, '#e8265e', 0, 0.37, 0).b(0.11, 0.07, 0.11, '#ff5a86', 0, 0.41, 0).b(0.05, 0.03, 0.05, '#8f0f3a', 0, 0.45, 0).netz(); };
 
 /* Was jede Figur bei sich hat und tut: gibt eine Funktion zurück, die sie zur Zeit t stellt */
@@ -39,8 +39,12 @@ const ART = {
     };
   },
   mira(m, g) {
-    const o = mond(); o.position.set(0.88, 1.78, 0.3); o.scale.setScalar(1.15); g.add(o);
-    return t => { o.position.y = 1.78 + S(t * 1.1) * 0.05; o.rotation.set(0, S(t * 0.8) * 0.35, S(t * 0.6) * 0.08); const w = huegel(t % 8, 3, 6); m.arme[0].rotation.set(w * 0.5, 0, 0.08 + w * 1.75 + w * S(t * 2) * 0.08); m.arme[1].rotation.z = -0.08; m.k.rotation.y += w * 0.3; m.k.rotation.x = w * -0.12; };
+    const k = torte(0.27), h = muffin(0.085); k.position.set(0.72, 0, -0.05); g.add(k); h.position.set(0, -0.64, -0.2); m.arme[1].add(h); // Torte links, Muffin in der Hand
+    const f = [['#6fc0ff', '#ff9fd0', 0.036], ['#ffb3da', '#ffffff', 0.03], ['#bfe6ff', '#4fa8ff', 0.026]].map(([a, b, p]) => { const q = falter(p, a, b); g.add(q.g); return q; });
+    return t => { // Schmetterlinge flattern, sie hält den Muffin hin und dehnt sich ab und zu wie beim Pilates
+      f.forEach((q, i) => { const w = t * (0.5 + i * 0.12) + i * 2.1; q.g.position.set([0.82, -0.82, 0.66][i] + S(w) * 0.1, [1.75, 1.72, 1.12][i] + S(w * 1.7) * 0.09, -0.3 + S(w * 0.8) * 0.12); q.g.rotation.set(1.05, S(w) * 0.5, S(w * 1.3) * 0.35); q.schlag(S(t * 13 + i * 2)); });
+      const d = huegel(t % 9, 4, 7.4), n = S((t % 9 - 4) * 1.85) * d; m.arme[0].rotation.set(0, 0, 0.08 + d * 2.72); m.arme[1].rotation.set((1 - d) * 1.15, 0, -0.08 - d * 2.72); m.k.rotation.z = n * 0.2; h.rotation.x = -m.arme[1].rotation.x; k.rotation.y = t * 0.3;
+    };
   },
   leon(m, g) {
     const l = loewe(); l.g.scale.setScalar(0.32); l.g.position.set(0.72, 0, -0.35); l.g.rotation.y = -0.28; g.add(l.g); const bauch = l.g.children[0];

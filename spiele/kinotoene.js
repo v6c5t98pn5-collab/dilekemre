@@ -41,19 +41,19 @@ export default ({ pieps, rausch, schlag, knall, akkord }) => {
       mal(12, i => pieps(330 * 2 ** (i / 6), 3.54 + i * 0.08, 0.08, 'square', 0.07)); pieps(300, 3.52, 1, 'sine', 0.08, 2400);
       knall(4.57); mal(3, i => glocke(4.58 + i * 0.26, 1050, 0.13)); jubel(4.7); akkord(4.62, [262, 330, 392, 523], 0.8, 'square', 0.025);
     },
-    kino_mira_1: () => { // Schaukel 0, Sternbild 1.16, Sternschnuppen 2.37, Schwarzes Loch 3.47, Stille und Supernova 4.57/4.77
-      lauf(0.05, [659, 784, 988, 784], 0.15, 'sine', 0.07); pieps(1200, 0.6, 0.5, 'sine', 0.08, 2800);
-      [659, 740, 831, 988, 1109, 1319, 1480, 1661, 1976].forEach((f, i) => pieps(f, 1.18 + i * 0.11, 0.35, 'sine', 0.07)); akkord(2.2, [330, 494, 659], 0.4, 'triangle', 0.05);
-      mal(10, i => { pieps(2800 - i * 60, 2.38 + i * 0.105, 0.1, 'triangle', 0.06, 700); schlag(2.45 + i * 0.105, 0.2); });
-      pieps(420, 3.47, 1.05, 'sawtooth', 0.09, 32); pieps(210, 3.47, 1.05, 'sine', 0.18, 28); rausch(1, 300, 0.15, 3.5);
-      pieps(2637, 4.6, 0.14, 'sine', 0.05); schluss(4.78, [165, 247, 330, 494]); lauf(4.95, [1319, 1661, 1976, 2637], 0.08, 'sine', 0.06);
+    kino_mira_1: () => { // Balance 0, Ringe 1.16, Bälle 2.37, Gummiband 3.47, Stille und Knall 4.57/4.77
+      lauf(0.05, [523, 659, 784], 0.22, 'sine', 0.07); rausch(0.5, 1800, 0.06, 0.05); rausch(0.35, 900, 0.07, 0.62); pieps(300, 0.7, 0.3, 'sine', 0.08, 420);
+      mal(6, i => { wusch(1.18 + i * 0.133, 0.16, 1500, 0.1); pieps(500 + i * 90, 1.3 + i * 0.133, 0.12, 'square', 0.05, 260); schlag(1.32 + i * 0.133, 0.22); });
+      mal(11, i => { pieps(150 + (i % 2) * 40, 2.38 + i * 0.1, 0.13, 'sine', 0.2, 420); schlag(2.4 + i * 0.1, 0.16); });
+      pieps(110, 3.47, 1.05, 'sawtooth', 0.07, 520); pieps(220, 3.47, 1.05, 'sine', 0.1, 1040); mal(7, i => rausch(0.05, 2600, 0.07, 3.55 + i * 0.14 - i * i * 0.004));
+      pieps(1319, 4.6, 0.14, 'sine', 0.05); pieps(900, 4.76, 0.3, 'square', 0.09, 90); schluss(4.78, [262, 330, 392, 523]); lauf(4.95, [784, 988, 1175, 1568], 0.08, 'sine', 0.06);
     },
-    kino_mira_2: () => { // Mondmeer 0, Welle 1.16, Blase 2.48, Strudel 3.58 (Eis 4.19), Splitter 4.57
-      rausch(0.7, 500, 0.07, 0); rausch(0.6, 700, 0.09, 0.55); pieps(196, 0.1, 0.9, 'sine', 0.11, 392);
-      rausch(1.3, 650, 0.26, 1.16); akkord(1.2, [147, 220, 294, 349], 1.2, 'sawtooth', 0.045); pieps(70, 1.2, 1.1, 'sine', 0.2, 130);
-      mal(10, i => { pieps(260 + (i * 137 % 300), 2.5 + i * 0.108, 0.08, 'sine', 0.1, 760 + (i * 97 % 300)); rausch(0.06, 2400, 0.08, 2.54 + i * 0.108); });
-      pieps(500, 3.58, 0.6, 'sine', 0.12, 120); rausch(0.6, 900, 0.14, 3.58); mal(7, i => pieps(2400 + i * 260, 4.19 + i * 0.045, 0.06, 'triangle', 0.06));
-      schluss(4.57, [294, 370, 440, 587], 'triangle'); mal(9, i => pieps(3000 + (i * 733 % 2200), 4.6 + i * 0.055, 0.07, 'triangle', 0.05));
+    kino_mira_2: () => { // Gipfel 0, Lawine 1.16, Ofen 2.48, Zuckerguss 3.58 (Platsch 4.19), Riesenmuffin 4.57
+      lauf(0.05, [784, 988, 1175, 988], 0.13, 'triangle', 0.07); pieps(1500, 0.55, 0.5, 'sine', 0.09, 300);
+      rausch(1.3, 380, 0.32, 1.16); pieps(55, 1.2, 1.2, 'sine', 0.24, 90); mal(13, i => { schlag(1.2 + i * 0.095, 0.18); pieps(260 + (i * 137 % 300), 1.2 + i * 0.095, 0.09, 'sine', 0.09, 130); });
+      rausch(1.05, 700, 0.18, 2.48); pieps(120, 2.48, 1, 'sawtooth', 0.05, 380); mal(9, i => pieps(1900, 2.5 + i * 0.11, 0.03, 'square', 0.05)); glocke(3.44, 1568, 0.12);
+      pieps(700, 3.58, 0.6, 'sine', 0.1, 160); rausch(0.6, 600, 0.17, 3.58); bumm(4.19, 0.4); rausch(0.25, 1100, 0.22, 4.19); mal(7, i => pieps(2400 + i * 260, 4.25 + i * 0.045, 0.06, 'triangle', 0.05));
+      schluss(4.57, [294, 370, 440, 587], 'triangle'); mal(9, i => pieps(1800 + (i * 733 % 2200), 4.6 + i * 0.055, 0.07, 'triangle', 0.05)); jubel(4.7);
     },
     kino_leon_1: () => { // Stampfen 0 (0.38), Augenstrahlen 1.16, Königinnensprung 2.42, Goldbiss 3.47 (4.05), Statue 4.46
       pieps(82, 0, 0.4, 'triangle', 0.15); bumm(0.38, 0.5); gebruell(0.45, 0.65, 0.12); pieps(1320, 0.55, 0.15, 'sine', 0.06); pieps(1568, 0.75, 0.15, 'sine', 0.06);

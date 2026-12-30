@@ -47,9 +47,9 @@ export const SPEZIAL = {
     ds: a(16, 10, 22, [-150, -92, 300, 92], 23, [10, 0.1], [0.65, -0.9], { name: 'Doppelhammer', beid: true })
   },
   mira: {
-    ns: a(15, 15, 19, [-74, -220, 148, 220], 22, [9.6, 0.104], [0.05, -1], { name: 'Mondaufgang' }),
-    ss: a(15, 4, 22, null, 16, [8.5, 0.09], [1, -0.45], { name: 'Sichelwurf', schuss: { v: 21, t: 62, b: 32, rueck: 0.72 } }),
-    ds: a(14, 6, 21, null, 20, [9.5, 0.096], [0.7, -0.85], { name: 'Gezeiten', schuss: { v: 13, t: 15, b: 28, y: -26, beide: true } })
+    ns: a(15, 15, 19, [-74, -220, 148, 220], 22, [9.6, 0.104], [0.05, -1], { name: 'Tortenturm' }),
+    ss: a(15, 4, 22, null, 16, [8.5, 0.09], [1, -0.45], { name: 'Pilates-Ring', schuss: { v: 21, t: 62, b: 32, rueck: 0.72 } }),
+    ds: a(14, 6, 21, null, 20, [9.5, 0.096], [0.7, -0.85], { name: 'Muffin-Rolle', schuss: { v: 13, t: 15, b: 28, y: -26, beide: true } })
   },
   leon: {
     ns: a(16, 14, 21, [-46, -190, 112, 190], 24, [10, 0.106], [0.15, -1], { name: 'Königinnensprung', steig: 10 }),
@@ -70,7 +70,7 @@ export const SPEZIAL = {
 /* Jeder hat zwei Waffen. Die Art verändert die leichten Attacken: Reichweite, Schaden, Rückstoß, Tempo; der Bogen schießt. */
 export const WAFFEN = {
   dilek: [['bogen', 'Federbogen'], ['klinge', 'Federklingen']], emre: [['faust', 'Champion-Handschuhe'], ['lang', 'Riesen-Zigarette']],
-  mira: [['lang', 'Mondsense'], ['klinge', 'Sichelpaar']], leon: [['schwer', 'Donnerhammer'], ['faust', 'Löwenpranken']],
+  mira: [['lang', 'Riesen-Nudelholz'], ['klinge', 'Tortenheber']], leon: [['schwer', 'Donnerhammer'], ['faust', 'Löwenpranken']],
   aylin: [['lang', 'Dornenlanze'], ['bogen', 'Rosenbogen']], kaan: [['schwer', 'Goldschläger'], ['bogen', 'Tasten-Laptop']]
 };
 const ART = { faust: [16, 1.2, 1.12, 0, 0], klinge: [24, 1.04, 1, -1, -3], lang: [54, 1.08, 1, 1, 1], schwer: [32, 1.38, 1.18, 3, 4], bogen: [6, 0.82, 0.9, 1, 2] }, fertig = {};

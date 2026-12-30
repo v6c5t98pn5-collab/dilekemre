@@ -2,15 +2,22 @@
 <!-- Rendert die große Figur (lobby-*.webp) und ihren Hintergrund (halle-*.webp). window.fertig enthält { name: Daten-URL }. -->
 <canvas id="c"></canvas><script type="module">
 const schrift = new FontFace('Fredoka', 'url(../schrift/fredoka.woff2)', { weight: '300 700' }); document.fonts.add(await schrift.load());
-const T = await import('../vendor/three.js'), { FIG, LICHT } = await import('../figuren.js'), { VORN, auftritt, kamera, kulisse, maler } = await import('../spiele/lobbyfigur.js'), { Bau, STOFF, zufall } = await import('../spiele/modelle.js'), { KARTEN } = await import('../regeln/karten.js'), { welt, licht } = await import('../spiele/welt.js');
+const T = await import('../vendor/three.js'), { falter, muffin, torte } = await import('../spiele/backwerk.js'), { FIG, LICHT } = await import('../figuren.js'), { VORN, auftritt, kamera, kulisse, maler } = await import('../spiele/lobbyfigur.js'), { Bau, STOFF, zufall } = await import('../spiele/modelle.js'), { KARTEN } = await import('../regeln/karten.js'), { welt, licht } = await import('../spiele/welt.js');
 const c = document.getElementById('c'), r = maler(c, { preserveDrawingBuffer: true }), aus = {}, frage = new URLSearchParams(location.search), nur = frage.get('nur')?.split(',') || Object.keys(FIG);
 function foto(name, s, k, w, h, q, danach) { r.setSize(w * 2, h * 2, false); k.aspect = w / h; k.updateProjectionMatrix(); r.render(s, k); const b = document.createElement('canvas'); b.width = w; b.height = h; const x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; if (danach) x.filter = 'blur(4px)'; const u = danach ? 12 : 0; x.drawImage(c, -u, -u, w + 2 * u, h + 2 * u); x.filter = 'none'; danach?.(x, w, h); aus[name] = b.toDataURL('image/webp', q); }
 const kam = (f, p, z) => { const k = new T.PerspectiveCamera(f, 1, 0.05, 200); k.position.set(...p); k.lookAt(new T.Vector3(...z)); return k; };
 /* Farbschleier in der Farbe der Figur und Lichtschein hinter ihr */
 const schleier = (dunkel, staerke, mal) => (x, w, h) => { mal?.(x, w, h); x.globalCompositeOperation = 'multiply'; x.fillStyle = dunkel; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'screen'; const g = x.createRadialGradient(w / 2, h * 0.5, 0, w / 2, h * 0.5, w * 0.42); g.addColorStop(0, staerke); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; };
 const karte = (id, ohne, abend = false) => { const s = new T.Scene(), K = { ...KARTEN[id], dinge: KARTEN[id].dinge.filter(d => !ohne.includes(d[0])) }; licht(s, false, K, abend); welt(s, false, K, abend).herzen.forEach(h => { (h.g || h).visible = false; }); return s; };
-/* Mondnacht: dunkler Himmel mit Sternen, kaltes Licht */
-const nacht = s => { const b = new Bau(), z = zufall(12); s.traverse(o => { if (o.isLight) { o.intensity *= 0.5; o.color.set(o.isDirectionalLight ? '#a9b8ff' : '#7f86e0'); } if (o.geometry?.type === 'SphereGeometry') { o.material.map = null; o.material.color.set('#15123c'); } else if (o.isMesh && o.material.fog === false && o.material.transparent) o.material.color.set('#4a3f88'); }); s.fog.color.set('#2a2560'); for (let i = 0; i < 170; i++) { const g = 0.12 + z() * 0.22; b.b(g, g, g, z() < 0.3 ? '#fff0b0' : '#ffffff', (z() - 0.5) * 110, 6 + z() * 50, -62); } const n = b.netz(new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false })); s.add(n); return s; };
+/* Backstube: Fliesen, Regale voller Torten und Muffins, Ofen und Fenster, dazu Schmetterlinge */
+function backstube() {
+  const s = new T.Scene(), b = new Bau(0.05), l = new Bau(), z = zufall(12), setze = (o, x, y, t) => { o.position.set(x, y, t); s.add(o); return o; }; s.background = new T.Color('#8fc4ee');
+  for (let x = -14; x <= 14; x++) for (let y = 0; y < 16; y++) b.b(0.78, 0.78, 0.2, (x + y) % 2 ? '#7fbdf2' : '#e4f3ff', x * 0.8, y * 0.8 + 0.4, -7); for (let x = -14; x <= 14; x++) for (let y = 0; y < 14; y++) b.b(0.98, 0.2, 0.98, (x + y) % 2 ? '#3f7fc8' : '#dcebfa', x, -0.1, y - 6.5);
+  for (const a of [-1, 1]) { for (const h of [2.3, 4.1, 5.9]) { b.b(4.6, 0.16, 0.9, '#c98a4a', a * 5, h, -6.4); for (let i = 0; i < 4; i++) { const g = Math.floor(z() * 3), x = a * 5 - 1.7 + i * 1.12; setze(i % 2 ? torte(0.3) : muffin(0.24, ['#ff9fd0', '#8fd0ff', '#fff0b0'][g], ['#3f8fe8', '#ffffff', '#ff7fb8'][g]), x, h + 0.08, -6.35); } } b.b(4.8, 1.3, 1.3, '#f4f8fc', a * 5, 0.65, -6).b(5, 0.14, 1.5, '#2f6fc4', a * 5, 1.36, -6); setze(torte(0.62), a * 5.4, 1.43, -5.9); setze(muffin(0.36), a * 3.7, 1.43, -5.8); }
+  l.b(3.4, 3.4, 0.1, '#fff7d8', 0, 4.4, -6.88); b.b(3.8, 0.25, 0.3, '#ffffff', 0, 6.2, -6.8).b(3.8, 0.25, 0.3, '#ffffff', 0, 2.6, -6.8).b(0.25, 3.8, 0.3, '#ffffff', -1.8, 4.4, -6.8).b(0.25, 3.8, 0.3, '#ffffff', 1.8, 4.4, -6.8).b(0.14, 3.6, 0.24, '#ffffff', 0, 4.4, -6.8).b(3.6, 0.14, 0.24, '#ffffff', 0, 4.4, -6.8);
+  s.add(b.netz(), l.netz(STOFF.licht), new T.HemisphereLight('#ffffff', '#9fc4e8', 1.9)); const d = new T.DirectionalLight('#fff0d0', 1.8); d.position.set(3, 8, 6); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -10, right: 10, top: 10, bottom: -4 }); d.shadow.normalBias = 0.03; s.add(d);
+  for (const [x, y, t, p] of [[-2.4, 4.8, -3, 0.12], [2.7, 5.4, -3, 0.1], [-3.4, 6.4, -4, 0.11], [3.6, 3.4, -2, 0.08], [0.6, 6.6, -4, 0.08]]) { const f = falter(p, p > 0.1 ? '#4fa8ff' : '#ffb3da'); f.schlag(-0.2); f.g.rotation.set(1.1, x * 0.2, x * 0.15); setze(f.g, x, y, t); } return s;
+}
 /* Boxhalle: Ring mit Seilen, Scheinwerfern und Publikum */
 function boxhalle() {
   const s = new T.Scene(), b = new Bau(0.05), l = new Bau(), z = zufall(7); s.background = new T.Color('#12060a'); s.fog = new T.Fog('#1c070c', 9, 26);
@@ -25,7 +32,7 @@ const rosen = s => { const b = new Bau(0.05), z = zufall(31); for (const a of [-
 const HALLE = {
   dilek: () => [karte('park', []), kam(52, [0, 1.6, 15.5], [0, 2.6, 0]), schleier('#dcb6c6', '#5a2440')],
   emre: () => [boxhalle(), kam(52, [0, 1.7, 7.5], [0, 2.7, -4]), schleier('#ffffff', '#401010', strahlen('#7a4030'))],
-  mira: () => [nacht(karte('charlottenburg', ['auto', 'reiter'])), kam(50, [0, 1.6, 9], [0, 5, -14]), schleier('#d8d0ff', '#2c2270')],
+  mira: () => [backstube(), kam(52, [0, 1.8, 6.5], [0, 3.1, -4]), schleier('#b4cfee', '#24487e')],
   leon: () => [karte('muenchen', ['stand']), kam(52, [0, 1.6, 10], [0, 4.6, -14]), schleier('#e6b078', '#5a3008')],
   aylin: () => [rosen(karte('charlottenburg', ['auto', 'reiter'])), kam(52, [0, 1.6, 12], [0, 2.8, 0]), schleier('#dca8be', '#4a1430')],
   kaan: () => [karte('berlin', ['auto', 'bus', 'mauer', 'mauerquer'], true), kam(50, [0, 1.6, 9], [0, 4.2, -11]), schleier('#b8b4c4', '#0a4a4a')]

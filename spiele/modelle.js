@@ -157,6 +157,8 @@ function zoepfe(h, f, hinten, y = 0) {
     q(5, 1, 5, '#ff8a2a', s * x, -21.2, z); q(2, 2, 1, '#ff8a2a', s * x - 2, -21.2, z + (hinten ? 2.9 : -2.9)); q(2, 2, 1, '#ff8a2a', s * x + 2, -21.2, z + (hinten ? 2.9 : -2.9)); q(3, 3, 3, (t, u, v) => (bunt ? bunt(u, v, -23) : v === 2 && u % 2 ? C : f.haar2), s * x, -23, z);
   }
 }
+/* Haarspange von Demet, Maße in Pixeln ab der Kopfmitte */
+const falter3 = (h, x, y, z) => { h.q(5, 4, 1, (s, u, v) => (s !== 'v' ? null : u === 2 ? '#16305f' : v === 0 && u % 4 || v === 3 && u % 4 === 0 ? null : (u + v) % 3 === 1 ? '#ffffff' : '#6fc0ff'), x * PX, y * PX, z * PX); };
 const LANGES = { locken: 1, zoepfe: 1, dutt: 0 };
 function kopf(h, id, krone = true, zopf = true, f = D(id)) {
   const A = f.haar, B = f.haar2, C = dunkel(A, 0.74), g = new T.Group(), st = f.stil, z = h.z, N = FRISUR[st], hut = f.hut && HUT[f.hut];
@@ -164,8 +166,8 @@ function kopf(h, id, krone = true, zopf = true, f = D(id)) {
   h.q(16, 16, 16, f.neu ? gesichtNeu(f, gesicht(f, id)) : gesicht(f, id), 0, 0, 0);
   if (hut) h.grenze = hut.grenze;
   // Schale um den Kopf: vorn der Pony, seitlich und hinten je nach Frisur
-  const pony = { lang: (m, v) => v < 3 || v < 5 && m < 5 || m < 2, locken: (m, v) => v < 4 && !(v === 3 && m % 3 === 1) || m < 1 && v < 8, bob: (m, v) => v < 5 || m < 2 && v < 15, dutt: (m, v) => v < 3 || v < 4 && m < 6 || v < 6 && m < 3 || m < 1 && v < 11, zoepfe: (m, v) => v < 3 || v === 3 && m < 7 || v === 4 && m < 5 || v < 7 && m < 3 || m < 2, scheitel: (m, v) => v < 2 || v < 3 && m < 8 || v < 4 && m < 6 || v < 5 && m < 4 || v < 7 && m < 3 || m < 2 && v < 9, laida: (m, v) => v < 3 || v < 5 && m < 5 || m < 2 && v < 14 }[st];
-  const lang = { lang: 18, bob: 18, locken: 13, dutt: 12, zoepfe: 18, scheitel: 11, laida: 15 }[st];
+  const pony = { lang: (m, v) => v < 3 || v < 5 && m < 5 || m < 2, locken: (m, v) => v < 4 && !(v === 3 && m % 3 === 1) || m < 1 && v < 8, bob: (m, v) => v < 5 || m < 2 && v < 15, kinn: (m, v) => v < 3 || v < 5 && m < 5 || m < 2 && v < 16, dutt: (m, v) => v < 3 || v < 4 && m < 6 || v < 6 && m < 3 || m < 1 && v < 11, zoepfe: (m, v) => v < 3 || v === 3 && m < 7 || v === 4 && m < 5 || v < 7 && m < 3 || m < 2, scheitel: (m, v) => v < 2 || v < 3 && m < 8 || v < 4 && m < 6 || v < 5 && m < 4 || v < 7 && m < 3 || m < 2 && v < 9, laida: (m, v) => v < 3 || v < 5 && m < 5 || m < 2 && v < 14 }[st];
+  const lang = { lang: 18, bob: 18, kinn: 17, locken: 13, dutt: 12, zoepfe: 18, scheitel: 11, laida: 15 }[st];
   if (N && !N.kahl) h.q(18, 18, 18, (s, u, v) => {
     const c = (N.stoppel || v >= N.stoppelAb && s !== 'o' || N.stoppelAb === 0) ? mix(f.haut, f.haar, (u * 3 + v * 5) % 4 < 2 ? 0.5 : 0.68) : haar(u, v);
     if (s === 'o') return c; if (s === 'u') return null;
@@ -186,6 +188,7 @@ function kopf(h, id, krone = true, zopf = true, f = D(id)) {
   N?.mehr?.(H, f, h);
   if (st === 'lang') { H(18, 15, 5, 0, -11, 7.5); H(19, 6, 4, 0, 1, 8); for (const s of [-1, 1]) { H(4, 20, 7, s * 8.6, -7.5, 1.5); H(3, 17, 4, s * 9, -8, -6); H(8, 3, 3, s * 5, 8, -8.2); } }
   if (st === 'bob') { H(18, 8, 6, 0, -5, 7); for (const s of [-1, 1]) H(4, 14, 14, s * 8.6, -2.5, 1.5); H(16, 4, 2, 0, 6.5, -9.2); }
+  if (st === 'kinn') { H(18, 9, 5, 0, -4.5, 7.4); H(19, 6, 4, 0, 1, 8); for (const s of [-1, 1]) { H(4, 13, 7, s * 8.6, -3, 1.5); H(3, 11, 4, s * 9, -4, -6); H(8, 3, 3, s * 5, 8, -8.2); } if (!f.neu) falter3(h, 7.6, 5.4, -9.9); }
   if (st === 'dutt') { H(8, 7, 8, 0, 12, 2); h.q(9, 2, 9, '#ffd33d', 0, 9.4 * PX, 2 * PX); for (const s of [-1, 1]) H(2, 9, 2, s * 8.6, -3, -7.5); H(10, 3, 2, 3, 7.5, -9.3); }
   if (st === 'zoepfe') { // Flechtkranz mit Edelweiß, dazu zwei lange Zöpfe
     for (let i = -4; i < 5; i++) h.q(3, 3, 4, (s, u, v) => (f.neu ? haar(u + i + 9, v, 9) : (u + v + i + 9) % 3 === 0 ? C : i % 2 ? B : A), i * 2.15 * PX, (9.9 - (i * i) / 14) * PX, -5.6 * PX, { quat: [0, 0, i % 2 ? 0.4 : -0.4] });
@@ -230,6 +233,9 @@ function kopf(h, id, krone = true, zopf = true, f = D(id)) {
 }
 
 // ---- Körper: 16 × 17 × 8 Pixel ----
+/* Demets Schmetterling: rechte Hälfte gespiegelt, von außen (m = 2) bis zum Körper (m = 7) */
+const FALTER = ['LL...k', 'LWWL.k', 'LWPWLk', '.LWWLk', '..LLLk', '.LPWLk', '.LWL..', '..L...'], FALTERFARBE = { L: '#bfe6ff', W: '#ffffff', P: '#ff9fd0', k: '#16305f' };
+const falterMuster = (u, v) => { const a = (u + (v > 7 ? 3 : 0)) % 6, b = v % 7; return b < 3 && a < 3 ? (a === 1 ? (b === 1 ? '#16305f' : null) : b === 1 ? null : '#bfe6ff') : null; };
 const VOGELBILD = ['..yyy...', '.yyky...', 'oyyyy...', '.yyyyyg.', '..yyygg.', '..yyyggg', '...yy..g'];
 /* Farbtöne eines Kleidungsstücks */
 const toene = (t, f) => ({ t, d: dunkel(t, 0.74), l: hell(t), l2: hell(t, 0.13), haut: f.haut, weiss: false });
@@ -244,7 +250,7 @@ function hemdNeu(f) {
 }
 function hemd(id, f = D(id)) {
   if (f.ober) return hemdNeu(f);
-  const t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#b83a72', '#ffd33d'], emre: ['#5c0f1b', '#5c0f1b'], mira: ['#1d1a26', '#d9dee6'], leon: ['#ffd98a', '#ff8a2a'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#4a3324', '#c9d0da'], laida: ['#2c1420', '#ffd33d'] }[id];
+  const t = f.top, d = dunkel(t, 0.74), l = hell(t), guertel = { dilek: ['#b83a72', '#ffd33d'], emre: ['#5c0f1b', '#5c0f1b'], mira: ['#1f3f7e', '#ffd33d'], leon: ['#ffd98a', '#ff8a2a'], aylin: ['#6a3f6b', '#ffd33d'], kaan: ['#4a3324', '#c9d0da'], laida: ['#2c1420', '#ffd33d'] }[id];
   return (s, u, v) => {
     if (s === 'o') return u > 5 && u < 10 && v > 2 && v < 7 ? f.haut : l; if (s === 'u') return f.hose;
     const m = u < 8 ? u : 15 - u, vorn = s === 'v';
@@ -252,7 +258,7 @@ function hemd(id, f = D(id)) {
     if (vorn && v === 0 && m > 5) return f.haut;
     if (id === 'dilek') { if (vorn && v > 3 && v < 11 && u > 3 && u < 12) { const c = VOGELBILD[v - 4][u - 4]; if (c !== '.') return { y: '#ffd93b', k: '#10131c', o: '#e8963a', g: '#c98a00' }[c]; } if (v === 0 && m > 3) return l; if (v === 13) return l; }
     if (id === 'emre') { if (vorn && (m === 6 && v > 0 && v < 6)) return '#ffffff'; if (vorn && v > 8 && v < 14 && m > 2) return v === 9 || m === 3 ? dunkel(t, 0.6) : d; if (v < 2) return d; }
-    if (id === 'mira') { if (vorn && m > 5) return m === 7 && v % 2 ? '#d9dee6' : '#23202e'; if (vorn && m === 5) return dunkel(t, 0.6); if (vorn && v === 9 && m > 1) return d; if (v < 2) return d; }
+    if (id === 'mira') { if (vorn && v > 2 && v < 11 && m > 1) { const c = FALTER[v - 3][m - 2]; if (c !== '.') return FALTERFARBE[c]; } if (v === 0 && m > 3 || v === 13) return l; if (!vorn && v > 1 && v < 13) { const c = falterMuster(u, v - 2); if (c) return c; } }
     if (id === 'leon') { // Dirndl: weiße Bluse, Mieder in Orange mit goldener Schnürung
       if (vorn && v === 1 && m > 5) return f.haut; if (vorn && v < 4 && !(m === 2 || m === 3)) return v === 3 ? '#e6dcd0' : '#fffaf2'; if (!vorn && v < 2) return '#fffaf2';
       if (vorn && m > 5) return v % 2 ? '#ffcf33' : '#fff1d8'; if (vorn && m === 5) return v % 3 === 0 ? '#e8edf3' : dunkel(t, 0.66); return v === 14 || v === (vorn ? 4 : 2) ? dunkel(t, 0.74) : (u * 3 + v * 5) % 11 === 0 ? '#ffa75a' : t;
@@ -312,7 +318,7 @@ export function laptop(auf = 1.9) {
   d.b(0.46, 0.022, 0.31, a, 0, 0.004, -0.155).b(0.09, 0.006, 0.09, '#e9eef5', 0, 0.017, -0.155); g.add(b.netz()); const o = new T.Group(); o.position.y = 0.018; // Deckel klappt um das Scharnier
   l.b(0.42, 0.004, 0.265, '#0d2a4a', 0, -0.01, -0.158); ZEILEN.forEach(([x, w, f], i) => l.b(w * 0.034, 0.004, 0.017, f, 0.19 - x * 0.02 - w * 0.017, -0.0125, -0.262 + i * 0.038)); const n = l.netz(STOFF.licht); n.castShadow = n.receiveShadow = false; o.add(d.netz(), n); o.rotation.x = auf; g.add(o); g.deckel = o; return g;
 }
-const LANG = { laida: 1, emre: 1, aylin: 1, mira: 1, kaan: 1 };
+const LANG = { laida: 1, emre: 1, aylin: 1, kaan: 1 };
 /* Arm von der Schulter bis zur Hand */
 function arm(h, id, von, nach, px = PX, f = D(id)) {
   const J = f.jacke && f.jacke !== 'puffer' && JACKE[f.jacke], A = J && J.arm !== null ? J : f.ober ? OBER[f.ober] : null;
@@ -432,9 +438,12 @@ const BAU = {
     (b, l) => { griff(b, '#33415c'); b.b(0.06, 0.09, 0.42, '#33415c', 0, 0.01, -0.05, 0, 0, 0, 0.3).z(0.018, 0.55, N, 0, 0.03, -0.5).z(0.03, 0.1, '#2c9a63', 0, 0.03, -0.76).b(0.055, 0.1, 0.22, '#2c9a63', 0, -0.005, 0.24, 0, 0, 0, 0.35).z(0.036, 0.24, N, 0, 0.12, -0.08, 0.042).b(0.02, 0.05, 0.1, M, 0, 0.075, -0.08); l.z(0.034, 0.006, '#5dff8f', 0, 0.12, -0.202); for (const s of [-1, 1]) b.stab([0, -0.01, -0.36], [s * 0.07, -0.15, -0.42], 0.009, M); b.b(0.04, 0.1, 0.07, N, 0, -0.07, -0.11).stab([0.03, 0.03, 0.04], [0.085, 0.01, 0.05], 0.009, M).k(0.016, M, 0.09, 0.01, 0.05); }
   ],
   mira: [
-    (b, l) => { griff(b, N); b.b(0.07, 0.1, 0.26, '#e5484d', 0, 0.03, -0.06, 0, 0, 0, 0.4).b(0.05, 0.05, 0.2, N, 0, 0.03, -0.27); for (const y of [0.075, -0.015]) b.b(0.02, 0.018, 0.22, '#e5484d', 0, y, -0.29); l.z(0.016, 0.26, '#ff5a7a', 0, 0.03, -0.31); for (let i = 0; i < 4; i++) b.ring(0.032, 0.007, M, 0, 0.03, -0.22 - i * 0.055); l.b(0.074, 0.02, 0.12, '#ff8fa6', 0, 0.05, -0.05); b.b(0.04, 0.03, 0.13, N, 0, 0.02, 0.13); },
-    (b, l) => { griff(b, N); b.z(0.075, 0.13, '#23202e', 0, 0.02, -0.11).z(0.058, 0.24, '#e5484d', 0, 0.03, -0.29, 0.07).ring(0.07, 0.012, W, 0, 0.03, -0.41); for (let i = 0; i < 6; i++) { const w = i * Math.PI / 3; b.k(0.026, '#ff5a6a', Math.cos(w) * 0.066, 0.02 + Math.sin(w) * 0.066, -0.11, 1, 1, 1.7); } b.b(0.07, 0.09, 0.14, '#b52f3a', 0, 0.02, 0.02, 0, 0, 0, 0.35).stab([0, 0.05, 0.09], [0, 0.12, 0.13], 0.01, '#2fa65a').k(0.03, '#2fa65a', 0.02, 0.125, 0.13, 1.3, 0.4, 0.8); l.z(0.05, 0.008, '#ffb0ba', 0, 0.03, -0.413); },
-    (b, l) => { griff(b, '#b52f3a'); b.b(0.055, 0.075, 0.4, '#23202e', 0, 0.01, -0.06, 0, 0, 0, 0.35).b(0.05, 0.09, 0.2, '#e5484d', 0, 0, 0.22, 0.1, 0, 0, 0.4); for (const s of [-1, 1]) { b.b(0.014, 0.05, 0.5, '#e5484d', s * 0.026, 0.02, -0.48).b(0.01, 0.06, 0.1, W, s * 0.036, 0.02, -0.66, 0, s * 0.2); } for (let i = 0; i < 6; i++) l.b(0.036, 0.022, 0.03, i % 2 ? '#ff3d5e' : '#ff9fb0', 0, 0.02, -0.3 - i * 0.075); b.z(0.03, 0.2, '#e5484d', 0, 0.1, -0.05, 0.034).b(0.02, 0.04, 0.06, N, 0, 0.06, -0.05); l.z(0.027, 0.006, '#ff5a7a', 0, 0.1, -0.152); }
+    // Spritzbeutel mit Zuckerguss
+    (b, l) => { griff(b, '#2f6fc4'); b.b(0.13, 0.13, 0.12, '#dff0ff', 0, 0.03, 0.05).b(0.15, 0.15, 0.12, '#ffffff', 0, 0.03, -0.05).b(0.12, 0.12, 0.1, '#dff0ff', 0, 0.03, -0.15).b(0.09, 0.09, 0.08, '#ffffff', 0, 0.03, -0.23).ring(0.055, 0.014, '#3f8fe8', 0, 0.03, 0.115).b(0.07, 0.07, 0.05, '#3f8fe8', 0, 0.03, 0.14).b(0.04, 0.04, 0.07, '#ffffff', 0, 0.045, 0.185, 0.5); for (const s of [-1, 1]) b.b(0.012, 0.05, 0.05, '#ff9fd0', s * 0.08, 0.05, -0.05).b(0.012, 0.03, 0.03, '#3f8fe8', s * 0.08, 0.015, -0.085); b.z(0.042, 0.13, M, 0, 0.03, -0.325, 0.026); for (let i = 0; i < 3; i++) b.ring(0.036 - i * 0.004, 0.006, '#c9d2de', 0, 0.03, -0.29 - i * 0.032); l.k(0.03, '#ff9fd0', 0, 0.03, -0.4).k(0.021, '#ffc6e2', 0, 0.042, -0.43).k(0.012, '#ffffff', 0, 0.052, -0.45); },
+    // Muffin-Kanone: Backform als Rohr, oben warten die nächsten Muffins
+    (b, l) => { griff(b, HZ); b.b(0.1, 0.1, 0.24, '#2f6fc4', 0, 0.02, -0.04, 0, 0, 0, 0.35).z(0.06, 0.2, '#c9d2de', 0, 0.03, -0.25, 0.08).ring(0.085, 0.014, '#ffffff', 0, 0.03, -0.36).b(0.12, 0.12, 0.012, '#5a3018', 0, 0.03, -0.35).b(0.055, 0.08, 0.13, HZ, 0, 0, 0.13); for (const [z, f, k] of [[-0.09, '#ff9fd0', '#e0263a'], [0.02, '#8fd0ff', '#ffd33d']]) { b.b(0.075, 0.05, 0.075, '#d79a4e', 0, 0.092, z).b(0.095, 0.035, 0.095, f, 0, 0.128, z).b(0.062, 0.03, 0.062, f, 0, 0.158, z).k(0.015, k, 0, 0.186, z); for (const s of [-1, 1]) b.b(0.006, 0.045, 0.014, '#ffffff', s * 0.039, 0.09, z); } for (let i = 0; i < 4; i++) b.b(0.112, 0.008, 0.012, '#ffffff', 0, 0.0 + (i % 2) * 0.03, -0.18 - i * 0.04); l.z(0.045, 0.008, '#ffc46a', 0, 0.03, -0.359); },
+    // Pilates-Schleuder: Gummiband zwischen zwei Griffen, gerollte Matte als Zielrohr, Gymnastikball als Magazin
+    (b, l) => { griff(b, '#16305f'); b.b(0.055, 0.07, 0.46, '#3f8fe8', 0, 0.01, -0.1, 0, 0, 0, 0.35).b(0.05, 0.1, 0.18, '#ffffff', 0, -0.01, 0.2).z(0.02, 0.36, '#dfe8f4', 0, 0.02, -0.5).k(0.062, '#ff9fd0', 0, -0.075, -0.13).k(0.045, '#ffc6e2', 0, -0.075, -0.13, 1.12, 0.5, 1.12); for (const s of [-1, 1]) { b.stab([0, 0.02, -0.6], [s * 0.13, 0.07, -0.66], 0.016, '#ffffff').stab([s * 0.13, 0.02, -0.66], [s * 0.13, 0.12, -0.66], 0.022, '#16305f'); l.stab([s * 0.13, 0.07, -0.66], [0, 0.06, -0.22], 0.009, '#6fc0ff'); } b.z(0.04, 0.22, '#2f6fc4', 0, 0.12, -0.07, 0.04).z(0.028, 0.224, '#8fd0ff', 0, 0.12, -0.07).b(0.08, 0.08, 0.02, '#ffffff', 0, 0.12, -0.02).b(0.02, 0.05, 0.05, '#16305f', 0, 0.07, -0.07); l.z(0.018, 0.006, '#dff4ff', 0, 0.12, -0.186).k(0.024, '#ff4a6a', 0, 0.06, -0.24); }
   ],
   leon: [
     (b, l) => { griff(b, '#f07f2e'); b.b(0.09, 0.12, 0.3, W, 0, 0.03, -0.07, 0, 0, 0, 0.45).z(0.036, 0.22, '#6aa7ea', 0, 0.04, -0.31, 0.03).b(0.06, 0.09, 0.15, '#f07f2e', 0, 0, 0.15, 0, 0, 0, 0.4); l.z(0.034, 0.17, '#8fe3ff', 0, 0.115, -0.07); for (const z of [-0.16, 0.02]) b.z(0.042, 0.025, '#3a7fd0', 0, 0.115, z); for (let i = 0; i < 3; i++) { const w = i * 2.094 + 0.5; b.geo(kegel(0.016, 0.09, 5), '#c8f1ff', Math.cos(w) * 0.035, 0.04 + Math.sin(w) * 0.035, -0.42, -1.57); } l.k(0.014, '#dff8ff', 0, 0.04, -0.43); },
@@ -452,5 +461,5 @@ const BAU = {
     (b, l) => { griff(b, '#22304a'); b.z(0.045, 0.42, '#5f7f9f', 0, 0.02, -0.08, 0.05).b(0.05, 0.1, 0.18, '#22304a', 0, 0, 0.2, 0, 0, 0, 0.4).geo(kegel(0.05, 0.12, 4), '#5f7f9f', 0, 0.09, 0.0, 0.4).k(0.052, '#dfe9f2', 0, 0.0, -0.23, 0.9, 0.7, 1.4); for (const s of [-1, 1]) { b.k(0.012, '#0c1018', s * 0.047, 0.045, -0.23); for (let i = 0; i < 3; i++) b.geo(kegel(0.009, 0.026, 4), '#fff', s * 0.03, 0.0, -0.27 - i * 0.012, 3.14); } b.z(0.012, 0.42, M, 0, 0.02, -0.47); b.geo(kegel(0.032, 0.1, 4), '#e8eef4', 0, 0.02, -0.71, -1.57); for (const s of [-1, 1]) b.stab([0, 0.02, -0.68], [s * 0.04, 0.02, -0.62], 0.008, '#e8eef4', 0.003); b.ring(0.045, 0.013, HZ, 0, -0.06, -0.12, 0, 1.57, 0).z(0.03, 0.16, N, 0, 0.115, -0.13, 0.035).b(0.02, 0.04, 0.04, N, 0, 0.08, -0.13); l.z(0.028, 0.006, '#5dffe6', 0, 0.115, -0.213); }
   ]
 };
-export const MUENDUNG = { dilek: [-0.46, -0.49, -0.5], emre: [-0.58, -0.51, -0.82], mira: [-0.45, -0.42, -0.72], leon: [-0.46, -0.42, -0.84], aylin: [-0.47, -0.3, -0.57], kaan: [-0.45, -0.32, -0.76] };
+export const MUENDUNG = { dilek: [-0.46, -0.49, -0.5], emre: [-0.58, -0.51, -0.82], mira: [-0.45, -0.38, -0.7], leon: [-0.46, -0.42, -0.84], aylin: [-0.47, -0.3, -0.57], kaan: [-0.45, -0.32, -0.76] };
 export function waffe(id, i) { const b = new Bau(), l = new Bau(), g = new T.Group(); BAU[id][i](b, l); g.add(b.netz(STOFF.matt)); const n = l.netz(STOFF.licht); n.castShadow = false; g.add(n); return g; }
