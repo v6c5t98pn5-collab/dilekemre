@@ -14,6 +14,7 @@ const abdruck = (art, t) => createHash('sha256').update(art + ':' + t).digest('h
 const heute = () => Math.floor((Date.now() + 36e5) / TAGMS);
 const leer = () => ({ m: 0, b: [], a: {}, tag: [heute(), 0, 0], t: Date.now() });
 const NAME = /^[\p{L}\p{N}](?:[\p{L}\p{N} _.-]*[\p{L}\p{N}])?$/u, FALSCH = 'Name oder Passwort stimmt nicht.';
+const GESPERRT = 'Dieses Konto ist gesperrt.';
 const klein = n => n.normalize('NFKC').toLowerCase();
 const ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // ohne I, L, O, 0 und 1, die verwechselt man
 const neuerCode = () => Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => ZEICHEN[randomInt(ZEICHEN.length)]).join('')).join('-');
@@ -70,8 +71,15 @@ export class Konten {
   }
   geaendert() { this.neu = true; this.uhr ||= setTimeout(() => this.sichern(), 1000); }
 
+  /* Gesperrte Konten stehen in gesperrt.json neben den Konten: { "Kennung": { ... } }. Eintrag weg = Sperre weg. Gelöscht wird dabei nichts. */
+  gesperrt(id) {
+    if (!this.datei) return false; const jetzt = Date.now();
+    if (!(jetzt - this.sperrZeit < 3000)) { this.sperrZeit = jetzt; const f = dirname(this.datei) + '/gesperrt.json'; try { this.sperren = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) || {} : {}; } catch (e) { console.error('Sperrliste nicht lesbar:', e.name); } } // unlesbar: die alte Liste gilt weiter
+    return Object.hasOwn(this.sperren || {}, id);
+  }
+
   // ---- Wer ist das? ----
-  konto(key) { const id = this.geraet.get(key); return id && this.konten[id] ? id : null; }
+  konto(key) { const id = this.geraet.get(key); return id && this.konten[id] && !this.gesperrt(id) ? id : null; }
   merke(key, id) { this.geraet.delete(key); if (id) this.geraet.set(key, id); if (this.geraet.size > 5000) this.geraet.delete(this.geraet.keys().next().value); }
   /* Kasse des Kontos oder des Gastes; anlegen = wenn es noch keine gibt */
   kasse(key, anlegen = false) {
@@ -134,7 +142,7 @@ export class Konten {
   /* Marke vom Browser prüfen, gibt das Konto zurück */
   weiter(key, marke) {
     if (typeof marke !== 'string' || !/^[0-9a-f]{64}$/.test(marke)) return null;
-    const s = this.sitzungen[abdruck('marke', marke)]; if (!s || s.bis < Date.now() || !this.konten[s.k]) return null;
+    const s = this.sitzungen[abdruck('marke', marke)]; if (!s || s.bis < Date.now() || !this.konten[s.k] || this.gesperrt(s.k)) return null;
     if (s.bis - Date.now() < SITZUNG - TAGMS) { s.bis = Date.now() + SITZUNG; this.geaendert(); }
     this.merke(key, s.k); return s.k;
   }
@@ -158,7 +166,7 @@ export class Konten {
     const n = klein(String(name ?? '').slice(0, 40).trim().replace(/\s+/g, ' ')); pw = String(pw ?? '').slice(0, 200).normalize('NFC'); if (!n || !pw) nein(FALSCH);
     this.bremse.vor(n); const id = this.namen.get(n);
     if (!await stimmt(pw, this.konten[id]?.pw)) nein(FALSCH);
-    this.bremse.gut(n); if (!noch() || !this.konten[id] || this.konto(key)) return null;
+    this.bremse.gut(n); if (this.gesperrt(id)) nein(GESPERRT); if (!noch() || !this.konten[id] || this.konto(key)) return null;
     this.uebernimm(key, id); this.merke(key, id); return { id, marke: this.marke(id) };
   }
   abmelden(key, marke) { if (typeof marke === 'string') delete this.sitzungen[abdruck('marke', marke)]; this.merke(key, null); this.geaendert(); }
@@ -179,7 +187,7 @@ export class Konten {
     if (this.konto(key)) nein('Du bist schon angemeldet.'); pw = this.passwort(pw);
     const n = klein(String(name ?? '').slice(0, 40).trim().replace(/\s+/g, ' ')); this.bremse.vor(n); const id = this.namen.get(n), c = abdruck('code', codeRein(code));
     const h = await rechne(() => Bun.password.hash(pw, HASH)); if (!gleich(this.konten[id]?.code, c)) nein('Name oder Code stimmt nicht.');
-    this.bremse.gut(n); if (!noch() || this.konto(key)) return null;
+    this.bremse.gut(n); if (this.gesperrt(id)) nein(GESPERRT); if (!noch() || this.konto(key)) return null;
     const neu = neuerCode(); Object.assign(this.konten[id], { pw: h, code: abdruck('code', codeRein(neu)) }); this.alleAbmelden(id); this.uebernimm(key, id); this.merke(key, id); return { id, marke: this.marke(id), code: neu };
   }
   profil(key, name, fig) { const id = this.konto(key), k = this.konten[id]; if (!k || !name || k.name === name && k.fig === fig) return; Object.assign(k, { name, fig }); this.geaendert(); }

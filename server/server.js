@@ -42,6 +42,8 @@ function raumMuenzen(r, p, spiel, n, dauer, sieg) {
   const ich = wer(p.key), andere = r.menschen().filter(q => q !== p); if (andere.some(q => wer(q.key) === ich && q.name < p.name)) return; // zweimal dasselbe Konto im Raum zählt einmal
   muenzen(p.key, spiel, n, dauer, !sieg ? 0 : andere.some(q => wer(q.key) !== ich) ? SIEG.menschen : SIEG.computer, false);
 }
+/* Wer während des Besuchs gesperrt wird, ist gleich abgemeldet */
+setInterval(() => { for (const w of leute.values()) if (w.data.id && konten.gesperrt(w.data.id)) { w.data.id = null; w.send('{"t":"angemeldet","marke":null,"neu":true}'); stand(w); } }, 5000);
 /* Anmelden und alles rund ums Konto. Das Rechnen dauert, deshalb eigene Fehlermeldung. */
 async function kontoTun(ws, m) {
   const d = ws.data, noch = () => leute.get(d.key) === ws;

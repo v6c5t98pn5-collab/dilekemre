@@ -55,6 +55,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 - **Sammeln in den Spielen:** `MUENZEN` nennt je Spiel die Quelle. In Arena, Endboss, Hasen retten und Federkampf liegen Münzen auf der Map (`regeln/streumuenzen.js`), bei Brett- und Kartenspielen gibt es sie für gute Züge (`vor` und `nach`), Flug und Hüpf rüber zählen selbst. Das alles liegt neben dem Spielstand und ändert weder Regeln noch Sieger.
   Computergegner sammeln nicht, wer nicht selbst zieht, bekommt nichts, die Übungs-Map hat keine. Der Raum meldet `mz` nur, wenn sich etwas geändert hat. Gezeichnet wird in `spiele/muenzstreu.js` (3D: ein einziges Instanz-Netz ohne Licht).
 - **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.
+- **Sperren:** Steht die Kennung eines Kontos in `gesperrt.json` neben den Konten (außerhalb des Projekts), ist es abgemeldet und lässt keine Anmeldung zu. Münzen und Sachen bleiben erhalten; Eintrag weg, Sperre weg.
 - **Speicher:** `~/.local/share/spielserver/konten.json` (nur beim echten Dienst, sonst `KONTEN_DATEI` oder nur im Speicher), daneben die Sicherungskopie `konten.json.sicher`. Passwörter liegen dort nur als argon2id-Hash,
   Codes, Sitzungen und Geräteschlüssel nur als Abdruck. Guthaben, Preise und Besitz entscheidet allein `server/konten.js`.
 

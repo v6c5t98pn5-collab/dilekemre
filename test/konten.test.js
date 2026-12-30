@@ -157,3 +157,10 @@ test('Leitung: Mitspieler sehen nur geprüftes Aussehen, sonst nichts vom Konto'
   a.sende({ t: 'chat', text: 'hi', aus: 'hu:krone' }); expect((await b.warte(m => m.t === 'chat' && m.text === 'hi', 'chat')).aus).toBe('ha:kakao'); const text = JSON.stringify(b.l.filter(m => m.t !== 'konto')); for (const x of [ka, 'krone', 'phoenix', '"m":', 'konto:', 'marke']) expect(text).not.toContain(x);
   for (const p of [a, b]) p.w.close();
 }, 20000);
+test('Sperre: abgemeldet, kein Anmelden, kein Code, danach alles wieder da', async () => {
+  const d = datei(), x = new Konten(d), sperre = o => { writeFileSync(d.replace('konten.json', 'gesperrt.json'), JSON.stringify(o)); x.sperrZeit = 0; };
+  const { id, marke, code } = await x.anlegen(K(1), { name: 'Tester', pw: 'geheim1' }, 'emre', da); reich(x, K(1), 500); x.sichern(); sperre({ [id]: {} });
+  expect(x.konto(K(1))).toBe(null); expect(x.stand(K(1)).m).toBe(0); expect(x.weiter(K(2), marke)).toBe(null);
+  await expect(x.anmelden(K(3), { name: 'Tester', pw: 'geheim1' }, da)).rejects.toThrow('gesperrt'); await expect(x.retten(K(3), { name: 'Tester', code, pw: 'geheim2' }, da)).rejects.toThrow('gesperrt');
+  sperre({}); expect(x.weiter(K(2), marke)).toBe(id); expect(x.stand(K(2)).m).toBe(500);
+});
