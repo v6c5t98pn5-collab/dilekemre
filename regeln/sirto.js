@@ -11,7 +11,7 @@ export const SGRENZE = [0.83, 0.66, 0.48, 0.31, 0];
 /* Szene beim Erscheinen (Sekunden), danach springt er herein. FINISHER = die kurze Szene „Kopf ab“, wenn man danach noch Leben hat; dabei zerteilt sein Schnitt einen der PLANETEN.
    FILM = so lange dauert der Todesfilm jeder Figur, er kommt nur beim letzten Leben; KERKER = die Szene, wenn er gewonnen hat.
    PAUSE_TOT = nach so vielen Sekunden darf man wieder mitspielen; auch wer die Szene überspringt */
-export const SZENE = 20, AUFTRITT = 1.5, VERWANDLUNG = 4.6, PAUSE_TOT = 7.6, FINISHER = 7, PLANETEN = ['mars', 'mond', 'venus', 'pluto', 'jupiter'], FILM = { dilek: 14, emre: 14.5, mira: 14, leon: 14, aylin: 14, kaan: 15 }, KERKER = 13;
+export const SZENE = 20, AUFTRITT = 1.5, VERWANDLUNG = 4.6, PAUSE_TOT = 7.6, FINISHER = 7, PLANETEN = ['mars', 'mond', 'venus', 'pluto', 'jupiter'], FILM = { dilek: 14, emre: 16, mira: 14, leon: 14, aylin: 14, kaan: 15 }, KERKER = 13;
 /* Vorlauf je Angriff */
 export const SVOR = { pranke: 0.5, satz: 0.65, sturm: 0.8, splitter: 0.9, heulen: 1.3, spiegel: 1.1, atem: 1, stampf: 0.7, kombo: 0.6, sprung: 0.7, steil: 0.75, tief: 0.8, hoch: 0.8, faecher: 0.95, kreuz: 0.9 };
 export const FLUG = 0.6, KOMBO = 0.42; // Sekunden in der Luft; Abstand der Schwerthiebe
