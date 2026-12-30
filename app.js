@@ -5,6 +5,8 @@ import { SPIELE } from './regeln/alle.js';
 import { ARSENAL } from './regeln/arena.js';
 import { KARTEN } from './regeln/karten.js';
 import { Raum, Regel } from './regeln/raum.js';
+import { MUENZE, muenzmelder, zahl } from './spiele/muenzen.js';
+import { kontofenster } from './spiele/konto.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
 import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
@@ -46,6 +48,10 @@ const ichBin = () => ({ ...profil, ep: erfahrung(profil.fig) }); // was der Serv
 let schluessel = lager.get('key');
 if (!/^[0-9a-f]{32}$/.test(schluessel || '')) lager.set('key', schluessel = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 
+/* Münzen, gekaufte Sachen und Aussehen, so wie der Server es zuletzt gesagt hat */
+let konto = (() => { try { const k = JSON.parse(lager.get('konto')); return k && Number.isFinite(k.m) && Array.isArray(k.b) && k.a && typeof k.a === 'object' ? k : null; } catch { return null; } })() || { name: null, m: 0, b: [], a: {} };
+let neuDa = false; // gleich nach dem Verbinden oder Anmelden gelten Name und Figur aus dem Konto
+const meinAussehen = (fig = profil.fig) => (Object.hasOwn(konto.a, fig) && typeof konto.a[fig] === 'string' ? konto.a[fig] : '');
 let ws = null, online = false, leute = { n: 0, wartet: {} }, lokal = null, raum = null, ansicht = null, stand = null, standRoh = null, chat = [], will = null, warte = 1000;
 
 const istTv = () => raum?.ich === -1, geteilt = () => !!raum?.tv && !!SPIELE[raum.spiel].geteilt; // geteilt: jeder hat sein eigenes Bild am Fernseher
@@ -68,7 +74,7 @@ blatt.addEventListener('close', () => halle?.weiter());
 function verbinden() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws');
   const w = ws;
-  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, ...ichBin() })); netz(); besten.nachreichen(); };
+  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, marke: lager.get('marke') || undefined, ...ichBin() })); neuDa = true; netz(); besten.nachreichen(); muenzen.nachreichen(); };
   w.onmessage = e => empfang(JSON.parse(e.data), false);
   w.onclose = e => {
     if (ws !== w) return;
@@ -85,7 +91,9 @@ function sende(m) {
 }
 function empfang(m, vonLokal) {
   if (m.t === 'online') { leute = m; return netz(); }
+  if (!vonLokal && m.t === 'gebucht') muenzen.gebucht(m.nr);
   if (!vonLokal && ['rekorde', 'rekord', 'gebucht'].includes(m.t)) return besten.empfang(m);
+  if (!vonLokal && kontoEmpfang(m)) return;
   if (m.t === 'fehler') { if (!raum && will) will = null; return hinweis(m.text); }
   if (m.t === 'frei') { if (raum && !lokal) { heim(); hinweis('Der Raum ist nicht mehr da.'); } if (will) { const w = will; will = null; beitreten(w); } return; }
   if (m.t === 'zu') { if (raum && !lokal) { heim(); hinweis(m.text); } return; }
@@ -102,7 +110,7 @@ function empfang(m, vonLokal) {
 }
 function gegenComputer(spiel, n, karte) {
   verlassen();
-  const r = new Raum({ code: '', spiel, karte, rekord: (p, ...e) => besten.melden(p.fig, ...e) });
+  const r = new Raum({ code: '', spiel, karte, rekord: (p, ...e) => besten.melden(p.fig, ...e), muenzen: (p, ...e) => muenzen.melden(...e) });
   lokal = r; chat = [];
   r.rein('ich', { ...ichBin(), name: profil.name || FIG[profil.fig].name }, m => { const k = JSON.parse(JSON.stringify(m)); queueMicrotask(() => { if (lokal === r) empfang(k, true); }); });
   while (r.plaetze.length < Math.max(n, SPIELE[spiel].min)) r.botDazu();
@@ -133,6 +141,56 @@ const besten = bestenlisten({
   if (alt > 0 && !lager.get('huepf-uebernommen')) { lager.set('huepf-uebernommen', 1); besten.melden(profil.fig, 'huepf', null, alt); besten.neueRunde(); }
 }
 
+// ---- Konto, Münzen und Shop ----
+const muenzen = muenzmelder({ lager, online: () => ws?.readyState === 1, senden: m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); } });
+const direkt = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+const kontoblatt = kontofenster({ zeige, schliess, esc, hinweis, online: () => ws?.readyState === 1, stand: () => konto, name: () => profil.name, marke: () => lager.get('marke'), senden: direkt });
+function kontoEmpfang(m) {
+  if (m.t === 'konto') {
+    const alt = konto.m, wer = konto.name; konto = { name: m.name, m: m.m, b: m.b, a: m.a }; lager.set('konto', JSON.stringify(konto));
+    if (neuDa && m.name) { if (m.zeige) { profil.name = m.zeige; lager.set('name', m.zeige); } if (FIG[m.fig] && m.fig !== profil.fig && !laden?.offen) { profil.fig = m.fig; lager.set('fig', m.fig); } }
+    if ((neuDa || wer !== m.name) && !$('start').hidden && !blatt.open && !laden?.offen) startseite(); neuDa = false;
+    guthaben(m.m > alt); laden?.neuerStand(); if (!laden?.offen && halle) halle.zeige(profil.fig, meinAussehen(), { sanft: true }); eigenesBild(); return true;
+  }
+  if (m.t === 'angemeldet') {
+    if (m.marke) { lager.set('marke', m.marke); neuDa = true; } else { try { localStorage.removeItem('dilekemre.marke'); } catch { /* egal */ } if (m.neu) hinweis('Bitte melde dich neu an.'); else if (!m.weg) hinweis('Du bist abgemeldet.'); }
+    kontoblatt.fertig(m); return true;
+  }
+  if (m.t === 'muenzen') { muenzen.empfang(m); return true; }
+  if (m.t === 'gekauft') { laden?.gekauft(m.id); return true; }
+  if (m.t === 'fehler' && m.bei === 'konto') { if (!kontoblatt.fehler(m.text)) hinweis(m.text); return true; }
+  if (m.t === 'fehler' && laden?.offen) laden.fehler();
+  return false;
+}
+function guthaben(mehr) { const g = $('kGeld'); if (!g) return; g.innerHTML = `${MUENZE}<b>${zahl(konto.m)}</b>`; g.setAttribute('aria-label', `${zahl(konto.m)} Münzen, zum Shop`); if (mehr) { g.classList.remove('mehr'); void g.offsetWidth; g.classList.add('mehr'); } }
+let laden = null, ladenKommt = false;
+async function shopAuf() {
+  if (laden?.offen || ladenKommt) return; ladenKommt = true;
+  try {
+    laden ||= (await import('./spiele/shop.js')).shop({
+      esc, ton, hinweis, online: () => ws?.readyState === 1, stand: () => konto, senden: direkt, konto: () => kontoblatt.oeffne(), figur: () => profil.fig, halle: () => halle,
+      wechsel(d) { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + d + f.length) % f.length], true); },
+      zu() { if ($('start').hidden) return; if (halle) { halle.an($('kFigur')); halle.zeige(profil.fig, meinAussehen()); } startbild(); eigenesBild(60); $('kShop')?.focus({ preventScroll: true }); }
+    });
+  } catch { return hinweis('Der Shop konnte nicht geladen werden. Lade die Seite neu.'); } finally { ladenKommt = false; }
+  if ($('start').hidden) return; schliess(); laden.oeffne(); halleAn();
+}
+/* Standbild der eigenen Figur mit Kleidung aus dem Shop: einmal gemalt, dann gemerkt, damit die Startseite gleich richtig aussieht */
+const gemerkt = fig => { try { const b = JSON.parse(lager.get('bild-' + fig)); return b?.a === meinAussehen(fig) && b.u.startsWith('data:image/') ? b.u : null; } catch { return null; } };
+const standbildVon = fig => (meinAussehen(fig) ? gemerkt(fig) : `bilder/lobby-${fig}.webp`);
+function startbild() { const st = $('kFigur')?.querySelector('.stand'); if (!st) return; const u = standbildVon(profil.fig); st.style.visibility = u ? '' : 'hidden'; if (u && st.getAttribute('src') !== u) st.src = u; }
+const bildMerken = (fig, a, u) => { if (a && u && a === meinAussehen(fig)) { lager.set('bild-' + fig, JSON.stringify({ a, u })); if (fig === profil.fig) startbild(); } };
+let bildUhr = 0;
+function eigenesBild(warte = 0) {
+  clearTimeout(bildUhr); if (standbildVon(profil.fig)) return startbild(); startbild();
+  bildUhr = setTimeout(async () => {
+    const fig = profil.fig, a = meinAussehen(); if ($('start').hidden || laden?.offen || blatt.open) return; let u = halle?.foto?.() || null;
+    if (!u && halle) return eigenesBild(); // die Figur dreht sich gerade noch
+    if (!u) try { const m = await import('./spiele/portrait.js'); u = m.standbild(fig, a).toDataURL('image/webp', 0.86); m.weg(); } catch { return; }
+    bildMerken(fig, a, u);
+  }, !halle && warte || (halle || IST_FERNSEHER || !halleGeht || RUHIG.matches ? 900 : 2500));
+}
+
 // ---- Startseite ----
 function netz() {
   const n = $('netz');
@@ -157,9 +215,9 @@ let heldUhr, heldNr = 1;
 function startseite() {
   const siege = +(lager.get('siege') || 0), g = gespielt(), alle = Object.keys(g), zuletzt = alle.slice().sort((a, b) => g[b].t - g[a].t).slice(0, 6), top = alle.length > 4 ? alle.slice().sort((a, b) => g[b].n - g[a].n).slice(0, 5) : [];
   const regal = (t, l, f = kachel) => `<section class="regal"><h2>${t}</h2><div class="band">${l.map(f).join('')}</div></section>`;
-  $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
-  <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" src="bilder/lobby-${profil.fig}.webp" width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-  <div class="werda"><div><h1></h1><p></p></div><button class="knopf" id="kWechsel">Figur wechseln</button></div>
+  $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="guthaben" id="kGeld"></button><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
+  <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" ${standbildVon(profil.fig) ? `src="${standbildVon(profil.fig)}"` : 'style="visibility:hidden"'} width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+  <div class="werda"><div><h1></h1><p></p></div><div class="wknoepfe"><button class="knopf gelb" id="kShop"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 13H3L4 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Shop</button><button class="knopf" id="kWechsel">Figur wechseln</button></div></div>
   <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
   ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : regal(...REGALE[0])}
   <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
@@ -171,7 +229,8 @@ function startseite() {
   t(); $('kTon').onclick = () => { tonUm(); t(); };
   $('kProfil').onclick = $('kFigur').onclick = $('kWechsel').onclick = () => profilWahl();
   for (const b of $('start').querySelectorAll('[data-w]')) b.onclick = () => { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + +b.dataset.w + f.length) % f.length]); };
-  halleText(); halleAn();
+  $('kShop').onclick = $('kGeld').onclick = shopAuf; guthaben();
+  halleText(); halleAn(); eigenesBild();
   $('kTv').onclick = () => tvWahl(); $('kRek').onclick = () => besten.oeffne();
   const held = n => {
     heldNr = (n + HELDEN.length) % HELDEN.length; const k = HELDEN[heldNr], h = $('start').querySelector('.held');
@@ -202,23 +261,25 @@ function halleText() {
   $('kFigur').setAttribute('aria-label', `${f.name}, Figur wechseln`); LICHT[profil.fig].forEach((x, i) => v.style.setProperty('--l' + i, x));
 }
 function halleAn() {
-  if (halle) { halle.an($('kFigur')); return halle.zeige(profil.fig); }
+  if (laden?.offen && halle) return laden.halleDa();
+  if (halle) { halle.an($('kFigur')); return halle.zeige(profil.fig, meinAussehen()); }
   if (!halleGeht || RUHIG.matches || halleUhr) return;
   halleUhr = setTimeout(async () => {
     try {
       const m = await import('./spiele/lobbyfigur.js'); if ($('start').hidden) return;
-      halle = m.halle(profil.fig, () => !$('start').hidden && !blatt.open, () => { halleGeht = false; halleWeg(); }); halle.an($('kFigur'));
+      halle = m.halle(profil.fig, () => !$('start').hidden && !blatt.open, () => { halleGeht = false; if (!laden?.offen) bildMerken(profil.fig, meinAussehen(), halle?.foto(true)); halleWeg(); laden?.halleDa(); startbild(); eigenesBild(); }, meinAussehen()); if (laden?.offen) laden.halleDa(); else halle.an($('kFigur'));
     } catch { halleGeht = false; halleWeg(); } finally { halleUhr = 0; } // dann bleibt das Standbild
   }, 300);
 }
 function halleWeg() { halle?.weg(); halle = null; }
 /* Figur wechseln, während die Startseite zu sehen ist */
-function figurNehmen(id) {
+function figurNehmen(id, still = false) {
   if (id === profil.fig) return;
   profil.fig = id; lager.set('fig', id); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...ichBin() }));
-  halleText(); $('kProfil').innerHTML = kopf(id); ton('flatter'); halle?.zeige(id);
-  const st = $('kFigur').querySelector('.stand'), neu = st.cloneNode(); neu.src = `bilder/lobby-${id}.webp`; neu.classList.add('neu'); st.replaceWith(neu);
+  halleText(); $('kProfil').innerHTML = kopf(id); ton('flatter'); if (!still) halle?.zeige(id, meinAussehen(id));
+  const st = $('kFigur').querySelector('.stand'), neu = st.cloneNode(), nu = standbildVon(id); neu.style.visibility = nu ? '' : 'hidden'; if (nu) neu.src = nu; neu.classList.add('neu'); st.replaceWith(neu);
   const h = $('start').querySelector('.hinten'), b = el(`<img src="bilder/halle-${id}.webp" alt="" style="opacity:0">`); h.append(b);
+  eigenesBild();
   b.decode().catch(() => {}).then(() => { b.style.opacity = 1; setTimeout(() => { while (h.firstElementChild !== b && b.isConnected) h.firstElementChild.remove(); }, 500); });
 }
 addEventListener('scroll', () => $('start').querySelector('.oben-leiste')?.classList.toggle('zu', scrollY > 60), { passive: true });
@@ -227,7 +288,8 @@ const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${m
 function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
 function profilWahl(danach, inHasen = raum?.spiel === 'hasen') {
   const i = zeige(`<h2>Wer bist du?</h2><input type="text" id="pname" maxlength="14" placeholder="Dein Name" autocomplete="nickname" aria-label="Dein Name" value="${esc(profil.name)}">
-  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}${inHasen || stufe(k) > 1 ? abzeichen(stufe(k)) : ''}</button>`).join('')}</div>${inHasen ? '<p style="font-size:14px;color:var(--leise)">Die Stufen gelten in „Hasen retten“.</p>' : ''}<button class="knopf haupt" id="pok">Fertig</button>`);
+  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}${inHasen || stufe(k) > 1 ? abzeichen(stufe(k)) : ''}</button>`).join('')}</div>${inHasen ? '<p style="font-size:14px;color:var(--leise)">Die Stufen gelten in „Hasen retten“.</p>' : ''}${raum ? '' : `<button class="kreihe" id="pKonto">${MUENZE}<span><b>${konto.name ? esc(konto.name) : 'Konto'}</b><small>${konto.name ? 'Angemeldet, alles ist gespeichert' : 'Münzen und Sachen für immer speichern'}</small></span></button>`}<button class="knopf haupt" id="pok">Fertig</button>`);
+  if ($('pKonto')) $('pKonto').onclick = () => kontoblatt.oeffne(() => profilWahl(danach, inHasen));
   for (const b of i.querySelectorAll('[data-f]')) b.onclick = () => { if (raum) profil.fig = b.dataset.f; else figurNehmen(b.dataset.f); for (const x of i.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); };
   $('pok').onclick = () => {
     const alt = FIG[profil.fig].name;
@@ -336,7 +398,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && is
 addEventListener('keydown', e => {
   const r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!r || !(istTv() || IST_FERNSEHER) || raum && raum.status === 'spiel' && !blatt.open || document.activeElement?.tagName === 'INPUT' && r[0]) return;
-  const bereich = blatt.open ? blatt : $('ende') || ($('raum').hidden ? $('start') : $('raum')), alle = [...bereich.querySelectorAll('button:not(:disabled),input')].filter(x => x.offsetWidth), jetzt = document.activeElement;
+  const bereich = blatt.open ? blatt : laden?.offen ? laden.el : $('ende') || ($('raum').hidden ? $('start') : $('raum')), alle = [...bereich.querySelectorAll('button:not(:disabled),input')].filter(x => x.offsetWidth), jetzt = document.activeElement;
   e.preventDefault();
   if (!alle.includes(jetzt)) return alle[0]?.focus();
   const m = x => { const q = x.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, a = m(jetzt); let best = null, wert = Infinity;
@@ -377,7 +439,7 @@ const LADEN = {
 async function spielStart() {
   ansicht?.weg?.();
   const meins = ansicht = { runde: raum.runde, bereit: false };
-  if (!istTv()) merken(raum.spiel); besten.neueRunde();
+  if (!istTv()) merken(raum.spiel); besten.neueRunde(); muenzen.neueRunde();
   $('koerper').innerHTML = '<div class="leiste"></div><div id="feld"></div>';
   $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten || raum.spiel === 'huepf' || geteilt());
   let modul;
@@ -422,13 +484,14 @@ function ende(alt) {
   const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : ansicht?.bildVon?.(i) ? `<img class="echt huepfer" src="${ansicht.bildVon(i)}" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
   ${raum.spiel === 'hasen' && !schirm ? uebersicht(stand?.sp?.[raum.ich], raum.plaetze[raum.ich]?.fig) : ''}
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
+  <p class="muenzzeile" id="eMuenz" hidden></p>
   <button class="rekknopf" id="eRek">${POKAL}<span></span></button>
   <div class="reihe"><button class="knopf" id="eHeim">${schirm ? 'Zur Lobby' : 'Andere Spiele'}</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>
   ${!schirm && menschen.length > 1 && !bereit && raum.plaetze.some(p => p.bereit) ? '<p>Die andere Person will noch einmal spielen!</p>' : ''}</div>`);
   if (alt?.status === 'ende') { e.style.animation = 'none'; e.classList.add('schonda'); }
   $('feld').append(e); if (raum.spiel === 'hasen' && !schirm && alt?.status === 'spiel') sende({ t: 'fig', fig: raum.plaetze[raum.ich].fig, ep: erfahrung(raum.plaetze[raum.ich].fig) }); // neue Erfahrung gleich melden, damit sie in der nächsten Runde zählt
 
-  besten.amEnde(); $('eRek').onclick = () => besten.oeffne(raum.spiel, raum.karte);
+  besten.amEnde(); muenzen.amEnde(); $('eRek').onclick = () => besten.oeffne(raum.spiel, raum.karte);
   $('eHeim').onclick = schirm ? () => sende({ t: 'lobby' }) : heim; if (schirm) $('eNoch').focus(); $('eNoch').onclick = () => sende({ t: 'nochmal' });
 }
 

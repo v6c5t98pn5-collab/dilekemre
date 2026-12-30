@@ -3,14 +3,15 @@
 import { SPIELE, FIGUREN } from './alle.js';
 import { Regel, nein, mischen } from './hilfe.js';
 import { epGut, stufeVon } from './hasenstufen.js';
+import { gibtMuenzen, MUENZEN } from './muenzen.js';
 import { ergebnis } from './rekorde.js';
 
 const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
 export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
 
 export class Raum {
-  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {}, rekord = () => {} }) {
-    Object.assign(this, { code, spiel, offen, leer, geaendert, rekord }); // rekord(platz, spiel, karte, wert): Ergebnis für die Bestenliste
+  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {}, rekord = () => {}, muenzen = () => {} }) {
+    Object.assign(this, { code, spiel, offen, leer, geaendert, rekord, muenzen }); // rekord(platz, spiel, karte, wert): Ergebnis für die Bestenliste; muenzen(platz, spiel, anzahl, dauer, sieg): Gesammeltes
     this.regeln = SPIELE[spiel];
     const k = this.regeln.karten; this.karte = k?.includes(karte) ? karte : k?.[0];
     this.status = 'warten'; // warten | spiel | ende
@@ -135,7 +136,7 @@ export class Raum {
     clearTimeout(this.los); this.losUm = 0;
     while (this.plaetze.length < this.regeln.min) this.botDazu();
     this.plaetze.forEach(p => { p.bereit = false; });
-    this.status = 'spiel'; this.runde++;
+    this.status = 'spiel'; this.runde++; this.seit = Date.now();
     this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte, this.plaetze.map(p => (p.bot ? 0 : p.ep || 0)));
     if (this.regeln.takt) {
       let vor = Date.now(), k = 0;
@@ -262,6 +263,9 @@ export class Raum {
   notiere(i, sieger) {
     const p = this.plaetze[i], w = p.bot ? null : ergebnis(this.spiel, this.karte, this.s, i, sieger);
     if (w !== null) this.rekord(p, this.spiel, this.karte, w);
+    if (p.bot || !gibtMuenzen(this.spiel) || this.karte === 'uebung') return;
+    const n = MUENZEN[this.spiel].anzahl(this.s, i) || 0, sieg = this.plaetze.length > 1 && sieger?.length === 1 && sieger[0] === i;
+    if (n || sieg) this.muenzen(p, this.spiel, n, Math.round((Date.now() - this.seit) / 1000), sieg);
   }
 
   // ---- Senden ----

@@ -38,6 +38,16 @@ export class Rekorde {
     if (!p || !name || p.name === name && p.fig === fig) return;
     Object.assign(p, { name, fig }); this.geaendert();
   }
+  /* Anmelden: Einträge des Geräts und des Kontos werden einer, der bessere Wert bleibt, Siege zählen zusammen */
+  zusammen(von, nach, name, fig) {
+    const a = abdruck(von), b = abdruck(nach); if (a === b || !this.leute[a]) return;
+    for (const [id, L] of Object.entries(this.listen)) {
+      if (!L[a]) continue; const { art } = zaehlt(id.split(':')[0]), x = L[a], y = L[b]; delete L[a];
+      L[b] = !y ? x : art === 'siege' ? [x[0] + y[0], Math.min(x[1], y[1])] : (art === 'zeit' ? x[0] < y[0] : x[0] > y[0]) ? x : y;
+    }
+    delete this.leute[a]; this.leute[b] = { name, fig }; this.geaendert();
+  }
+  loesche(key) { const a = abdruck(key); for (const L of Object.values(this.listen)) delete L[a]; delete this.leute[a]; this.geaendert(); }
   sortiert(id) {
     const auf = zaehlt(id.split(':')[0]).art === 'zeit' ? 1 : -1;
     return Object.entries(this.listen[id] || {}).sort(([, a], [, b]) => auf * (a[0] - b[0]) || a[1] - b[1]);

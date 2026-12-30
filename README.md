@@ -39,6 +39,19 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
   macht aus den Fingern vom Handy Berührungen, `spiele/tvpad.js` ist der Controller auf dem Handy. Neue Knöpfe dort in `SPIELKNOEPFE` eintragen.
 - Federkampf zeigt alle in einem Bild. Bei Brett- und Kartenspielen steht der Tisch am Fernseher (`api.tv`), gespielt wird auf dem Handy.
 
+## Shop, Münzen und Konto
+
+Im Shop kann man jede der sechs Figuren von Grund auf ändern: Frisur, Haarfarbe, Bart, Gesicht, Kleidung, Hüte, Flügel und mehr. Bezahlt wird mit Münzen
+aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und keine Zufallskisten. Alles ist nur Aussehen und ändert nichts an den Regeln.
+
+- **Teile und Preise** stehen an einer Stelle: `regeln/shop.js` (`VORRAT`). Neues Teil: dort eine Zeile `['kennung', 'Name', Preis]` eintragen und es in `spiele/kleider.js`
+  unter derselben Kennung zeichnen (`FRISUR`, `BART`, `HUT`, `OBER` …). Farben brauchen nur die Zeile. Kennungen nie ändern, sie stehen in den Konten. Die Seltenheit ergibt sich aus dem Preis (`STUFEN`).
+- **Aussehen** ist ein kurzer Text je Figur, zum Beispiel `fr:iro,hf:pink`. Leer heißt Original, dann entsteht genau das Modell von früher. `mensch`, `lobbymensch` und `haende` in `spiele/modelle.js` nehmen ihn als letzten Wert.
+- **Münzen:** Wert, Höchstzahl je Runde und Tagesgrenze stehen in `regeln/muenzen.js`. Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
+- **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.
+- **Speicher:** `~/.local/share/spielserver/konten.json` (nur beim echten Dienst, sonst `KONTEN_DATEI` oder nur im Speicher), daneben die Sicherungskopie `konten.json.sicher`. Passwörter liegen dort nur als argon2id-Hash,
+  Codes, Sitzungen und Geräteschlüssel nur als Abdruck. Guthaben, Preise und Besitz entscheidet allein `server/konten.js`.
+
 ## Aufbau
 
 | Ordner / Datei | Inhalt |
@@ -68,6 +81,10 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `spiele/sirtofilm*.js` | Todesfilme: Wen Sirto erwischt, der verliert den Kopf (`sirtofilm-kopfab.js`): Der rote Schnitt fliegt weiter ins All und zerteilt einen von fünf Planeten, danach geht es weiter. Erst beim letzten Leben kommt der lange Film seiner Figur (Dilek Grillabend, Emre Boxring, Josef Suplex und Browserverlauf, Ayla Mondrakete, Lina Eisstockschießen, Gül Zaubershow). Verliert der Letzte sein letztes Leben, sperrt Sirto alle ein (`sirtofilm-kerker.js`). Längen: `FINISHER`, `FILM` und `KERKER` in `regeln/sirto.js`, Töne: `sirtofilmton.js`, Grundlage: `sirtofilm.js` |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
 | `regeln/rekorde.js`, `server/rekorde.js`, `spiele/bestenliste.js` | Bestenlisten: was in welchem Spiel zählt, Speicher auf dem Server (`~/.local/share/spielserver/rekorde.json`, überlebt neue Versionen), Anzeige. Ergebnisse ohne Internet reicht der Browser später nach (`dilekemre.offen`) |
+| `regeln/shop.js`, `spiele/kleider.js`, `spiele/shop.js` | Shop: Teile und Preise, ihre Klötzchen, die Ansicht zum Anprobieren und Kaufen |
+| `server/konten.js`, `spiele/konto.js` | Konten, Guthaben und Besitz auf dem Server; Fenster zum Anmelden |
+| `regeln/muenzen.js`, `spiele/muenzen.js` | Wie viele Münzen es wofür gibt; Nachmelden und Anzeige am Spielende |
+| `spiele/portrait.js` | Malt einzelne Bilder aus den 3D-Modellen (Kacheln im Shop, eigenes Standbild) |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |

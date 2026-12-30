@@ -58,8 +58,9 @@ const ART = {
 };
 
 /* Figur mit Podest, Beiwerk und Funken */
-export function auftritt(id) {
-  const g = new T.Group(), dreh = new T.Group(), m = lobbymensch(id), d = {}; dreh.add(m.g); g.add(podest(id), dreh); const tu = ART[id](m, dreh);
+/* aus = Aussehen aus dem Shop, schau = ruhig stehen, damit man die Kleidung sieht */
+export function auftritt(id, aus = '', schau = false) {
+  const g = new T.Group(), dreh = new T.Group(), m = lobbymensch(id, aus), d = {}; dreh.add(m.g); g.add(podest(id), dreh); const tu = schau ? t => { m.arme.forEach((a, i) => { const s = i ? -1 : 1; a.rotation.set(S(t * 1.2 + i) * 0.03, 0, s * (0.07 + S(t * 1.5) * 0.015)); }); if (m.v.length) flattern(m.v, t, [[0.98, 1.72, 0], [-0.98, 1.9, 0], [-1, 1.35, 0]]); } : ART[id](m, dreh);
   const n = 22, funken = new T.InstancedMesh(new T.BoxGeometry(1, 1, id === 'aylin' ? 0.3 : 1), new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, toneMapped: false }), n), o = new T.Object3D(), farbe = LICHT[id].map(f => new T.Color(f));
   for (let i = 0; i < n; i++) funken.setColorAt(i, farbe[id === 'aylin' ? 0 : i % 2]); funken.frustumCulled = false; g.add(funken);
   return {
@@ -82,14 +83,20 @@ const LANGSAM = 17; // Bilder je Sekunde; darunter erst gröber zeichnen, dann b
 export const VORN = 0.16; // so weit ist die Figur im Stand gedreht
 
 /* Lebendige Bühne. darf() sagt, ob gerade gezeichnet werden soll; kaputt() wird gerufen, wenn das Gerät es nicht schafft. */
-export function halle(id, darf, kaputt) {
+export function halle(id, darf, kaputt, aus0 = '') {
   const canvas = document.createElement('canvas'), r = maler(canvas, { powerPreference: 'low-power' }), s = new T.Scene(), faerben = kulisse(s), k = kamera(), da = new Map();
-  let jetzt, alt = null, wechsel = 9, box = null, sicht = true, lauf = 0, vorher = 0, zeit = 0, dreh = 0, ziel = 0, finger = null, ruhe = 0, gezogen = false, guete = Math.min(devicePixelRatio || 1, 2), bilder = 0, summe = 0, lahm = 0, aus = false;
-  const hol = q => { if (!da.has(q)) da.set(q, auftritt(q)); return da.get(q); };
+  let jetzt, alt = null, wechsel = 9, box = null, sicht = true, lauf = 0, vorher = 0, zeit = 0, dreh = 0, ziel = 0, finger = null, ruhe = 0, gezogen = false, guete = Math.min(devicePixelRatio || 1, 2), bilder = 0, summe = 0, lahm = 0, aus = false, grund = 0;
+  const eigen = m => !Object.values(STOFF).includes(m);
+  function wegwerfen(a) { s.remove(a.g); a.g.traverse(o => { if (!o.geometry || !eigen(o.material)) { if (a.m.g.getObjectById(o.id)) o.geometry?.dispose(); return; } o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }); }
+  const hol = (q, a = '', schau = false) => {
+    const n = [q, a, schau].join('|'); if (!da.has(n)) da.set(n, auftritt(q, a, schau)); const f = da.get(n); da.delete(n); da.set(n, f);
+    for (const [k, x] of da) { if (da.size <= 7) break; if (x !== jetzt && x !== alt && x !== f) { wegwerfen(x); da.delete(k); } } // beim Anprobieren kommen viele zusammen
+    return f;
+  };
   const messen = () => { if (box?.clientWidth) { r.setPixelRatio(guete); r.setSize(box.clientWidth, box.clientHeight, false); male(0); } };
   const ro = new ResizeObserver(messen), io = new IntersectionObserver(e => { sicht = e.at(-1).isIntersecting; weiter(); });
   function male(dt) {
-    zeit += dt; wechsel += dt; ruhe += dt; if (!finger && ruhe > 1.6) ziel += (Math.round(ziel / 6.2832) * 6.2832 - ziel) * Math.min(1, dt * 3); dreh += (ziel - dreh) * Math.min(1, dt * 12);
+    zeit += dt; wechsel += dt; ruhe += dt; if (!finger && ruhe > 1.6) ziel += (Math.round((ziel - grund) / 6.2832) * 6.2832 + grund - ziel) * Math.min(1, dt * 3); dreh += (ziel - dreh) * Math.min(1, dt * 12);
     const raus = alt && wechsel < 0.16, p = weich((wechsel - 0.16) / 0.5), hops = S(Math.min(1, Math.max(0, wechsel - 0.16) / 0.5) * Math.PI);
     for (const a of da.values()) a.g.visible = a === (raus ? alt : jetzt);
     const a = raus ? alt : jetzt; if (!raus && alt) { alt = null; }
@@ -102,19 +109,24 @@ export function halle(id, darf, kaputt) {
     male(vorher ? Math.min(dt, 0.1) : 0); if (vorher && dt < 0.5) { summe += dt; if (++bilder > 45) { const f = bilder / summe; bilder = summe = 0; if (f >= LANGSAM) lahm = 0; else if (guete > 1) { guete = Math.max(1, guete * 0.7); messen(); } else if (++lahm > 1) return kaputt(); } } vorher = n;
   }
   function weiter() { if (!lauf && !aus) lauf = requestAnimationFrame(bild); }
-  jetzt = hol(id); faerben(id); // zu langsam: erst gröber zeichnen, dann beim Standbild bleiben
+  jetzt = hol(id, aus0); faerben(id); // zu langsam: erst gröber zeichnen, dann beim Standbild bleiben
   s.add(jetzt.g); canvas.addEventListener('webglcontextlost', () => { if (!aus) kaputt(); });
   document.addEventListener('visibilitychange', weiter);
   return {
     weiter,
     an(b) { // in die (neu gebaute) Startseite einhängen; Ziehen dreht die Figur, Antippen bleibt ein Klick
-      ro.disconnect(); io.disconnect(); box = b; b.append(canvas); messen(); b.classList.add('echt'); ro.observe(b); io.observe(b); weiter();
+      ro.disconnect(); io.disconnect(); if (box !== b) box?.classList.remove('echt'); box = b; b.append(canvas); messen(); b.classList.add('echt'); ro.observe(b); io.observe(b); weiter();
       b.onpointerdown = e => { finger = [e.clientX, ziel]; gezogen = false; };
       b.onpointermove = e => { if (!finger) return; const d = e.clientX - finger[0]; if (Math.abs(d) > 8 && !gezogen) { gezogen = true; b.setPointerCapture(e.pointerId); } if (gezogen) ziel = finger[1] + d * 0.012; };
       b.onpointerup = b.onpointercancel = () => { finger = null; ruhe = 0; };
       b.addEventListener('click', e => { if (gezogen) { e.stopImmediatePropagation(); gezogen = false; } }, true);
     },
-    zeige(q) { const n = hol(q); if (n === jetzt) return; alt = jetzt; jetzt = n; s.add(n.g); faerben(q); wechsel = 0; ziel = dreh = 0; weiter(); },
+    /* sanft = nur umziehen, ohne Drehung */
+    zeige(q, a = '', { schau = false, sanft = false } = {}) { const n = hol(q, a, schau); if (n === jetzt) return; if (sanft) s.remove(jetzt.g); alt = sanft ? null : jetzt; jetzt = n; s.add(n.g); faerben(q); if (sanft) wechsel = 0.42; else { wechsel = 0; ziel = dreh = grund; } weiter(); },
+    /* Von welcher Seite man sie sieht, 0 = vorn */
+    blick(w) { ziel += w - grund; grund = w; ruhe = 2; weiter(); },
+    /* Standbild von jetzt, als Daten-URL */
+    foto(gleich = false) { if (gleich) { alt = null; wechsel = Math.max(wechsel, 0.8); } if (alt || wechsel < 0.7 || !canvas.width || r.getContext().isContextLost()) return null; const g = dreh, w = wechsel; dreh = 0; ziel = 0; const z = zeit; zeit = 0; male(0); const u = canvas.toDataURL('image/webp', 0.86); dreh = g; ziel = g; zeit = z; wechsel = w; male(0); return u; },
     weg() { aus = true; box?.classList.remove('echt'); cancelAnimationFrame(lauf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', weiter); s.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); r.dispose(); r.forceContextLoss(); canvas.remove(); }
   };
 }
