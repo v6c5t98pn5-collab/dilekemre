@@ -218,7 +218,7 @@ export default {
     if (!BOSSE[karte]) karte = 'charlottenburg'; const B = BOSSE[karte], p = [B.ort[0], 0, B.ort[1], 3.14, 0];
     const waffen = Array.from({ length: n }, (_, i) => ARSENAL[figs?.[i]] || ARSENAL.emre);
     return {
-      karte, waffen, zeit: B.dauer, ev: [], herz: KARTEN[karte].herzen.map(() => 0), aus: null, nr: 0, wurf: [], zonen: [], wellen: [],
+      karte, waffen, zeit: B.dauer, dauer: B.dauer, ev: [], herz: KARTEN[karte].herzen.map(() => 0), aus: null, nr: 0, wurf: [], zonen: [], wellen: [],
       sp: Array.from({ length: n }, (_, i) => ({ ...spielfigur(B.start[i], waffen[i]), rest: LEBEN_TEAM, v: [0, 0], alt: null })),
       boss: { p, hp: B.leben[n], max: B.leben[n], akt: null, folge: [], zuletzt: null, tot: 0, phase: 0, genascht: 0, tut: null, ruhe: 3.5, pause: 0.5, wechsel: 0, ziel: null, neu: 0, um: 1, k: { x: p[0], y: 0, z: p[2], vy: 0, boden: true, r: 0.8, h: 3.8 } }
     };

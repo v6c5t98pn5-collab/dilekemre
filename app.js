@@ -8,6 +8,7 @@ import { Raum, Regel } from './regeln/raum.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
 import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
+import { bestenlisten, POKAL } from './spiele/bestenliste.js';
 import { abzeichen, erfahrung, merkeErfahrung, randfarbe, stufe, stufenkasten, uebersicht } from './spiele/hasenstufe.js';
 
 const SHOOTER = 'Links laufen, ganz nach vorn ziehen heißt rennen. Rechts umschauen. Knöpfe: Schießen, Zielen (näher und genauer), Ducken (hinter Kisten bist du sicher), Springen, Nachladen. Beim Rennen ducken: rutschen. Unten wechselst du die Waffe. Mit dem Zahnrad stellst du die Empfindlichkeit ein. Am Computer: WASD und Maus, rechte Maustaste zielen, Umschalt rennen, C ducken, R nachladen, 1 bis 3 Waffen.'; // gleiche Bedienung in Arena, Endboss und Hasen retten
@@ -67,7 +68,7 @@ blatt.addEventListener('close', () => halle?.weiter());
 function verbinden() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws');
   const w = ws;
-  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, ...ichBin() })); netz(); };
+  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, ...ichBin() })); netz(); besten.nachreichen(); };
   w.onmessage = e => empfang(JSON.parse(e.data), false);
   w.onclose = e => {
     if (ws !== w) return;
@@ -84,6 +85,7 @@ function sende(m) {
 }
 function empfang(m, vonLokal) {
   if (m.t === 'online') { leute = m; return netz(); }
+  if (!vonLokal && ['rekorde', 'rekord', 'gebucht'].includes(m.t)) return besten.empfang(m);
   if (m.t === 'fehler') { if (!raum && will) will = null; return hinweis(m.text); }
   if (m.t === 'frei') { if (raum && !lokal) { heim(); hinweis('Der Raum ist nicht mehr da.'); } if (will) { const w = will; will = null; beitreten(w); } return; }
   if (m.t === 'zu') { if (raum && !lokal) { heim(); hinweis(m.text); } return; }
@@ -100,7 +102,7 @@ function empfang(m, vonLokal) {
 }
 function gegenComputer(spiel, n, karte) {
   verlassen();
-  const r = new Raum({ code: '', spiel, karte });
+  const r = new Raum({ code: '', spiel, karte, rekord: (p, ...e) => besten.melden(p.fig, ...e) });
   lokal = r; chat = [];
   r.rein('ich', { ...ichBin(), name: profil.name || FIG[profil.fig].name }, m => { const k = JSON.parse(JSON.stringify(m)); queueMicrotask(() => { if (lokal === r) empfang(k, true); }); });
   while (r.plaetze.length < Math.max(n, SPIELE[spiel].min)) r.botDazu();
@@ -119,6 +121,16 @@ function heim() {
 function beitreten(code) {
   if (!online) { will = code; hinweis('Verbinde …'); return; }
   lokal = null; chat = []; sende({ t: 'rein', code });
+}
+
+// ---- Bestenlisten ----
+const besten = bestenlisten({
+  info: INFO, kopf, esc, zeige, schliess, lager, reihe: ['huepf', 'flug', 'hasen', 'hotel', 'wald', 'boss', 'arena', 'brawl', 'uno', 'okey', 'mensch', 'viergewinnt', 'schere', 'tictactoe', 'memory', 'schiffe'],
+  mapName: (g, x) => mapName(g, x), online: () => ws?.readyState === 1, senden: m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); }
+});
+{ // Den bisherigen Rekord aus „Hüpf rüber“ einmal in die Bestenliste übernehmen
+  const alt = +lager.get('huepf-rekord');
+  if (alt > 0 && !lager.get('huepf-uebernommen')) { lager.set('huepf-uebernommen', 1); besten.melden(profil.fig, 'huepf', null, alt); besten.neueRunde(); }
 }
 
 // ---- Startseite ----
@@ -151,7 +163,7 @@ function startseite() {
   <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
   ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : regal(...REGALE[0])}
   <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
-  <button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#fff"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#f0183f"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button><p id="netz"></p></div>
+  <button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#fff"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#f0183f"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button><button class="tvknopf" id="kRek">${POKAL}<span>Bestenlisten<small>Die Rekorde aller Spiele</small></span></button><p id="netz"></p></div>
   ${REGALE.slice(zuletzt.length ? 0 : 1).map(([t, l]) => regal(t, l)).join('')}
   ${top.length ? regal('Deine Top 5', top, (k, i) => `<div class="platz"><b aria-hidden="true">${i + 1}</b>${kachel(k)}</div>`) : ''}
   <div class="fuss"><span>${siege ? `${siege} ${siege === 1 ? 'Sieg' : 'Siege'} bisher` : ''}</span><span>dilekemre.de</span></div>`;
@@ -160,7 +172,7 @@ function startseite() {
   $('kProfil').onclick = $('kFigur').onclick = $('kWechsel').onclick = () => profilWahl();
   for (const b of $('start').querySelectorAll('[data-w]')) b.onclick = () => { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + +b.dataset.w + f.length) % f.length]); };
   halleText(); halleAn();
-  $('kTv').onclick = () => tvWahl();
+  $('kTv').onclick = () => tvWahl(); $('kRek').onclick = () => besten.oeffne();
   const held = n => {
     heldNr = (n + HELDEN.length) % HELDEN.length; const k = HELDEN[heldNr], h = $('start').querySelector('.held');
     h.querySelectorAll('.bild').forEach((b, i) => b.classList.toggle('da', i === heldNr)); h.querySelectorAll('[data-h]').forEach((b, i) => b.setAttribute('aria-current', i === heldNr));
@@ -258,6 +270,7 @@ function spielWahl(k) {
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
   <button class="knopf" id="wPc">${['wald', 'hotel', 'hasen', 'huepf'].includes(k) ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
   ${wahl ? `<div class="anzahl"><span>${k === 'huepf' ? 'Du und Computergegner' : ALLEIN.includes(k) ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
+  <button class="knopf" id="wRek">Bestenliste</button>
   <button class="knopf" id="wTv">Am Fernseher spielen</button>
   <button class="knopf" id="wFig">Figur wechseln: ${FIG[profil.fig].name}</button>`);
   for (const b of i.querySelectorAll('[data-n]')) b.onclick = () => { n = +b.dataset.n; for (const x of i.querySelectorAll('[data-n]')) x.setAttribute('aria-pressed', x === b); };
@@ -265,7 +278,7 @@ function spielWahl(k) {
   for (const b of i.querySelectorAll('[data-k]')) b.onclick = () => { karte = b.dataset.k; for (const x of i.querySelectorAll('[data-k]')) x.setAttribute('aria-pressed', x === b); if (karte === 'uebung') i.querySelector('[data-n="2"]')?.click(); };
   $('wZufall').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'schnell', spiel: k, karte: karte === 'uebung' ? 'schloss' : karte }); }); // geübt wird nicht mit Fremden
   $('wFreund').onclick = () => mitName(() => { schliess(); lokal = null; chat = []; sende({ t: 'neu', spiel: k, karte }); });
-  $('wTv').onclick = () => tvWahl(k);
+  $('wTv').onclick = () => tvWahl(k); $('wRek').onclick = () => besten.oeffne(k, karte, () => spielWahl(k));
   $('wFig').onclick = () => profilWahl(() => spielWahl(k), k === 'hasen');
   netz();
 }
@@ -364,7 +377,7 @@ const LADEN = {
 async function spielStart() {
   ansicht?.weg?.();
   const meins = ansicht = { runde: raum.runde, bereit: false };
-  if (!istTv()) merken(raum.spiel);
+  if (!istTv()) merken(raum.spiel); besten.neueRunde();
   $('koerper').innerHTML = '<div class="leiste"></div><div id="feld"></div>';
   $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten || raum.spiel === 'huepf' || geteilt());
   let modul;
@@ -409,11 +422,13 @@ function ende(alt) {
   const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : ansicht?.bildVon?.(i) ? `<img class="echt huepfer" src="${ansicht.bildVon(i)}" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
   ${raum.spiel === 'hasen' && !schirm ? uebersicht(stand?.sp?.[raum.ich], raum.plaetze[raum.ich]?.fig) : ''}
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
+  <button class="rekknopf" id="eRek">${POKAL}<span></span></button>
   <div class="reihe"><button class="knopf" id="eHeim">${schirm ? 'Zur Lobby' : 'Andere Spiele'}</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>
   ${!schirm && menschen.length > 1 && !bereit && raum.plaetze.some(p => p.bereit) ? '<p>Die andere Person will noch einmal spielen!</p>' : ''}</div>`);
   if (alt?.status === 'ende') { e.style.animation = 'none'; e.classList.add('schonda'); }
   $('feld').append(e); if (raum.spiel === 'hasen' && !schirm && alt?.status === 'spiel') sende({ t: 'fig', fig: raum.plaetze[raum.ich].fig, ep: erfahrung(raum.plaetze[raum.ich].fig) }); // neue Erfahrung gleich melden, damit sie in der nächsten Runde zählt
 
+  besten.amEnde(); $('eRek').onclick = () => besten.oeffne(raum.spiel, raum.karte);
   $('eHeim').onclick = schirm ? () => sende({ t: 'lobby' }) : heim; if (schirm) $('eNoch').focus(); $('eNoch').onclick = () => sende({ t: 'nochmal' });
 }
 

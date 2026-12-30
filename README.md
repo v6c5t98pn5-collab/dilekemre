@@ -67,6 +67,7 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, seine Töne |
 | `spiele/sirtofilm*.js` | Todesfilme: Wen Sirto erwischt, der sieht den Film seiner Figur (Dilek Grillabend, Emre Boxring, Josef Suplex und Browserverlauf, Ayla Mondrakete, Lina Eisstockschießen, Gül Zaubershow). Verliert der Letzte sein letztes Leben, sperrt Sirto alle ein (`sirtofilm-kerker.js`). Längen: `FILM` und `KERKER` in `regeln/sirto.js`, Töne: `sirtofilmton.js`, Grundlage: `sirtofilm.js` |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
+| `regeln/rekorde.js`, `server/rekorde.js`, `spiele/bestenliste.js` | Bestenlisten: was in welchem Spiel zählt, Speicher auf dem Server (`~/.local/share/spielserver/rekorde.json`, überlebt neue Versionen), Anzeige. Ergebnisse ohne Internet reicht der Browser später nach (`dilekemre.offen`) |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |

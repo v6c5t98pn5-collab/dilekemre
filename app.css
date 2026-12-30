@@ -300,3 +300,18 @@ dialog::backdrop{background:#000000b8}
 #ende .sieger .huepfer{width:min(34vw,21vh);height:min(34vw,21vh);border-radius:24px;border:4px solid #fff;object-fit:cover;animation:huepf .6s ease-in-out infinite alternate}#ende.schirm .sieger .huepfer{width:calc(var(--e)*17);height:calc(var(--e)*17)}
 /* Fredoka hat kein Ş und ş: aus S und Häkchen zusammengesetzt, der echte Buchstabe bleibt unsichtbar im Text */
 .h-s{position:relative;display:inline-block;white-space:nowrap;width:.6em;font-style:normal;text-shadow:none;-webkit-text-fill-color:#0000}.h-s.k{width:.5em}.h-s::before,.h-s::after{content:"S";position:absolute;left:0;-webkit-text-fill-color:currentColor}.h-s.k::before{content:"s"}.h-s::after{content:"¸";left:.13em}.h-s.k::after{left:.08em}
+
+/* Bestenlisten */
+.rekspiele{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none;position:relative}.rekspiele::-webkit-scrollbar{display:none}
+.rekspiele button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--hoch);font-weight:600;white-space:nowrap}.rekspiele button[aria-pressed=true]{background:#fff;color:#12121a}
+.rekliste{display:grid;gap:12px;align-content:start;min-height:42dvh}.rekliste>p{color:var(--leise)}.rekliste .leer{padding:26px 0;text-align:center;font-weight:600}
+.rekliste ul,.rekliste ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rekplaetze li{display:flex;align-items:center;gap:10px;min-height:52px;padding:5px 12px 5px 8px;border-radius:12px;background:var(--hoch)}.rekplaetze li.ich{outline:2px solid var(--gelb);outline-offset:-2px}
+.rekplaetze .kopf,.rekalle .kopf{width:40px;height:40px;flex:none}.rekplaetze span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rekplaetze i{font-style:normal;font-size:14px;color:var(--gelb)}.rekplaetze strong{font-weight:600;white-space:nowrap}
+.rekplaetze .p{min-width:32px;height:32px;padding:0 4px;border-radius:16px;display:grid;place-items:center;font-weight:600}.rekplaetze .p1{background:#ffd33d;color:#12121a}.rekplaetze .p2{background:#d5dbe6;color:#12121a}.rekplaetze .p3{background:#e0915a;color:#12121a}
+.rekalle button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;min-height:60px;padding:8px 12px;border-radius:12px;background:var(--hoch)}.rekalle span{flex:1}.rekalle b{font-weight:600;display:block}.rekalle small{font-size:15px;color:var(--leise)}
+.pokal{width:42px;flex:none}
+.rekknopf{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:4px 16px;border-radius:12px;background:#ffffff1c;font-weight:600;line-height:1.2;max-width:min(100%,420px)}.rekknopf .pokal{width:28px}.rekknopf.neu{background:var(--gelb);color:#12121a}.rekknopf.neu .pokal path,.rekknopf.neu .pokal rect{fill:#12121a;stroke:none}.rekknopf.neu .pokal path:first-child{fill:none;stroke:#12121a}.rekknopf.neu .pokal path:last-child{display:none}
+#ende.schirm .rekknopf{font-size:calc(var(--e)*1.8);min-height:calc(var(--e)*4);max-width:none}
+@media (orientation:landscape) and (max-height:520px){.rekknopf{min-height:44px}}
+#ende{justify-content:safe center}

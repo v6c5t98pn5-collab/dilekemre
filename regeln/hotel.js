@@ -205,7 +205,7 @@ export default {
       if (m.haelt) { m.luft -= dt / ATEM; if (m.luft <= 0) { m.luft = 0; m.haelt = false; melde(s, 'japst', { i }); const v = K.verstecke[m.vk]; if (v) laerm(s, v.e, v.x, v.z, 3.5, i); } } else m.luft = Math.min(1, m.luft + dt / 5);
       if (m.vk < 0) { if ((m.schr -= dt) <= 0) { m.schr = 0.45; if (!m.duckt && m.tempo > 1.8) laerm(s, m.e, m.p[0], m.p[1], m.tempo > 3.5 ? 9 : 2.8, i); }
         if (!m.duckt && m.tempo > 1.8) s.stolper.forEach((q, k) => { const o = K.stolper[k]; if (q && o.e === m.e && Math.hypot(o.x - m.p[0], o.z - m.p[1]) < 0.4) { s.stolper[k] = 0; melde(s, 'klirr', { i, k }); laerm(s, o.e, o.x, o.z, 12, i); } }); }
-      if (s.tor >= 1 && m.e === 1 && m.vk < 0 && Math.hypot(m.p[0] - 11.5, m.p[1] - 15) < 1.5) { m.raus = true; melde(s, 'draussen', { i }); }
+      if (s.tor >= 1 && m.e === 1 && m.vk < 0 && Math.hypot(m.p[0] - 11.5, m.p[1] - 15) < 1.5) { m.raus = true; m.rausZeit = s.alter; melde(s, 'draussen', { i }); }
     });
     if (s.aufzugT > 0 && (s.aufzugT -= dt) <= 0) { const m = K.dinge.aufzug; melde(s, 'aufzugda'); laerm(s, 1, m.x, m.z, 11); const j = s.sp.findIndex(da); gib(s, Math.max(0, j), 'schluessel', 'buero'); }
     if (s.gram > -99) { s.gram = Math.max(-99, s.gram - dt); if (s.gram > 0) { const g = K.dinge.grammofon; if (s.er.art !== 'lauscht') laerm(s, 1, g.x - 1, g.z, 45); } }

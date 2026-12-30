@@ -1,10 +1,15 @@
 /* Spielserver: verteilt Leute auf Räume. Start: bun server/server.js */
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { Raum, Regel, sauber } from '../regeln/raum.js';
-import { SPIELE } from '../regeln/alle.js';
+import { SPIELE, FIGUREN } from '../regeln/alle.js';
+import { Rekorde } from './rekorde.js';
 
 const PORT = +(process.env.PORT || 8787), ERLAUBT = /^https:\/\/(www\.)?dilekemre\.de$/;
 const raeume = new Map(), leute = new Map(); // leute: key → ws
+// Bestenlisten: nur der echte Dienst schreibt in die echte Datei, Testserver merken sich alles nur bis zum Ende
+const rekorde = new Rekorde(process.env.REKORD_DATEI || (process.env.VERSION_DATEI ? homedir() + '/.local/share/spielserver/rekorde.json' : null));
+const gebucht = new Set(); // Ergebnisse vom Handy, die schon gezählt sind (falls sie doppelt ankommen)
 const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 function neuerCode() {
@@ -12,9 +17,14 @@ function neuerCode() {
   do c = Array.from({ length: 4 }, () => ZEICHEN[Math.floor(Math.random() * ZEICHEN.length)]).join(''); while (raeume.has(c));
   return c;
 }
+const figurVon = f => (Object.hasOwn(FIGUREN, f) ? f : 'emre');
+function eintragen(key, name, fig, spiel, karte, w) {
+  const ws = leute.get(key), m = rekorde.trage(key, ws?.data.name || name, figurVon(fig), spiel, karte, w);
+  if (m) ws?.send(JSON.stringify(m));
+}
 function oeffnen(spiel, offen, karte) {
   if (raeume.size >= 400) throw new Regel('Gerade ist zu viel los. Versuch es gleich noch einmal.');
-  const r = new Raum({ code: neuerCode(), spiel, karte, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden });
+  const r = new Raum({ code: neuerCode(), spiel, karte, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden, rekord: (p, ...e) => eintragen(p.key, p.name, p.fig, ...e) });
   raeume.set(r.code, r);
   return r;
 }
@@ -45,14 +55,26 @@ function bearbeiten(ws, m) {
     Object.assign(d, { key: m.key, name: sauber(m.name, 14), fig: String(m.fig), ep: m.ep });
     const alt = leute.get(d.key);
     if (alt) { d.raum = alt.data.raum; alt.data.raum = null; alt.data.ersetzt = true; alt.close(4001, 'ersetzt'); }
-    leute.set(d.key, ws); ws.subscribe('alle'); melden();
+    rekorde.profil(d.key, d.name, figurVon(d.fig)); leute.set(d.key, ws); ws.subscribe('alle'); melden();
     // Nach einer Unterbrechung zurück in den laufenden Raum
     const r = d.raum || [...raeume.values()].find(x => x.platz(d.key) >= 0 || x.tv?.key === d.key);
     if (r && !r.zu) betreten(ws, r); else { d.raum = null; ws.send('{"t":"frei"}'); }
     return;
   }
   if (!d.key) return;
-  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); d.ep = m.ep; if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig, ep: d.ep }); return; }
+  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); d.ep = m.ep; rekorde.profil(d.key, d.name, figurVon(d.fig)); if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig, ep: d.ep }); return; }
+  if (m.t === 'rekorde') { const a = m.spiel ? rekorde.liste(d.key, String(m.spiel), m.karte) : rekorde.alle(d.key); if (a) ws.send(JSON.stringify(a)); return; }
+  if (m.t === 'ergebnis') { // gegen den Computer gespielt: Das Spiel lief im Browser, hier wird nur geprüft, ob es sein kann
+    if (typeof m.nr !== 'string' || !/^[0-9a-z]{6,20}$/.test(m.nr)) return;
+    const nr = d.key + m.nr, jetzt = Date.now();
+    if (!gebucht.has(nr)) {
+      d.buchbar = Math.min(10, (d.buchbar ?? 10) + (jetzt - (d.gebucht ?? jetzt)) / 15000); d.gebucht = jetzt; // auf Dauer höchstens vier pro Minute
+      if (d.buchbar < 1) return; // das Handy schickt es später noch einmal
+      d.buchbar--; gebucht.add(nr); if (gebucht.size > 5000) gebucht.delete(gebucht.values().next().value);
+      eintragen(d.key, FIGUREN[figurVon(m.fig)], figurVon(m.fig), m.spiel, m.karte, m.w);
+    }
+    ws.send(JSON.stringify({ t: 'gebucht', nr: m.nr })); return;
+  }
   if (m.t === 'neu' || m.t === 'schnell') {
     if (!Object.hasOwn(SPIELE, m.spiel)) return;
     if (m.tv === true) { // Fernseher: nur Bildschirm, kein Platz
@@ -102,6 +124,8 @@ const server = Bun.serve({
 });
 console.log('Spielserver läuft auf Port ' + PORT);
 
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { rekorde.sichern(); process.exit(0); });
+
 /* Neue Version online? Dann neu starten (macht systemd), sobald niemand spielt, spätestens nach 15 Minuten. */
 const V = process.env.VERSION_DATEI;
 if (V && existsSync(V)) {
@@ -111,6 +135,6 @@ if (V && existsSync(V)) {
   setInterval(() => {
     if (lies() === start) { seit = 0; return; }
     seit ||= Date.now();
-    if (![...raeume.values()].some(r => r.status === 'spiel') || Date.now() - seit > 900000) process.exit(0);
+    if (![...raeume.values()].some(r => r.status === 'spiel') || Date.now() - seit > 900000) { rekorde.sichern(); process.exit(0); }
   }, 5000);
 }

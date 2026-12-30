@@ -122,7 +122,7 @@ export default {
       if (bots.includes(i)) lauf(s, i, dt, menschen);
       if (m.licht) m.akku = Math.max(0, m.akku - 0.62 * dt);
       s.akkus.forEach((t, k) => { if (!t && m.akku < 92 && Math.hypot(K.akkus[k][0] - m.p[0], K.akkus[k][1] - m.p[2]) < 1.5) { s.akkus[k] = 1; m.akku = Math.min(100, m.akku + 55); melde(s, 'akku', { i }); } });
-      if (s.n >= SEITEN && Math.hypot(m.p[0] - K.tor[0], m.p[2] - K.tor[1]) < 2.6) { m.raus = true; melde(s, 'raus', { i }); }
+      if (s.n >= SEITEN && Math.hypot(m.p[0] - K.tor[0], m.p[2] - K.tor[1]) < 2.6) { m.raus = true; m.rausZeit = s.alter; melde(s, 'raus', { i }); }
     });
     laida(s, dt);
     if (!s.sp.some(m => !m.raus && !m.fort && m.hp > 0)) s.ende = 6.5; // Schlussszene

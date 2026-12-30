@@ -3,13 +3,14 @@
 import { SPIELE, FIGUREN } from './alle.js';
 import { Regel, nein, mischen } from './hilfe.js';
 import { epGut, stufeVon } from './hasenstufen.js';
+import { ergebnis } from './rekorde.js';
 
 const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
 export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
 
 export class Raum {
-  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {} }) {
-    Object.assign(this, { code, spiel, offen, leer, geaendert });
+  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {}, rekord = () => {} }) {
+    Object.assign(this, { code, spiel, offen, leer, geaendert, rekord }); // rekord(platz, spiel, karte, wert): Ergebnis für die Bestenliste
     this.regeln = SPIELE[spiel];
     const k = this.regeln.karten; this.karte = k?.includes(karte) ? karte : k?.[0];
     this.status = 'warten'; // warten | spiel | ende
@@ -71,6 +72,7 @@ export class Raum {
   }
   /* Alle Handys sind weg: Der Fernseher wartet in der Lobby auf neue. */
   zurLobby() {
+    if (this.status === 'spiel') this.plaetze.forEach((_, i) => this.notiere(i));
     for (const i of [...this.uhren.keys()]) this.uhrWeg(i);
     clearInterval(this.takt); clearTimeout(this.autoUhr); this.autoUhr = null;
     this.plaetze = this.plaetze.filter(p => !p.bot && p.da);
@@ -83,6 +85,7 @@ export class Raum {
     if (i < 0) return;
     const p = this.plaetze[i];
     if (this.status === 'spiel') {
+      this.notiere(i);
       Object.assign(p, { bot: true, key: null, senden: null, da: true }); this.uhrWeg(i);
       this.sage(`${p.name} ist gegangen. Der Computer spielt weiter.`);
     } else { this.plaetze.splice(i, 1); this.sage(`${p.name} ist gegangen.`); if (this.status === 'ende') this.status = 'warten'; }
@@ -103,6 +106,7 @@ export class Raum {
     this.ende = setTimeout(() => { if (!this.menschen().some(p => p.da)) this.schliessen(); }, ms);
   }
   schliessen() {
+    if (this.status === 'spiel') this.plaetze.forEach((_, i) => this.notiere(i));
     this.zu = true;
     for (const u of this.uhren.values()) clearTimeout(u.t);
     this.uhren.clear(); clearInterval(this.takt); clearTimeout(this.ende); clearTimeout(this.los); clearTimeout(this.autoUhr); clearTimeout(this.tvUhr);
@@ -251,7 +255,13 @@ export class Raum {
     for (const i of [...this.uhren.keys()]) this.uhrWeg(i);
     e.sieger.forEach(i => { this.plaetze[i].siege++; });
     this.allen();
+    this.plaetze.forEach((_, i) => this.notiere(i, e.sieger));
     return true;
+  }
+  /* Ergebnis eines Menschen für die Bestenliste melden */
+  notiere(i, sieger) {
+    const p = this.plaetze[i], w = p.bot ? null : ergebnis(this.spiel, this.karte, this.s, i, sieger);
+    if (w !== null) this.rekord(p, this.spiel, this.karte, w);
   }
 
   // ---- Senden ----
