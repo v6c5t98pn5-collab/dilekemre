@@ -26,7 +26,7 @@ const PLAN = {
   // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
   pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', P: '#3d92ea', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch
     k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05).b(0.47, 0.09, 0.43, '#8fd0f8', 0, 0.55, 0.0); }),
-  yumus: () => sittich({ G: '#fff08a', H: '#fff7b8', L: '#86cffa', B: '#b4e3fd', D: '#4aa9e6', N: '#5aa9f0', C: '#ff9fb4', P: '#4aa9e6', F: '#fff08a', E: '#86cffa', U: '#fff08a', V: '#5fb8ee' }),
+  yumus: () => sittich({ G: '#fff5a3', H: '#fffbd2', L: '#86cffa', B: '#b4e3fd', D: '#4aa9e6', N: '#5aa9f0', C: '#ff9fb4', P: '#4aa9e6', F: '#fff5a3', E: '#86cffa', U: '#fff08a', V: '#5fb8ee' }),
   yusuf() {
     const R = '#ff8fc3', H = '#ffd3e6', D = '#f06aa8', k = neu().b(0.46, 0.4, 0.46, R, 0, 0.29, 0.04).b(0.32, 0.28, 0.05, H, 0, 0.28, -0.2).b(0.5, 0.42, 0.42, R, 0, 0.66, -0.06).b(0.26, 0.17, 0.08, H, 0, 0.56, -0.28).b(0.08, 0.055, 0.05, '#e0447f', 0, 0.635, -0.315).b(0.09, 0.07, 0.03, W, 0, 0.5, -0.31);
     augen(k, 0.165, 0.7, -0.275, 0.1); paar(k, 0.09, 0.05, 0.03, '#ff5f9f', 0.2, 0.585, -0.265); paar(k, 0.16, 0.1, 0.26, H, 0.14, 0.05, -0.1); paar(k, 0.12, 0.2, 0.12, D, 0.19, 0.32, -0.16); k.b(0.22, 0.2, 0.16, W, 0, 0.26, 0.32).b(0.14, 0.12, 0.08, '#fff4f9', 0, 0.28, 0.42);

@@ -299,4 +299,4 @@ dialog::backdrop{background:#000000b8}
 /* Hüpf rüber: Bild der gewählten Figur am Ende */
 #ende .sieger .huepfer{width:min(34vw,21vh);height:min(34vw,21vh);border-radius:24px;border:4px solid #fff;object-fit:cover;animation:huepf .6s ease-in-out infinite alternate}#ende.schirm .sieger .huepfer{width:calc(var(--e)*17);height:calc(var(--e)*17)}
 /* Fredoka hat kein Ş und ş: aus S und Häkchen zusammengesetzt, der echte Buchstabe bleibt unsichtbar im Text */
-.h-s{position:relative;display:inline-block;width:.6em;font-style:normal;text-shadow:none;-webkit-text-fill-color:#0000}.h-s.k{width:.5em}.h-s::before,.h-s::after{content:"S";position:absolute;left:0;-webkit-text-fill-color:currentColor}.h-s.k::before{content:"s"}.h-s::after{content:"¸";left:.13em}.h-s.k::after{left:.08em}
+.h-s{position:relative;display:inline-block;white-space:nowrap;width:.6em;font-style:normal;text-shadow:none;-webkit-text-fill-color:#0000}.h-s.k{width:.5em}.h-s::before,.h-s::after{content:"S";position:absolute;left:0;-webkit-text-fill-color:currentColor}.h-s.k::before{content:"s"}.h-s::after{content:"¸";left:.13em}.h-s.k::after{left:.08em}
