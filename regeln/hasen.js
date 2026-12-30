@@ -56,15 +56,16 @@ function knall(s, i, A, p) {
   for (const w of [...s.wolf]) { const k = f(w.p, 0.7); if (k) { const l = weite(w.p, p) || 1; wolfTrifft(s, i, w, Math.round(A.schaden * k * v), SCHUB, [(w.p[0] - p[0]) / l, 0.3, (w.p[2] - p[2]) / l]); } } for (const r of s.raben) { const k = r.art === 'weg' ? 0 : f(r.p, r.p[1]); if (k) rabeGetroffen(s, i, r, Math.round(A.schaden * k * v)); } if (G) { const k = f(G.p, 1.6); if (k) bossTrifft(s, i, Math.round(A.schaden * k * v), false); }
 }
 function rabeGetroffen(s, i, r, menge) { const G = s.gundi; if (!G || G.tot || G.neu > 0) return; meld(s, 'wtreffer', { i, id: r.id, menge }); if (rabeTrifft(s, r, menge, meld)) { lohn(s, i, 100, 0.4); beute(s, i, EP.rabe); } }
+/* Wer den Boss besiegt, steht im Ereignis gtot und in s.letzter: Ihn zeigt danach der Film bei allen */
 function bossTrifft(s, i, menge, kopf) {
   const G = s.gundi; if (!G || G.tot || G.neu > 0 || s.aus) return; if (G.tut?.art === 'fressen') menge = Math.round(menge * 0.4); if (s.kraft.sofort > 0) menge = Math.round(menge * 1.5);
   if (G.art === 'sirto') { // Eispanzer in Phase 3; benommen nimmt er mehr Schaden; keine Phase lässt sich überspringen
     if (G.tut?.art === 'wandel') return; sirtoZuckt(s, G, meld); menge = Math.max(1, Math.round(menge * (G.schild ? 0.15 : G.wund > 0 ? 1.5 : 1))); const grenze = G.max * SGRENZE[G.phase], alt = G.hp; G.hp = Math.max(grenze, G.hp - menge); s.sp[i].d += alt - G.hp; lohn(s, i, (alt - G.hp) * 0.15); meld(s, 'gtreffer', { i, menge, kopf, panzer: G.schild ? 1 : 0 });
     if (G.hp > grenze + 0.01) return; if (G.phase < 4) { G.phase++; G.tut = { art: 'wandel', t: G.phase === 4 ? VERWANDLUNG : 2.4 }; G.hops = null; G.p[1] = 0; s.wellen = []; s.zonen = []; s.schnitte = []; alleLernen(s, EP.phase[G.phase]); if (G.phase === 3 || G.phase === 4) s.wolf = s.wolf.filter(w => w.art !== 'klon'); return meld(s, 'phase', { n: G.phase }); }
-    G.hp = 0; G.tot = 1; G.tut = null; s.wolf = []; s.kommt = []; s.zonen = []; s.wellen = []; s.schnitte = []; s.sieg = 1; alleLernen(s, EP.sirto); s.ende = 27; s.sp.forEach(m => { m.fluch = null; }); return meld(s, 'gtot', { i, p: R(G.p) });
+    G.hp = 0; G.tot = 1; G.tut = null; s.letzter = i; s.wolf = []; s.kommt = []; s.zonen = []; s.wellen = []; s.schnitte = []; s.sieg = 1; alleLernen(s, EP.sirto); s.ende = 27; s.sp.forEach(m => { m.fluch = null; }); return meld(s, 'gtot', { i, p: R(G.p) });
   }
   G.hp = Math.max(0, G.hp - menge); s.sp[i].d += menge; lohn(s, i, menge * 0.25); meld(s, 'gtreffer', { i, menge, kopf });
-  if (!G.hp) { G.tot = 1; G.tut = null; s.stein = []; s.zwischen = ZWISCHEN; alleLernen(s, EP.gundi); s.sp.forEach(m => { m.fluch = null; }); meld(s, 'gtot', { i, p: R(G.p) }); return; }
+  if (!G.hp) { G.tot = 1; G.tut = null; s.letzter = i; s.stein = []; s.zwischen = ZWISCHEN; alleLernen(s, EP.gundi); s.sp.forEach(m => { m.fluch = null; }); meld(s, 'gtot', { i, p: R(G.p) }); return; }
   const ph = G.hp > G.max * 0.66 ? 0 : G.hp > G.max * 0.33 ? 1 : 2; if (ph > G.phase) { G.phase = ph; G.tut = { art: 'wandel', t: 2.4 }; G.pause = 0.4; meld(s, 'phase', { n: ph }); }
 }
 
@@ -219,13 +220,13 @@ function gaben(s, dt) {
     if (G.id === 'sofort') s.kraft.sofort = 15; if (G.id === 'doppelt') s.kraft.doppelt = 25; if (G.id === 'muni') s.sp.forEach((m, k) => s.waffen[k].forEach((A, w) => { if (A && m.mag[w] + m.mun[w] > 0) m.mun[w] = Math.max(m.mun[w], A.magazin * (A.magazin < 6 ? 6 : 4)); })); if (G.id === 'atom') for (const w of [...s.wolf]) wolfTrifft(s, i, w, Math.ceil(w.hp), SCHUB, [Math.random() - 0.5, 0.5, Math.random() - 0.5]); return false; });
 }
 /* Nach der Szene: neue Kraft, ein Leben dazu, das vierte Rudel ist unterwegs */
-function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.stein = []; s.zeit = DAUER2; s.pause = 8; s.vorrat = 26 + s.sp.length * 4; s.sp.forEach(m => { m.rest = Math.min(ROLLEN, m.rest + 1); m.fluch = null; if (m.tot > 0) m.tot = 0.01; else { m.hp = m.max; m.schutz = 3; } }); meld(s, 'akt2'); }
+function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.letzter = -1; s.stein = []; s.zeit = DAUER2; s.pause = 8; s.vorrat = 26 + s.sp.length * 4; s.sp.forEach(m => { m.rest = Math.min(ROLLEN, m.rest + 1); m.fluch = null; if (m.tot > 0) m.tot = 0.01; else { m.hp = m.max; m.schutz = 3; } }); meld(s, 'akt2'); }
 const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 1, 1.22, 1.32][s.sp.length]), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
 
 export default {
   id: 'hasen', geteilt: true, min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),
   neu(n, rnd, namen, figs = [], id = 'lager', eps = []) {
-    const K = HASENKARTEN[id], s = { karte: id, zeit: DAUER, ev: [], aus: null, ende: 0, nr: 0, weg: [], hase: [], vorrat: VORRAT + n * 6, hneu: 0, weggefressen: 0, wolf: [], kommt: [], wneu: 0, welle: 0, akt: 1, zwischen: 0, sieg: 0, pause: 14, gundi: null, stein: [], zonen: [], wellen: [], schnitte: [], raben: [], weiter: [], film: 0, planet: -1, gabe: [], kraft: { sofort: 0, doppelt: 0 }, herz: K.herzen.map(() => 0), waffen: Array.from({ length: n }, (_, i) => [...(ARSENAL[figs[i]] || ARSENAL.emre), null, null]),
+    const K = HASENKARTEN[id], s = { karte: id, zeit: DAUER, ev: [], aus: null, ende: 0, nr: 0, weg: [], hase: [], vorrat: VORRAT + n * 6, hneu: 0, weggefressen: 0, wolf: [], kommt: [], wneu: 0, welle: 0, akt: 1, zwischen: 0, sieg: 0, letzter: -1, pause: 14, gundi: null, stein: [], zonen: [], wellen: [], schnitte: [], raben: [], weiter: [], film: 0, planet: -1, gabe: [], kraft: { sofort: 0, doppelt: 0 }, herz: K.herzen.map(() => 0), waffen: Array.from({ length: n }, (_, i) => [...(ARSENAL[figs[i]] || ARSENAL.emre), null, null]),
       boden: K.waffen.map(([x, z], i) => ({ p: [x, 0, z], w: i % 3, weg: 0 })), sp: Array.from({ length: n }, (_, i) => ({ p: [...K.start[i], 0], l: 1, hp: LEBEN, tot: 0, rest: ROLLEN, schutz: 3, h: 0, k: 0, d: 0, w: 3, mun: [0, 0, 0, 0, 0], mag: [0, 0, 0, 0, 0], extra: -1, max: LEBEN, pkt: 0, perks: [], pap: 0, ruhe: 0, lad: null, hal: 0, schuss: 0, fluch: null, v: [0, 0], alt: null })) };
     s.sp.forEach((m, i) => { m.ep0 = m.ep = epGut(eps?.[i]); m.st = stufeVon(m.ep); const b = m.b = boni(m.st); m.max += b.leben; m.hp = m.max; m.pkt = b.punkte; if (b.waffe) { m.mag[0] = s.waffen[i][0].magazin; m.mun[0] = m.mag[0] * 2; } if (b.extra) sonder(s, i, Math.floor(Math.random() * EXTRA.length)); });
     for (let i = 0; i < 9 + n; i++) neuerHase(s); return s;
@@ -271,7 +272,7 @@ export default {
   },
   ende: s => s.aus,
   sicht: s => ({
-    zeit: Math.ceil(s.zeit), ev: s.ev, welle: s.welle, offen: s.wolf.length + s.kommt.length, weg: s.weg, tot: s.weggefressen, herz: s.herz.map(h => h <= 0), boden: s.boden.map(b => (b.weg ? -1 : b.w === SCHUB ? 10 + b.x : b.w)), schluss: s.ende > 0, akt: s.akt, zwischen: s.zwischen > 0 ? 1 : 0, pause: s.pause > 0 && !s.gundi ? Math.ceil(s.pause) : 0,
+    zeit: Math.ceil(s.zeit), ev: s.ev, welle: s.welle, offen: s.wolf.length + s.kommt.length, weg: s.weg, tot: s.weggefressen, herz: s.herz.map(h => h <= 0), boden: s.boden.map(b => (b.weg ? -1 : b.w === SCHUB ? 10 + b.x : b.w)), schluss: s.ende > 0, akt: s.akt, zwischen: s.zwischen > 0 ? 1 : 0, letzter: s.letzter, pause: s.pause > 0 && !s.gundi ? Math.ceil(s.pause) : 0,
     gabe: s.gabe.map(g => [g.id, g.w, g.p[0], g.p[2], rund(g.t)]), kraft: [Math.ceil(s.kraft.sofort), Math.ceil(s.kraft.doppelt)], zonen: s.zonen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), q.r, rund(q.t / q.max), q.art || 0]), wellen: s.wellen.map(q => [q.id, rund(q.p[0]), rund(q.p[2]), rund(q.r)]), szene: inSzene(s) ? rund(s.gundi.neu - AUFTRITT) : 0, weiter: s.weiter.length, schnitte: s.schnitte.map(q => [q.id, SARTEN.indexOf(q.art), rund(q.von[0] + q.r[0] * q.a), rund(q.von[1] + q.r[2] * q.a), rund(q.w)]), raben: s.raben.map(r => [r.k, ...R(r.p), r.art, ...r.ziel.map(rund)]),
     hase: s.hase.map(h => [h.id, ...R(h.p), h.v || 0, h.gold ? 1 : 0, h.f]), wolf: s.wolf.map(w => [w.id, ARTEN.indexOf(w.art), ...R(w.p), Math.round(w.hp / WOLF[w.art].hp * 100), (w.eis > 0 ? 1 : 0) + (w.brand > 0 ? 2 : 0) + (w.wild > 0 ? 4 : 0) + (w.satz ? 8 : 0)]), stein: s.stein.map(w => [w.id, w.art, w.gross ? 1 : 0, ...R(w.p), ...R(w.v)]),
     gundi: s.gundi && { art: s.gundi.art, schild: s.gundi.schild ? 1 : 0, an: Number(s.gundi.tut?.an) || 0, wund: s.gundi.wund > 0 ? 1 : 0, p: R(s.gundi.p), hp: Math.ceil(s.gundi.hp), max: s.gundi.max, phase: s.gundi.phase, neu: s.gundi.neu > 0, tut: s.gundi.tut?.art || null, t: rund(s.gundi.tut?.t || 0), teil: s.gundi.tut?.teil || null, wen: s.gundi.tut?.i ?? s.gundi.ziel, tot: !!s.gundi.tot },

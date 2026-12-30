@@ -33,9 +33,9 @@ export function sirtoPose(S, g, { s, dt, l, seit }) {
 const schlag = (g, s, i, k = 1) => g.fl.forEach(w => { w.rotation.z = w.s * (k ? Math.sin(s * 22 + i) * 0.75 + 0.15 : -1.15); });
 const hoppel = (h, w, l) => { const sp = l ? Math.abs(Math.sin(w * 4.4)) : 0; h.g.rotation.x = l ? Math.cos(w * 4.4) * 0.25 : 0; h.v.rotation.x = -sp * 0.9; h.h.rotation.x = sp * 1.1; return sp * 0.26; };
 
-/* Nach Gundi: Der Hase springt Dilek in die Arme, die Vögel landen. Dann erlischt das Licht, und Sirto holt sich den Hasen */
+/* Nach Gundi: Der Hase springt dem in die Arme, der den letzten Treffer hatte (fig). Dann erlischt das Licht, und Sirto holt sich den Hasen */
 export class Raub extends Gluecklich {
-  constructor(sz, fx, K, ton, ansage) { super(sz, fx, K, () => ton('lied')); Object.assign(this, { ton, ansage, froh: true, st: 0, bis: 7.2 }); this.S = Object.assign(sirto(), { lauf: 0 }); this.S.kaefig.visible = false; this.S.g.visible = false; this.S.g.rotation.order = 'YXZ'; this.g.add(this.S.g); this.blau = new T.PointLight('#6fc4ff', 0, 14, 1.3); this.g.add(this.blau); }
+  constructor(sz, fx, K, ton, ansage, fig) { super(sz, fx, K, () => ton('lied'), fig); Object.assign(this, { ton, ansage, froh: true, st: 0, bis: 7.2 }); this.S = Object.assign(sirto(), { lauf: 0 }); this.S.kaefig.visible = false; this.S.g.visible = false; this.S.g.rotation.order = 'YXZ'; this.g.add(this.S.g); this.blau = new T.PointLight('#6fc4ff', 0, 14, 1.3); this.g.add(this.blau); }
   weg() { this.sz.remove(this.g); this.an = false; }
   schritt(dt, s) {
     const t = this.t + dt, S = this.S, h = this.h, d = this.d, einmal = (n, z, f) => { if (t >= z && this.st < n) { this.st = n; f(); } }, welt = (x, y, z) => [x + this.o[0], y, z + this.o[2]];
@@ -44,12 +44,12 @@ export class Raub extends Gluecklich {
     if (t < this.bis) return; this.licht.intensity = 14 * Math.max(0.12, 1 - (t - this.bis) * 0.9); this.blau.intensity = 9 * weich((t - 8.4) / 1.2);
     // Vögel erschrecken und fliegen davon
     this.v.forEach((q, i) => { const k = Math.max(0, t - 8.7 - i * 0.12); if (k > 0) { schlag(q, s, i); q.position.set([-0.17, 0.06, 0.26][i] + (i - 1) * k * 2.6, 1.35 + k * k * 1.7 + k, -0.45 - k * 1.5); q.rotation.y = (1 - i) * 0.9; } });
-    // Sirto: Augen im Dunkeln, Satz über Dilek, steht mit dem Hasen im Maul, rennt weg
+    // Sirto: Augen im Dunkeln, Satz über die Figur, steht mit dem Hasen im Maul, rennt weg
     const A = [-3.6, 0, 7.4], B = [2.1, 0, -0.9], C = [9.5, 0, 1.6]; let p = A, w = Math.atan2(-(B[0] - A[0]), -(B[2] - A[2])), l = 0, y = 0, z = { phase: 1, neu: false, tut: null, fang: t > 9.7 };
     if (t < 9.6) { const k = weich((t - 8.4) / 1.2); p = [misch(A[0] - 1.2, A[0], k), 0, misch(A[2] + 2.6, A[2], k)]; l = 0.5; } else if (t < 10.3) { const k = (t - 9.6) / 0.7; p = [misch(A[0], B[0], k), 0, misch(A[2], B[2], k)]; y = Math.sin(k * Math.PI) * 1.5; l = 1; } else if (t < 12.8) { p = B; w = misch(w, 0.42, weich((t - 10.3) / 0.6)); } else { const k = (t - 12.8) / 1.5; w = misch(0.42, Math.atan2(-(C[0] - B[0]), -(C[2] - B[2])), weich(k * 2.4)); const q = Math.max(0, k - 0.18) / 0.82; p = [misch(B[0], C[0], q * q * 1.6), 0, misch(B[2], C[2], q * q * 1.6)]; l = k > 0.15 ? 1 : 0; if (k > 1.3) S.g.visible = false; if (q > 0.55) y = Math.sin(Math.min(1, (q - 0.55) / 0.6) * Math.PI) * 1.4; }
     S.lauf += dt * 9 * l; S.g.position.set(p[0], y, p[2]); S.g.rotation.y = w; sirtoPose(S, z, { s, dt, l, seit: 1 }); if (S.g.visible) this.blau.position.set(p[0] - Math.sin(w) * 2.6, 3.2, p[2] - Math.cos(w) * 2.6 - 0.5); if (S.g.visible && l && t > 12.8 && Math.random() < 0.6) this.fx.splitter(welt(p[0], 0.2, p[2]), '#e8f4ff', 2, 3, { t: 0.7 });
     if (t > 9.98 && t < 15) { this.g.updateMatrixWorld(true); S.maul.getWorldPosition(V); this.g.worldToLocal(V); h.g.position.set(V.x, V.y - 0.68, V.z); h.g.scale.setScalar(1.35); h.g.rotation.set(0.5 + Math.sin(s * 14) * 0.18, S.g.rotation.y + 1.2, Math.sin(s * 11) * 0.25); h.h.rotation.x = Math.sin(s * 17) * 0.8; h.v.rotation.x = Math.sin(s * 15) * 0.7; h.g.visible = S.g.visible; h.ohren.forEach(o => { o.rotation.x = 0.9; }); }
-    // Dilek dreht sich um, fällt hin und streckt die Hand nach dem Hasen aus
+    // Die Figur dreht sich um, fällt hin und streckt die Hand nach dem Hasen aus
     d.g.rotation.z = 0; if (t < 9.9) { d.k.rotation.set(0, misch(0, 1.1, weich((t - 7.9) / 0.6)), 0); } else { const f = weich((t - 9.95) / 0.45), a = weich((t - 11.6) / 1.1); d.g.position.set(-0.35 * f, misch(0, 0.12, f) - 0.42 * a, 0.3 * f); d.g.rotation.x = 1.25 * f * (1 - a) - 0.08 * a; d.g.rotation.y = misch(0.12, -0.75, a); d.b.forEach(b => { b.rotation.x = 1.45 * a; }); d.oben.rotation.x = -0.2 * a; d.k.rotation.set(misch(0, 0.25, a) - (t > 14.6 ? 0.55 * weich((t - 14.6) / 0.8) : 0), 0.1, 0); }
   }
   kamera(cam) {
@@ -61,12 +61,12 @@ export class Raub extends Gluecklich {
   }
 }
 
-/* Großes Ende: Der befreite Hase springt Dilek in die Arme, und der ganze Wald kommt: Rehe, Bambis, Hasen, ein Schwarm Vögel und viele Herzen */
+/* Großes Ende: Der befreite Hase springt dem in die Arme, der Sirto besiegt hat (fig), und der ganze Wald kommt: Rehe, Bambis, Hasen, ein Schwarm Vögel und viele Herzen */
 export class Finale extends Gluecklich {
-  constructor(sz, fx, K, ton, handy) {
-    super(sz, fx, K, () => ton('festlied')); this.froh = true; this.licht.intensity = 20; this.licht.distance = 16; this.handy = handy; this.schar = []; this.viele = []; this.hz2 = 0;
+  constructor(sz, fx, K, ton, handy, fig) {
+    super(sz, fx, K, () => ton('festlied'), fig); this.froh = true; this.licht.intensity = 20; this.licht.distance = 16; this.handy = handy; this.schar = []; this.viele = []; this.hz2 = 0;
     const frei = (x, z, r) => !K.boxen.some(b => b.y0 < 1.2 && x + this.o[0] > b.x0 - r && x + this.o[0] < b.x1 + r && z + this.o[2] > b.z0 - r && z + this.o[2] < b.z1 + r), belegt = [];
-    // Winkel 0 = hinter Dilek; vor der Kamera bleibt Platz, dort sitzen nur kleine Tiere
+    // Winkel 0 = hinter der Figur; vor der Kamera bleibt Platz, dort sitzen nur kleine Tiere
     const stell = (art, w0, R0, r) => { for (let v = 0; v < 46; v++) { const w = w0 + (v % 2 ? 1 : -1) * Math.floor(v / 2) * 0.13, R = R0 + (v % 5) * 0.22, x = Math.sin(w) * R, z = Math.cos(w) * R - 0.2; if (!frei(x, z, r) || belegt.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r)) continue; belegt.push([x, z, r]); let u = w, L = 6.5; for (let k = 0; k < 14; k++) { const a = w + (k % 2 ? 1 : -1) * k * 0.08; if ([0.3, 0.55, 0.8, 1].every(f => frei(x + Math.sin(a) * L * f, z + Math.cos(a) * L * f, r * 0.8))) { u = a; break; } if (k === 13) L = 3; } this.schar.push({ art, m: art === 'hase' ? hase(this.schar.length % 4) : reh(art), x, z, u, L, t0: 5.2 + this.schar.length * 0.17, w: 0 }); return; } };
     for (const [a, w, R, r] of [['hirsch', 0.25, 2.9, 0.55], ['reh', -0.75, 2.4, 0.5], ['reh', 1.15, 2.35, 0.5], ['bambi', -1.55, 1.7, 0.36], ['bambi', 1.75, 1.65, 0.36], ['bambi', -0.2, 1.65, 0.36], ['reh', -1.35, 3.4, 0.5], ['bambi', 2.3, 2.5, 0.34], ['reh', 1.9, 3.5, 0.5]]) stell(a, w, R, r); for (let i = 0; i < 12; i++) stell('hase', i * 0.53, i % 3 ? 1.25 : 2.1, 0.2);
     for (const q of this.schar) { q.m.g.visible = false; q.m.g.rotation.order = 'YXZ'; if (q.art === 'hase') q.m.g.scale.setScalar(1.15); this.g.add(q.m.g); }

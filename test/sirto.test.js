@@ -5,6 +5,7 @@ import { AUFTRITT, FINISHER, PLANETEN, SZENE } from '../regeln/sirto.js';
 import { SCHNITT, SCHNITTSCHADEN, schnitt } from '../regeln/sirtowaffen.js';
 import { EPMAX, STUFEN, boni, epAb, epGut, stufeVon } from '../regeln/hasenstufen.js';
 import { HASENKARTEN } from '../regeln/hasenkarten.js';
+import { EXTRA, SCHUB } from '../regeln/hasenextra.js';
 import { Raum } from '../regeln/raum.js';
 /* Spiel, das gerade bei Sirto ankommt; mit film=false beginnt der Kampf sofort */
 function boss(n = 1, { id = 'lager', film = false, phase = 0 } = {}) {
@@ -51,4 +52,17 @@ test('Stufen: unsinnige Erfahrung wird abgefangen, Vorteile sind begrenzt und wi
 test('Der Raum gibt Erfahrung geprüft weiter; andere Spiele bleiben unberührt', () => {
   const post = [], r = new Raum({ code: 'T', spiel: 'hasen', karte: 'lager' }); r.rein('a', { name: 'A', fig: 'dilek', ep: 1e9 }, m => post.push(m)); r.nachricht('a', { t: 'fig', fig: 'emre', ep: epAb(5) }); expect(post.findLast(m => m.t === 'raum').plaetze[0]).toMatchObject({ fig: 'emre', st: 5 }); r.starten(); expect(r.s.sp[0].st).toBe(5); r.schluss?.(); clearInterval(r.takt); clearTimeout(r.uhr);
   const u = new Raum({ code: 'U', spiel: 'uno' }), p2 = []; u.rein('a', { name: 'A', fig: 'dilek', ep: 1e9 }, m => p2.push(m)); expect(p2.findLast(m => m.t === 'raum').plaetze[0].st).toBeUndefined();
+});
+/* Der Film nach dem Sieg zeigt den, der den letzten Treffer hatte: Ereignis und Stand müssen ihn nennen */
+const gleich = (art, n = 2) => { let s; if (art === 'sirto') s = boss(n, { phase: 4 }); else { s = hasen.neu(n, Math.random, [], [], 'lager'); s.welle = 3; s.pause = 0.01; for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []); s.gundi.neu = 0; } expect(s.gundi.art).toBe(art); expect(hasen.sicht(s).letzter).toBe(-1); s.vorrat = 0; s.hase = []; s.gundi.hp = 1; s.gundi.schild = false; s.gundi.tut = null; s.sp.forEach((m, i) => { m.schuss = 0; m.p = [s.gundi.p[0] + i * 0.4, 0, s.gundi.p[2] + 1.6, 0, 0]; }); s.ev = []; return s; };
+const nennt = (s, i) => { expect(alle(s, 'gtot').map(e => e.i)).toEqual([i]); expect(hasen.sicht(s).letzter).toBe(i); }, hau = (s, i, w = 3) => hasen.zug(s, i, { tu: 'schuss', w, r: [0, 0, -1], t: [{ id: 'g', n: 1 }] });
+for (const art of ['gundi', 'sirto']) test(`Letzter Treffer gegen ${art}: Ereignis und Stand nennen den Richtigen, auch Helfer, Sonderwaffen und wenn andere ausgeschieden sind`, () => {
+  for (const i of [0, 1]) { const s = gleich(art); hau(s, i); nennt(s, i); hau(s, 1 - i); nennt(s, i); } // wer danach noch schlägt, ändert nichts
+  const a = gleich(art); a.sp[0].d = 9999; a.sp[0].tot = 9999; a.sp[0].rest = 0; hau(a, 0); expect(a.letzter).toBe(-1); hau(a, 1); nennt(a, 1); // der andere hat mehr Schaden gemacht und ist ausgeschieden
+  for (const x of EXTRA) { const s = gleich(art); s.waffen[1][SCHUB] = x; s.sp[1].mag[SCHUB] = x.magazin; hau(s, 1, SCHUB); expect([x.name, s.letzter]).toEqual([x.name, 1]); nennt(s, 1); }
+  let s; for (let v = 0; v < 20 && !(s?.letzter >= 0); v++) { s = gleich(art, 3); s.sp[0].tot = s.sp[1].tot = 9999; s.sp[0].rest = s.sp[1].rest = 0; for (let t = 0; t < 200 && s.letzter < 0; t++) { const m = s.sp[2]; m.hp = m.max; m.schutz = 1; s.zeit = 500; hasen.tick(s, 0.05, [2]); } } nennt(s, 2); // Computer-Helfer
+});
+test('Nach Gundis Film beginnt der letzte Treffer von vorn; wer die Runde verlässt, bleibt im Film', () => {
+  const s = gleich('gundi'); hau(s, 1); for (let t = 0; t < 23; t += 0.05) hasen.tick(s, 0.05, []); expect(s.akt).toBe(2); expect(hasen.sicht(s).letzter).toBe(-1);
+  const r = new Raum({ code: 'L', spiel: 'hasen', karte: 'lager' }), post = []; r.rein('a', { name: 'A', fig: 'emre' }, m => post.push(m)); r.rein('b', { name: 'B', fig: 'dilek' }, () => {}); r.starten(); clearInterval(r.takt); r.s = gleich('sirto'); hau(r.s, 1); r.raus('b'); r.stand(); expect(post.findLast(m => m.t === 'stand').v.letzter).toBe(1); expect(post.findLast(m => m.t === 'raum').plaetze[1]).toMatchObject({ name: 'B', fig: 'dilek', bot: true }); r.schliessen();
 });

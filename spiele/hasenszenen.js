@@ -1,4 +1,4 @@
-/* Hasen retten: wie Gundi sich bewegt, wie er jemanden frisst, und der Hase in Dileks Armen (Grundlage für Raub und Finale in hasenfilm.js) */
+/* Hasen retten: wie Gundi sich bewegt, wie er jemanden frisst, und der Hase in den Armen dessen, der den letzten Treffer hatte (Grundlage für Raub und Finale in hasenfilm.js) */
 import * as T from '../vendor/three.js';
 import { FIG, VOEGEL } from '../figuren.js';
 import { flattern, mensch, vogel } from './modelle.js';
@@ -39,10 +39,10 @@ export class Fressen {
   kamera(cam) { if (!this.G) return; const o = this.G.g.position, [x, z] = this.r, w = 0.75 + this.t * 0.1, c = Math.cos(w), s = Math.sin(w), hoch = this.t > 2.3 && this.t < 3.7, R = cam.aspect < 1 ? 5.4 : 4.6; cam.position.set(o.x + (x * c - z * s) * R, hoch ? 1 : 1.9, o.z + (z * c + x * s) * R); if (this.t > 1.3 && this.t < 1.6) cam.position.y += Math.sin(this.t * 90) * 0.05; cam.lookAt(o.x + x * 0.6, hoch ? 3.3 : 2, o.z + z * 0.6); }
 }
 
-/* Ende: Ein Hase läuft zu Dilek und springt ihr in die Arme, ihre drei Vögel landen auf ihm */
+/* Ende: Ein Hase läuft zu der Figur, die den Boss besiegt hat (fig), und springt ihr in die Arme. Bei Dilek landen ihre drei Vögel auf ihm */
 export class Gluecklich {
-  constructor(sz, fx, K, lied) {
-    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch('dilek'); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(0); this.h.g.scale.setScalar(1.2); this.v = VOEGEL.map(vogel); g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
+  constructor(sz, fx, K, lied, fig) {
+    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch(fig); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(0); this.h.g.scale.setScalar(1.2); this.v = fig === 'dilek' ? VOEGEL.map(vogel) : []; g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
     const l = this.licht = new T.PointLight('#ffd9a0', 14, 11, 1.4); l.position.set(-1.6, 3, -2.6); g.add(l);
   }
   schritt(dt, s, froh = true) {
