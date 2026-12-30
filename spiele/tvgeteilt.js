@@ -1,5 +1,6 @@
 /* Geteiltes Bild am Fernseher: jeder Spieler bekommt einen eigenen Rahmen (tvbild.html), in dem das Spiel wie auf seinem Handy läuft.
    Die Finger kommen vom Handy (spiele/tvpad.js) und werden hier zu Berührungen im Rahmen. */
+import { MUENZE } from './muenzen.js';
 import { REGLER, SPIELKNOEPFE, liste, klassen } from './tvpad.js';
 const css = document.getElementById('tvcss') || Object.assign(document.createElement('link'), { id: 'tvcss', rel: 'stylesheet', href: 'spiele/tv.css' });
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
@@ -10,7 +11,7 @@ for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, tonHole
 const zahl = (x, g = 4000) => (Number.isFinite(x) ? Math.max(-g, Math.min(g, x)) : 0);
 
 export default function (feld, api) {
-  const spiel = api.raum().spiel, bilder = new Map(); let rf = 0, vor = 0, stand = null, zu = false;
+  const spiel = api.raum().spiel, bilder = new Map(); let mz = null, rf = 0, vor = 0, stand = null, zu = false;
   feld.innerHTML = '<div class="tvteile"></div>'; const teile = feld.firstElementChild;
   tonHolen();
   const zuletzt = new Map(), ton = (...a) => { const t = performance.now(), k = String(a[0]); if (t - (zuletzt.get(k) || -99) < 40) return; zuletzt.set(k, t); api.ton(...a); }; // gleicher Ton aus zwei Bildern nur einmal
@@ -24,7 +25,7 @@ export default function (feld, api) {
       try {
         const a = await w.starte(spiel, { ...api, ich: i, tv: false, controller: false, ton, zug: z => { if (!zu) api.sende({ t: 'zug', i, z }); }, name: j => (j === i ? 'Du' : api.raum().plaetze[j].name) });
         if (zu || !bilder.has(i)) return a.weg?.();
-        b.a = a; if (stand) zeig(b, stand);
+        b.a = a; if (mz) a.muenz?.({ ...mz, e: [] }); if (stand) zeig(b, stand);
       } catch (e) { console.error(e); api.hinweis('Das Spiel konnte nicht geladen werden. Lade die Seite neu.'); }
     };
     return b;
@@ -94,7 +95,9 @@ export default function (feld, api) {
   }
   ordne(); rf = requestAnimationFrame(bild);
   return {
-    ohneLeiste: true, fern, raumNeu: ordne, bildVon: i => [...bilder.values()].find(b => b.a)?.a.bildVon?.(i),
+    ohneLeiste: true, fern,
+    muenz(m) { mz = m; for (const b of bilder.values()) { b.a?.muenz?.(m); let q = b.el.querySelector('.tvmz'); if (!q) { q = api.el(`<span class="tvmz">${MUENZE}<i></i></span>`); b.el.querySelector('.tvname').append(q); } q.lastChild.textContent = m.mu[b.i] || 0; } },
+    raumNeu: ordne, bildVon: i => [...bilder.values()].find(b => b.a)?.a.bildVon?.(i),
     neu(v, m) { stand = m; for (const b of bilder.values()) if (b.a) zeig(b, m); },
     weg() { zu = true; cancelAnimationFrame(rf); beob.disconnect(); for (const b of bilder.values()) { try { b.a?.weg?.(); } catch (e) { console.error(e); } b.el.remove(); } bilder.clear(); }
   };

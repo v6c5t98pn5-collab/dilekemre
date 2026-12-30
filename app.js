@@ -2,6 +2,7 @@
 import { FIG, LICHT, kopf, kopfFrei, figur } from './figuren.js';
 import { BILD } from './spiele/bilder.js';
 import { SPIELE } from './regeln/alle.js';
+import { MUENZEN } from './regeln/muenzen.js';
 import { ARSENAL } from './regeln/arena.js';
 import { KARTEN } from './regeln/karten.js';
 import { Raum, Regel } from './regeln/raum.js';
@@ -100,6 +101,7 @@ function empfang(m, vonLokal) {
   if (vonLokal !== !!lokal) return;
   if (m.t === 'raum') { const alt = raum; raum = m; will = null; if (alt?.runde !== m.runde || alt?.code !== m.code) stand = null; raumZeigen(alt); }
   if (m.t === 'stand' && raum) { stand = m.v; standRoh = m; spielZeigen(); }
+  if (m.t === 'mz' && raum) muenzStand(m);
   if (m.t === 'fern') ansicht?.fern?.(m);
   if (m.t === 'pad') ansicht?.pad?.(m.d);
   if (m.t === 'chat' && raum) {
@@ -119,7 +121,7 @@ function gegenComputer(spiel, n, karte) {
 function verlassen() {
   if (lokal) { const r = lokal; lokal = null; r.raus('ich'); }
   else if (raum) sende({ t: 'raus' });
-  raum = null; stand = null; chat = [];
+  raum = null; stand = null; chat = []; mz = null; mzRunde = '';
 }
 function heim() {
   verlassen(); ansicht?.weg?.(); ansicht = null; schliess();
@@ -285,6 +287,7 @@ function figurNehmen(id, still = false) {
 }
 addEventListener('scroll', () => $('start').querySelector('.oben-leiste')?.classList.toggle('zu', scrollY > 60), { passive: true });
 $('herzen').innerHTML = Array.from({ length: 16 }, (_, i) => HERZ.replace('<svg', `<svg style="--x:${(i * 37 + 4) % 97}%;--g:${14 + (i * 29) % 46}px;--o:${(0.09 + (i * 7 % 10) / 55).toFixed(2)};--d:${15 + (i * 11) % 17}s;--v:-${(i * 13) % 31}s"`)).join('');
+const muenzHilfe = k => (MUENZEN[k] ? `<p class="mzhilfe">${MUENZE}<span>${MUENZEN[k].text}</span></p>` : '');
 const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${max} Spieler` : `${min} bis ${max} Spieler`; };
 function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
 function profilWahl(danach, inHasen = raum?.spiel === 'hasen') {
@@ -325,7 +328,7 @@ function spielWahl(k) {
   const g = SPIELE[k], wahl = g.max > g.min && g.max > 2 && !g.ohneHelfer, ab = ALLEIN.includes(k) ? 1 : Math.max(2, g.min);
   let n = g.id === 'flug' ? 3 : ALLEIN.includes(k) ? 1 : g.max, karte = g.karten?.[0];
   const zahlen = Array.from({ length: g.max - ab + 1 }, (_, i) => ab + i);
-  const i = zeige(`${HELDEN.includes(k) ? `<div class="banner">${BILD[k]}</div>` : kachel(k).replace('<button class="kachel"', '<div class="kachel schau"').replace('</button>', '</div>').replace(/data-s="\w+"/, '')}<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>
+  const i = zeige(`${HELDEN.includes(k) ? `<div class="banner">${BILD[k]}</div>` : kachel(k).replace('<button class="kachel"', '<div class="kachel schau"').replace('</button>', '</div>').replace(/data-s="\w+"/, '')}<h2>${INFO[k].name}</h2><p>${INFO[k].hilfe}</p>${muenzHilfe(k)}
   ${k === 'arena' || k === 'boss' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
   ${k === 'hasen' ? stufenkasten(profil.fig) : ''}
   ${kartenWahl(g, karte)}
@@ -359,7 +362,7 @@ function raumZeigen(alt) {
       zeige('<h2>Spiel verlassen?</h2><button class="knopf haupt" id="jaRaus">Ja, verlassen</button><button class="knopf" id="neinRaus">Weiterspielen</button>');
       $('jaRaus').onclick = heim; $('neinRaus').onclick = schliess;
     };
-    $('kHilfe').onclick = () => { zeige(`<h2>${INFO[raum.spiel].name}</h2><p>${INFO[raum.spiel].hilfe}</p><button class="knopf haupt" id="okH">Alles klar</button>`); $('okH').onclick = schliess; };
+    $('kHilfe').onclick = () => { zeige(`<h2>${INFO[raum.spiel].name}</h2><p>${INFO[raum.spiel].hilfe}</p>${muenzHilfe(raum.spiel)}<button class="knopf haupt" id="okH">Alles klar</button>`); $('okH').onclick = schliess; };
     if ($('kChat')) $('kChat').onclick = chatAuf;
     $('raum').classList.toggle('tv', istTv()); if (istTv()) wachBleiben();
   }
@@ -440,7 +443,7 @@ const LADEN = {
 async function spielStart() {
   ansicht?.weg?.();
   const meins = ansicht = { runde: raum.runde, bereit: false };
-  if (!istTv()) merken(raum.spiel); besten.neueRunde(); muenzen.neueRunde();
+  if (!istTv()) merken(raum.spiel); besten.neueRunde(); muenzen.neueRunde(); if (mzRunde !== raum.runde + raum.code) mz = null; leisteAlt = '';
   $('koerper').innerHTML = '<div class="leiste"></div><div id="feld"></div>';
   $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten || raum.spiel === 'huepf' || geteilt());
   let modul;
@@ -453,19 +456,32 @@ async function spielStart() {
   if (ansicht !== meins) return a.weg?.();
   Object.assign(meins, a, { bereit: true });
   if (a.ohneLeiste) $('koerper').querySelector('.leiste').hidden = true;
-  if (stand) spielZeigen();
+  if (mz) ansicht.muenz?.({ ...mz, e: [] }); muenzZahl(); if (stand) spielZeigen();
 }
 function spielZeigen() {
   if (!ansicht?.bereit) return;
   ansicht.neu(stand, standRoh); leiste();
 }
 let leisteAlt = '';
+/* Gesammelte Münzen dieser Runde: kommt nur, wenn sich etwas geändert hat. Steht in der Leiste bei jedem Namen, ohne Leiste als kleine Marke am Rand */
+let mz = null, mzRunde = '', mzNeu = [], mzUhr;
+function muenzStand(m) {
+  const da = raum.runde + raum.code, alt = mzRunde === da ? mz?.mu : null; mz = m; mzRunde = da; mzNeu = m.mu.map((n, i) => (alt && n > alt[i] ? n - alt[i] : 0));
+  if (mzNeu.some((n, i) => n && (istTv() || i === raum.ich)) && ansicht?.bereit) ton('muenze');
+  if (ansicht?.bereit) { ansicht.muenz?.(m); leiste(); muenzZahl(); } clearTimeout(mzUhr); if (mzNeu.some(Boolean)) mzUhr = setTimeout(() => { mzNeu = []; if (raum && ansicht?.bereit) leiste(); }, 1100);
+}
+function muenzZahl() {
+  const l = $('koerper')?.querySelector('.leiste'), n = mz?.mu[raum.ich]; let q = $('mzahl'); if (!l?.hidden || n === undefined || raum.tv && geteilt() || raum.karte === 'uebung') return q?.remove();
+  if (!q) { q = el(`<div id="mzahl" aria-label="Münzen">${MUENZE}<b></b></div>`); $('raum').append(q); } q.className = `mz-${raum.spiel}`;
+  q.lastChild.textContent = n; if (mzNeu[raum.ich]) { void q.offsetWidth; q.classList.add('hopp'); }
+}
+const mzMarke = i => (mz && !SPIELE[raum.spiel].geteilt ? `<em class="mz ${mzNeu[i] ? 'hopp' : ''}">${mzNeu[i] ? `<s>+${mzNeu[i]}</s>` : ''}${MUENZE}${mz.mu[i] || 0}</em>` : '');
 function leiste() {
   const l = $('koerper')?.querySelector('.leiste');
   if (!l || !raum || l.hidden) return;
   const t = stand && ansicht?.leiste ? ansicht.leiste(stand) : [];
   l.classList.toggle('vier', raum.plaetze.length > 2);
-  const h = raum.plaetze.map((p, i) => `<div class="${t[i]?.an && raum.status === 'spiel' ? 'an' : ''} ${p.da ? '' : 'weg'}" style="--sf:${t[i]?.farbe || `var(--s${i})`}">${kopf(p.fig, p.aus)}<span><b>${esc(i === raum.ich ? 'Du' : p.name)}</b><i>${p.da ? t[i]?.text ?? '' : 'getrennt'}</i></span></div>`).join('');
+  const h = raum.plaetze.map((p, i) => `<div class="${t[i]?.an && raum.status === 'spiel' ? 'an' : ''} ${p.da ? '' : 'weg'}" style="--sf:${t[i]?.farbe || `var(--s${i})`}">${kopf(p.fig, p.aus)}<span><b>${esc(i === raum.ich ? 'Du' : p.name)}</b><i>${p.da ? t[i]?.text ?? '' : 'getrennt'}</i></span>${p.bot ? '' : mzMarke(i)}</div>`).join('');
   if (h === leisteAlt && l.childElementCount) return;
   const blasen = [...l.children].map(c => c.querySelector('.blase'));
   leisteAlt = h; l.innerHTML = h;

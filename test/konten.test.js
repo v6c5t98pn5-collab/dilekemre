@@ -6,6 +6,7 @@ import { SPIELE } from '../regeln/alle.js';
 import { muenzeBei } from '../regeln/flug.js';
 import { lohn, MUENZEN, TAG } from '../regeln/muenzen.js';
 import { Raum } from '../regeln/raum.js';
+import { Streu } from '../regeln/streumuenzen.js';
 import { erlaubt, LAENGSTENS, lies, REITER, schreib, seltenheit, STELLEN, teil, VORRAT } from '../regeln/shop.js';
 import { Konten } from '../server/konten.js';
 import { Rekorde } from '../server/rekorde.js';
@@ -88,7 +89,7 @@ test('Rekorde: Gerät und Konto werden zusammengeführt, genau einmal', () => {
 });
 test('Lohn: Höchstwert je Runde, Mindestdauer, Unsinn gibt nichts', () => {
   expect(lohn('huepf', 8, 60)).toBe(32); expect(lohn('huepf', 9999, 9999)).toBe(MUENZEN.huepf.je * MUENZEN.huepf.hoechst); expect(lohn('flug', 30, 5)).toBe(10); expect(lohn('flug', 0, 5, 10)).toBe(0); expect(lohn('flug', 0, 30, 10)).toBe(10);
-  for (const x of [[NaN, 9], [1.5, 9], [-1, 9], [3, NaN], [3, -1]]) expect(lohn('flug', ...x)).toBe(0); for (const s of ['wald', 'hotel', 'constructor', null, 'uno']) expect(lohn(s, 5, 50)).toBe(0);
+  for (const x of [[NaN, 9], [1.5, 9], [-1, 9], [3, NaN], [3, -1]]) expect(lohn('flug', ...x)).toBe(0); for (const s of ['wald', 'hotel', 'constructor', null]) expect(lohn(s, 5, 50)).toBe(0);
 });
 test('Flug: Münzen nur, wo welche liegen; der Raum meldet sie einmal je Mensch', () => {
   const G = SPIELE.flug, s = G.neu(2, () => 0.5); s.start = Date.now() - 60000; let n = 0; for (let k = 0; k <= 9; k++) { const y = muenzeBei(s.seed, k); if (y !== null) { n++; expect(Math.abs(y)).toBeLessThan(50); } }
@@ -102,6 +103,30 @@ test('Aussehen im Raum: kommt nur vom Konto, wechselt nicht mitten in der Runde,
   r.nachricht('b', { t: 'fig', fig: 'emre', aus: 'hu:krone' }); expect('aus' in raum()[1]).toBe(false); r.starten(); kl.a = 'fr:iro'; r.umgezogen('a'); expect(r.plaetze[0].aus).toBe('fr:kurz'); r.raus('b'); r.raus('a');
   const c = new Raum({ code: 'Y', spiel: 'uno', kleid: () => 'fr:kurz' }); c.rein('a', { name: 'a', fig: 'emre' }, m => da.push(m)); c.botDazu(); c.allen(); expect(raum().map(p => p.aus)).toEqual(['fr:kurz', undefined]);
   c.nachricht('a', { t: 'fig', fig: 'kaan' }); expect(Object.keys(raum()[0]).sort()).toEqual(['aus', 'bereit', 'bot', 'da', 'fig', 'name', 'siege']); c.raus('a');
+});
+test('Münzen in allen Spielen außer Horror; eine gute Runde bringt 10 bis 100', () => {
+  expect(Object.keys(MUENZEN).sort()).toEqual(Object.keys(SPIELE).filter(s => s !== 'wald' && s !== 'hotel').sort());
+  for (const [s, m] of Object.entries(MUENZEN)) { expect(!!m.anzahl + !!m.streu + !!m.nach).toBe(1); expect(m.text).toBeTruthy(); expect(m.je * m.hoechst).toBeGreaterThan(10); expect(m.je * m.hoechst).toBeLessThanOrEqual(120); }
+});
+test('Münzen für gute Züge: ändern am Spiel nichts, nie weniger als null', () => {
+  for (const [id, M] of Object.entries(MUENZEN)) if (M.nach) for (let k = 0; k < (id === 'okey' ? 1 : 5); k++) {
+    const G = SPIELE[id], n = G.max, s = G.neu(n, Math.random, ['a', 'b', 'c', 'd']); let summe = 0;
+    while (!G.ende(s)) { if (G.auto?.(s)) { G.weiter(s); continue; } const i = G.dran(s)[0], z = G.bot(s, i), v = M.vor?.(s, i); G.zug(s, i, z); const da = JSON.stringify(s); for (const [j, x] of M.nach(s, i, z, v)) { expect(Number.isInteger(x) && x >= 0 && j >= 0 && j < n).toBe(true); summe += x; } expect(JSON.stringify(s)).toBe(da); }
+    expect(summe).toBeGreaterThan(0);
+  }
+}, 30000);
+test('Streumünzen: erreichbar, Computer lassen sie liegen, Übung hat keine, Sammeln zählt einmal', () => {
+  for (const id of ['arena', 'boss', 'hasen', 'brawl']) for (const karte of SPIELE[id].karten) {
+    const s = SPIELE[id].neu(2, Math.random, ['a', 'b'], ['emre', 'dilek'], karte), q = new Streu(id, s), mu = [0, 0]; if (karte === 'uebung') { expect(q.l).toEqual([]); expect(q.tick(s, 9, [], mu)).toBe(false); continue; }
+    expect(q.l.length).toBeGreaterThan(3); s.warte = 0; const [a, b] = q.l[0].p, n = q.l.length, hin = m => (id === 'brawl' ? Object.assign(m, { x: a, y: b + 45 }) : Object.assign(m, { p: [a, 0, b, 0, 0], tot: 0 })); hin(s.sp[0]);
+    expect(q.tick(s, 0.05, [0, 1], mu)).toBe(false); expect(q.tick(s, 0.05, [1], mu)).toBe(true); expect(mu).toEqual([1, 0]); expect(q.e.length).toBe(1); expect(q.l.length).toBe(n - 1); expect(q.tick(s, 0.05, [1], mu)).toBe(false); expect(q.tick(s, 6, [0, 1], mu)).toBe(true); expect(q.l.length).toBe(n);
+  }
+});
+test('Raum: Münzen nur für selbst gezogene Züge, Meldung nur bei Änderung, Lohn auch beim Gehen', () => {
+  const da = [], post = [], r = new Raum({ code: 'X', spiel: 'memory', muenzen: (p, ...e) => da.push([p.key, ...e]) }); r.rein('a', { name: 'a', fig: 'dilek' }, m => post.push(m)); r.rein('b', { name: 'b', fig: 'emre' }, () => {}); r.starten();
+  const mz = () => post.filter(m => m.t === 'mz').length, paar = v => { const x = r.s.k.findIndex((_, q) => r.s.weg[q] === null); return [x, r.s.k.findIndex((k, q) => q !== x && k === r.s.k[x])][v]; }; r.s.dran = 0; const n = mz(); expect(n).toBeGreaterThan(0);
+  const p = [paar(0), paar(1)]; r.nachricht('a', { t: 'zug', z: { x: p[0] } }); expect(mz()).toBe(n); r.nachricht('a', { t: 'zug', z: { x: p[1] } }); expect(mz()).toBe(n + 1); expect(r.mu).toEqual([1, 0]);
+  const o = [paar(0), paar(1)]; r.ziehe(0, { x: o[0] }, false); r.ziehe(0, { x: o[1] }, false); expect(r.s.pkt[0]).toBe(2); expect(r.mu).toEqual([1, 0]); r.raus('a'); r.raus('b'); expect(da).toEqual([['a', 'memory', 1, 0, false]]);
 });
 
 // ---- Über die Leitung: der echte Server, zwei Leute ----

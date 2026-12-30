@@ -362,3 +362,17 @@ dialog::backdrop{background:#000000b8}
 .sh-schau:has(.sh-ehre:not([hidden])) .hinten::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#ffd95a80,#ff3d8a38 32%,#0000 62%)}
 .merken{margin-left:auto;min-height:40px;margin-block:-6px 0;padding:0 14px;border-radius:12px;background:var(--hoch);font-weight:600;font-size:15px}.merken[aria-pressed=true]{background:#ffcf2e;color:#2a1c00}
 @media(prefers-reduced-motion:reduce){.sh-ehre.los small,.sh-ehre.los b{animation:none}}
+/* Münzen im Spiel: Marke am Namen in der Leiste, sonst kleine Zahl am Rand */
+.leiste .mz{position:absolute;right:5px;top:-5px;display:flex;align-items:center;gap:2px;padding:1px 6px 1px 2px;border-radius:99px;background:#1a1408;border:2px solid #e0a500;color:#ffe27a;font-style:normal;font-weight:600;font-size:12px;line-height:1.2}
+.mz .muenze,.tvmz .muenze{width:14px;height:14px}.mz s{position:absolute;right:2px;top:-4px;text-decoration:none;font-size:15px;color:#ffd33d;text-shadow:0 2px 0 #000,0 0 4px #000;animation:mzHoch 1s ease-out forwards;pointer-events:none}
+.mz.hopp,#mzahl.hopp{animation:mzHopp .4s ease-out}
+#mzahl{position:absolute;z-index:14;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 54px);display:flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;border-radius:99px;background:#101b30b0;color:#ffe27a;font-size:16px;pointer-events:none}
+#mzahl .muenze{width:20px;height:20px}
+.mzhilfe{display:flex;gap:8px;align-items:flex-start;color:#ffe27a}.mzhilfe .muenze{width:22px;height:22px;flex:none}
+@keyframes mzHopp{40%{transform:scale(1.3)}}@keyframes mzHoch{to{transform:translateY(-24px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mz.hopp,#mzahl.hopp{animation:none}}
+#raum.tv .leiste .mz{font-size:calc(var(--e)*1.6);gap:calc(var(--e)*.3);padding:calc(var(--e)*.1) calc(var(--e)*.8) calc(var(--e)*.1) calc(var(--e)*.2)}#raum.tv .mz .muenze{width:calc(var(--e)*2);height:calc(var(--e)*2)}
+#mzahl.mz-boss{top:calc(env(safe-area-inset-top) + 102px)}#mzahl.mz-hasen{left:calc(env(safe-area-inset-left) + 118px);top:calc(env(safe-area-inset-top) + 138px)}
+@media (orientation:landscape) and (max-height:520px){#mzahl.mz-boss{top:calc(env(safe-area-inset-top) + 94px)}#mzahl.mz-hasen{left:calc(env(safe-area-inset-left) + 102px);top:calc(env(safe-area-inset-top) + 112px)}}
+#raum:is(:has(.arena.kino),:has(.brawl.kino),:has(#ende)) #mzahl{display:none}
+#mzahl.mz-okey{left:auto;right:calc(env(safe-area-inset-right) + 104px);top:calc(env(safe-area-inset-top) + 10px)}

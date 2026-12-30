@@ -4,6 +4,7 @@ import { SPIELE, FIGUREN } from './alle.js';
 import { Regel, nein, mischen } from './hilfe.js';
 import { epGut, stufeVon } from './hasenstufen.js';
 import { gibtMuenzen, MUENZEN } from './muenzen.js';
+import { Streu } from './streumuenzen.js';
 import { ergebnis } from './rekorde.js';
 
 const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
@@ -141,12 +142,14 @@ export class Raum {
     this.plaetze.forEach(p => { p.bereit = false; if (!p.bot) this.anziehen(p); });
     this.status = 'spiel'; this.runde++; this.seit = Date.now();
     this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte, this.plaetze.map(p => (p.bot ? 0 : p.ep || 0)));
+    this.mu = this.plaetze.map(() => 0); this.streu = MUENZEN[this.spiel]?.streu ? new Streu(this.spiel, this.s) : null;
     if (this.regeln.takt) {
       let vor = Date.now(), k = 0;
       clearInterval(this.takt);
       this.takt = setInterval(() => {
         const jetzt = Date.now(), dt = Math.min(0.2, (jetzt - vor) / 1000); vor = jetzt;
-        this.regeln.tick(this.s, dt, this.plaetze.flatMap((p, i) => (p.bot || !p.da ? [i] : [])));
+        const bots = this.plaetze.flatMap((p, i) => (p.bot || !p.da ? [i] : []));
+        this.regeln.tick(this.s, dt, bots); if (this.streu?.tick(this.s, dt, bots, this.mu)) this.muenzStand();
         if (++k % (this.regeln.jede || 1) === 0 || this.regeln.ende(this.s)) this.stand();
         this.schluss();
       }, this.regeln.takt);
@@ -163,12 +166,12 @@ export class Raum {
         if (tv) { // zieht für den Spieler, dessen Bild er zeigt
           const q = this.plaetze[m.i];
           if (!this.geteilt() || !q || q.bot || !q.da) return;
-          this.regeln.zug(this.s, m.i, m.z);
+          this.ziehe(m.i, m.z);
           if (this.regeln.takt) return;
           this.uhrWeg(m.i);
           return this.danach();
         }
-        this.regeln.zug(this.s, i, m.z);
+        this.ziehe(i, m.z);
         if (this.regeln.takt) return;
         this.uhrWeg(i);
         return this.danach();
@@ -229,6 +232,13 @@ export class Raum {
   }
 
   // ---- Ablauf ----
+  /* Ein Zug; für gute Züge gibt es Münzen, aber nur, wenn der Mensch selbst gezogen hat */
+  ziehe(i, z, selbst = true) {
+    const M = MUENZEN[this.spiel]; if (!M?.nach) return this.regeln.zug(this.s, i, z);
+    const vor = M.vor?.(this.s, i); this.regeln.zug(this.s, i, z); let neu = false;
+    for (const [j, n] of M.nach(this.s, i, z, vor)) { const p = this.plaetze[j]; if (n > 0 && !p.bot && p.da && (selbst || j !== i)) { this.mu[j] += n; neu = true; } }
+    if (neu) this.muenzStand();
+  }
   danach() {
     this.stand();
     if (this.schluss()) return;
@@ -247,7 +257,7 @@ export class Raum {
   computer(i) {
     this.uhren.delete(i);
     if (this.status !== 'spiel' || !this.regeln.dran(this.s).includes(i)) return;
-    this.regeln.zug(this.s, i, this.regeln.bot(this.s, i));
+    this.ziehe(i, this.regeln.bot(this.s, i), false);
     this.danach();
   }
   uhrWeg(i) { clearTimeout(this.uhren.get(i)?.t); this.uhren.delete(i); }
@@ -267,12 +277,14 @@ export class Raum {
     const p = this.plaetze[i], w = p.bot ? null : ergebnis(this.spiel, this.karte, this.s, i, sieger);
     if (w !== null) this.rekord(p, this.spiel, this.karte, w);
     if (p.bot || !gibtMuenzen(this.spiel) || this.karte === 'uebung') return;
-    const n = MUENZEN[this.spiel].anzahl(this.s, i) || 0, sieg = this.plaetze.length > 1 && sieger?.length === 1 && sieger[0] === i;
+    const M = MUENZEN[this.spiel], n = (M.anzahl ? M.anzahl(this.s, i) : this.mu[i]) || 0, sieg = this.plaetze.length > 1 && sieger?.length === 1 && sieger[0] === i;
     if (n || sieg) this.muenzen(p, this.spiel, n, Math.round((Date.now() - this.seit) / 1000), sieg);
   }
 
   // ---- Senden ----
   an(m) { if (this.tv?.da) this.tv.senden(m); for (const p of this.plaetze) if (p.da && p.senden) p.senden(m); }
+  /* Gesammelte Münzen: geht nur hinaus, wenn sich etwas geändert hat. mu = Zahl je Platz, l = was liegt [Nummer, Ort], e = wer hat gerade welche geholt */
+  muenzStand() { this.an({ t: 'mz', mu: this.mu, l: this.streu?.sicht() || [], e: this.streu?.e || [] }); }
   sage(text) { this.an({ t: 'chat', text }); }
   stand() {
     const teilt = this.geteilt(), knapp = teilt && this.status === 'spiel' && !this.regeln.ende(this.s) && (this.nr = (this.nr || 0) + 1) % 20; // Handys brauchen dann nur ab und zu den Stand
@@ -291,7 +303,7 @@ export class Raum {
     };
     this.plaetze.forEach(an);
     if (this.tv) an(this.tv, -1);
-    if (this.status === 'spiel') { this.stand(); if (!this.regeln.takt) this.planen(); }
+    if (this.status === 'spiel') { if (!MUENZEN[this.spiel]?.anzahl && gibtMuenzen(this.spiel)) { if (this.streu) this.streu.e = []; this.muenzStand(); } this.stand(); if (!this.regeln.takt) this.planen(); }
     this.geaendert(this);
   }
   planen() { clearTimeout(this.plan); this.plan = setTimeout(() => { if (this.status === 'spiel' && !this.zu) this.danach(); }, 0); }

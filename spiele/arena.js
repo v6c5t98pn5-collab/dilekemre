@@ -6,6 +6,7 @@ import { KARTEN, bewege, strahl, treffer, richtung } from '../regeln/karten.js';
 import { hoch } from '../regeln/magazin.js';
 import { MASS, FALL, BOSSE } from '../regeln/boss.js';
 import { EGO, hutfrei, mitlaeufer } from './begleiter.js';
+import { muenzen3d } from './muenzstreu.js';
 import { lies } from '../regeln/shop.js';
 import { mensch, haende, vogel, waffe, flattern, Bau, MUENDUNG, STOFF } from './modelle.js';
 import { bossfigur, GESCHOSS, TEXT, angriffe } from './bossbild.js';
@@ -61,7 +62,7 @@ export default function (feld, api) {
   // Eigene Hände mit Waffe; bei Dilek fliegen die Vögel links und rechts im Bild mit
   const hand = new T.Group(), waffen = WAFFEN.map((_, i) => waffe(pl[ich].fig, i));
   const arme = haende(pl[ich].fig, pl[ich].aus), teile = WAFFEN.map((x, i) => ladeteil(x.farbe, i)); hand.add(arme, ...waffen, ...teile); hand.scale.setScalar(0.64); cam.add(hand);
-  const meinTier = mitlaeufer(lies(pl[ich].aus).be, sz), meineV = pl[ich].fig === 'dilek' ? VOEGEL.map(vogel) : []; meineV.forEach(v => { v.scale.setScalar(0.5); cam.add(v); });
+  const streu = muenzen3d(sz), meinTier = mitlaeufer(lies(pl[ich].aus).be, sz), meineV = pl[ich].fig === 'dilek' ? VOEGEL.map(vogel) : []; meineV.forEach(v => { v.scale.setScalar(0.5); cam.add(v); });
   const HOLT = new T.Vector3(-0.2, -0.2, -0.75), feuerBild = stern(), glanz = (farbe, g) => { const q = new T.Sprite(new T.SpriteMaterial({ map: feuerBild, color: farbe, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); q.scale.setScalar(g); return q; };
   const blitz = glanz('#fff2a8', 0.42); blitz.visible = false; hand.add(blitz); andere.forEach(g => { if (g) { g.blitz = glanz('#fff2a8', 0.9); g.blitz.visible = false; g.hand.add(g.blitz); } });
   cam.traverse(o => { o.castShadow = o.receiveShadow = false; });
@@ -232,7 +233,7 @@ export default function (feld, api) {
     waffePose({ hand, arm: arme.links, teile }, S, { w, k, zieh, rueck, wippe: [q0, q1], schritt, schmal }); ladeAnzeige(box, tot ? null : k, muni[w] >= WAFFEN[w].magazin, !tot && muni[w] <= WAFFEN[w].magazin * 0.25); blitz.visible = t < blitzBis;
     meinTier?.folge(s, dt, { position: p, rotation: { y: S.yaw } }, !tot && S.z < 0.3, null, EGO(cam.aspect > 1)); flattern(meineV, s, [[-0.68 * schmal, 0.32, -1.3], [0.7 * schmal, 0.43, -1.4], [-0.74 * schmal, -0.1, -1.25]]); meineV.forEach((q, i) => { q.visible = !tot && (S.z < 0.3 || !i && k !== null); if (!i && k !== null) q.position.lerp(HOLT, Math.sin(k * Math.PI)); }); // ein Vogel hilft beim Nachladen
     andere.forEach((g, i) => { if (g) zeichne(g, i, t, s, dt); }); if (B) boss(t, s, dt); else ringeZeichnen(dt);
-    herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); park.beweg(s, cam); fx.schritt(dt, cam);
+    herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); streu.schritt(s); park.beweg(s, cam); fx.schritt(dt, cam);
     if (meldBis && t > meldBis) { meldBis = 0; $('.meldung').textContent = ''; }
     // Läuft es nicht flüssig, wird die Auflösung von selbst kleiner
     bilder++; summe += dt; if (summe > 2) { const fps = bilder / summe; bilder = summe = 0; if (fps < 38 && !document.hidden) { if (guete > 0.8) { guete = Math.max(0.75, guete * 0.82); r.setPixelRatio(guete); groesse(); } else schattenAn = false; } }
@@ -242,7 +243,7 @@ export default function (feld, api) {
   rf = requestAnimationFrame(bild);
   ansage(mitBoss ? X.level : K.name, mitBoss ? X.los : 'Wer zuerst 10 Punkte hat, gewinnt', '#ffd33d'); meld(meldText(handy), 5500);
   return {
-    ohneLeiste: true,
+    ohneLeiste: true, muenz: m => streu.setz(m),
     neu(n) {
       v = n; const m = v.sp[ich], jetzt = performance.now(), soll = api.raum().status === 'ende' ? null : mitBoss ? 'boss' : 'arena';
       if (soll !== musik) { musik = soll; Ton.musik?.(soll); }

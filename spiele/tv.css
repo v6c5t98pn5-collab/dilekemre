@@ -22,3 +22,4 @@
 .n3 .tvname,.n4 .tvname{top:auto;bottom:calc(var(--e)*.8)}
 .n3::after{content:"dilek ♥ emre";display:grid;place-items:center;font-size:calc(var(--e)*3.4);font-weight:700;color:#f0183f;background:radial-gradient(circle,#2a0a16,#0a0a10 70%)}
 @media(orientation:portrait){.padkopf{top:calc(62px + env(safe-area-inset-top,0px))}}
+.tvmz{display:flex;align-items:center;gap:calc(var(--e)*.3);color:#ffe27a}.tvmz .muenze{width:calc(var(--e)*2);height:calc(var(--e)*2)}.tvmz i{font-style:normal}

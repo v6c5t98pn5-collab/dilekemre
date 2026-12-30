@@ -51,6 +51,8 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 - **In den Spielen:** Der Server prüft das Aussehen und gibt es im Raum als `aus` je Platz weiter, mehr erfahren Mitspieler nicht. Während einer Runde bleibt es gleich. Laidas Wald, Hotel Nachtruh und Hüpf rüber zeigen immer die Originale, Computergegner auch. Im geteilten Bild am Fernseher laufen keine Begleiter mit (`AM_TV` in `spiele/begleiter.js`), das spart Rechenzeit.
   Köpfe und ganze Figuren für Listen, Lobby und Endbild malt `spiele/bildnis.js` nebenbei aus dem 3D-Modell und merkt sie sich. Im Federkampf sind die Figuren gezeichnet: Dort hat jede Kennung aus dem Shop eine vereinfachte Form in `spiele/brawlkleid.js`, neue Teile also auch dort eintragen.
 - **Münzen:** Wert, Höchstzahl je Runde und Tagesgrenze stehen in `regeln/muenzen.js`. Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
+- **Sammeln in den Spielen:** `MUENZEN` nennt je Spiel die Quelle. In Arena, Endboss, Hasen retten und Federkampf liegen Münzen auf der Map (`regeln/streumuenzen.js`), bei Brett- und Kartenspielen gibt es sie für gute Züge (`vor` und `nach`), Flug und Hüpf rüber zählen selbst. Das alles liegt neben dem Spielstand und ändert weder Regeln noch Sieger.
+  Computergegner sammeln nicht, wer nicht selbst zieht, bekommt nichts, die Übungs-Map hat keine. Der Raum meldet `mz` nur, wenn sich etwas geändert hat. Gezeichnet wird in `spiele/muenzstreu.js` (3D: ein einziges Instanz-Netz ohne Licht).
 - **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.
 - **Speicher:** `~/.local/share/spielserver/konten.json` (nur beim echten Dienst, sonst `KONTEN_DATEI` oder nur im Speicher), daneben die Sicherungskopie `konten.json.sicher`. Passwörter liegen dort nur als argon2id-Hash,
   Codes, Sitzungen und Geräteschlüssel nur als Abdruck. Guthaben, Preise und Besitz entscheidet allein `server/konten.js`.
@@ -87,6 +89,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `regeln/shop.js`, `spiele/kleider.js`, `spiele/shop.js` | Shop: Teile und Preise, ihre Klötzchen, die Ansicht zum Anprobieren und Kaufen |
 | `server/konten.js`, `spiele/konto.js` | Konten, Guthaben und Besitz auf dem Server; Fenster zum Anmelden |
 | `regeln/muenzen.js`, `spiele/muenzen.js` | Wie viele Münzen es wofür gibt; Nachmelden und Anzeige am Spielende |
+| `regeln/streumuenzen.js`, `spiele/muenzstreu.js` | Münzen auf der Map: wo sie liegen, wer sie holt; Zeichnen in 3D und 2D |
 | `spiele/portrait.js` | Malt einzelne Bilder aus den 3D-Modellen (Kacheln im Shop, eigenes Standbild, Köpfe und Figuren für `spiele/bildnis.js`) |
 | `spiele/begleiter.js` | Begleiter und wie sie in 3D-Spielen mitlaufen (`mitlaeufer`) |
 | `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |

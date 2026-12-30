@@ -3,6 +3,8 @@ import { BUEHNEN, KINO, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
 import { GEIST, KONTUR, bombe, ding, handschuh, kaempfer, kopf, mix, mond, taste, waffenbild, zigarette } from './brawlfigur.js';
 import { buehne, kinoBild, schrift } from './brawlwelt.js';
 import { gewand } from './brawlkleid.js';
+import { MUENZE } from './muenzen.js';
+import { muenzen2d } from './muenzstreu.js';
 import { bildnisDann } from './bildnis.js';
 import * as Ton from './ton.js';
 import { fingerWache } from './finger.js';
@@ -152,6 +154,7 @@ function spiel(feld, api, pl, ein, karte) {
     const q = tiere[i]; if (!q?.b) return; const zx = px - r * 46, zy = py - (q.luft ? 58 + S(zeit * 3 + i) * 5 : 0); if (q.x === null || Math.hypot(zx - q.x, zy - q.y) > 500) { q.x = zx; q.y = zy; } const d = (zx - q.x) * Math.min(1, dt * 7), g = 54; q.x += d; q.y += (zy - q.y) * Math.min(1, dt * 9); if (Math.abs(d) > 0.6) q.r = Math.sign(d); else q.r = r;
     x.save(); x.translate(q.x, q.y - (q.luft ? 0 : Math.abs(S(zeit * 12)) * Math.min(7, Math.abs(d) * 2))); x.scale(q.r, 1); x.drawImage(q.b, -g / 2, -g * 0.9, g, g); x.restore();
   }
+  const streu = muenzen2d();
   function mal(t) {
     rf = requestAnimationFrame(mal); const dt = Math.min(0.05, (t - vor) / 1000 || 0), zeit = t / 1000; vor = t; if (!v || !W) return; if (ich >= 0) gamepad(ein);
     const k60 = dt * 60, sp = mische(t); x.setTransform(guete, 0, 0, guete, 0, 0); x.lineJoin = x.lineCap = 'round';
@@ -161,7 +164,7 @@ function spiel(feld, api, pl, ein, karte) {
     const x0 = Math.max(-1000, Math.min(...xs, F[0] * 0.55) - 190), x1 = Math.min(1000, Math.max(...xs, F[1] * 0.55) + 190), y0 = Math.max(-820, Math.min(...ys, -140) - 210), y1 = Math.min(480, Math.max(...ys, 40) + 130), z = Math.min(W / Math.max(x1 - x0, W < Hh ? 560 : 780), Hh / Math.max(y1 - y0, 430)), w = 1 - Math.exp(-dt * 5); cam.x += ((x0 + x1) / 2 - cam.x) * w; cam.y += ((y0 + y1) / 2 - cam.y) * w; cam.s += (z - cam.s) * w;
     B.hinten(x, W, Hh, cam, zeit, t < jubel); beben *= Math.pow(0.86, k60);
     x.save(); x.translate(W / 2 + (Math.random() - 0.5) * beben, Hh * (W < Hh ? 0.42 : 0.5) + (Math.random() - 0.5) * beben); x.scale(cam.s, cam.s); x.translate(-cam.x, -cam.y); B.vorn(x);
-    for (const [id, a, b, typ] of v.waffen) { const y = b - 26 + S(zeit * 4 + id) * 5; x.fillStyle = typ ? '#ff7a4a55' : '#ffe56b66'; x.beginPath(); x.arc(a, y, 31, 0, 7); x.fill(); if (typ) { bombe(x, a, y, 1, zeit); continue; } x.save(); x.translate(a, y); x.rotate(-0.7 + S(zeit * 2 + id) * 0.2); x.lineWidth = 3.4; x.strokeStyle = KONTUR; for (const [f, p] of [['#eef3fa', [-6, -5, 26, -5, 34, 0, 26, 5, -6, 5]], ['#ffcf33', [-10, -12, -4, -12, -4, 12, -10, 12]], ['#8a5a30', [-25, -4, -10, -4, -10, 4, -25, 4]]]) { x.beginPath(); for (let k = 0; k < p.length; k += 2) x.lineTo(p[k], p[k + 1]); x.closePath(); x.fillStyle = f; x.fill(); x.stroke(); } x.restore(); }
+    streu.mal(x, zeit); for (const [id, a, b, typ] of v.waffen) { const y = b - 26 + S(zeit * 4 + id) * 5; x.fillStyle = typ ? '#ff7a4a55' : '#ffe56b66'; x.beginPath(); x.arc(a, y, 31, 0, 7); x.fill(); if (typ) { bombe(x, a, y, 1, zeit); continue; } x.save(); x.translate(a, y); x.rotate(-0.7 + S(zeit * 2 + id) * 0.2); x.lineWidth = 3.4; x.strokeStyle = KONTUR; for (const [f, p] of [['#eef3fa', [-6, -5, 26, -5, 34, 0, 26, 5, -6, 5]], ['#ffcf33', [-10, -12, -4, -12, -4, 12, -10, 12]], ['#8a5a30', [-25, -4, -10, -4, -10, 4, -25, 4]]]) { x.beginPath(); for (let k = 0; k < p.length; k += 2) x.lineTo(p[k], p[k + 1]); x.closePath(); x.fillStyle = f; x.fill(); x.stroke(); } x.restore(); }
     sp.forEach((q, i) => {
       const [px, py, vx, vy, r, a, af, , , bits, lade] = q; if (bits & 128) { spuren[i].length = 0; return; } const id = figs[i], boden = bits & 1, waffe = (bits & 64 ? 1 : 0) + (bits & 1024 ? 2 : 0), m = a && angriff(id, a, waffe);
       // Nachbilder bei Tempo
@@ -191,7 +194,7 @@ function spiel(feld, api, pl, ein, karte) {
   }
   Ton.musik?.(karte); rf = requestAnimationFrame(mal); let hAlt = '';
   return {
-    ohneLeiste: true,
+    ohneLeiste: true, muenz(m) { streu.setz(m); if (tv) m.mu.forEach((n, i) => { if (pl[i].bot) return; const b = plaetze[i].querySelector('b'); let q = b.querySelector('.tvmz'); if (!q) { b.insertAdjacentHTML('beforeend', `<span class="tvmz">${MUENZE}<u></u></span>`); q = b.querySelector('.tvmz'); } q.lastChild.textContent = n; }); },
     neu(n) {
       v = n; puffer.push({ t: performance.now(), v }); if (puffer.length > 12) puffer.shift(); if (v.kino && !kinoAb) kinoAb = performance.now() - (KINO - v.kino.t) / 60 * 1000; for (const e of v.ev) ereignis(e); if (!v.kino) { if (kinoAb) Ton.musikLeise?.(false); kinoAb = 0; }
       const h = v.sp.map(q => q[7] + ',' + q[8]).join() + v.zeit; if (h === hAlt) return; hAlt = h; box.querySelector('time').textContent = ueben ? 'Übung' : `${Math.floor(v.zeit / 60)}:${String(v.zeit % 60).padStart(2, '0')}`;
