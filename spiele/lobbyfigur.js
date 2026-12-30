@@ -3,6 +3,8 @@ import * as T from '../vendor/three.js';
 import { LICHT } from '../figuren.js';
 import { Bau, STOFF, flattern, laptop, lobbymensch } from './modelle.js';
 import { loewe } from './bossmodelle.js';
+import { begleiten, begleiter } from './begleiter.js';
+import { ding, lies, seltenheit } from '../regeln/shop.js';
 
 export const FORMAT = 10 / 11; // Breite : Höhe, genauso sind die Standbilder lobby-*.webp
 const S = Math.sin, weich = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -57,16 +59,29 @@ const ART = {
   }
 };
 
+/* Wo der Begleiter steht: rechts neben der Figur, dort ist bei allen Platz (links sind Löwe, Mond und Laptop) */
+const PLATZ = [-0.86, -0.3];
+/* Funkeln um alles Legendäre: ein einziges Netz, Farben je Teil */
+const GLANZ = { flammen: ['#ffe04a', '#ff5a14'], feuerdrache: ['#ffe04a', '#ff5a14'], lava: ['#ffb02a', '#ff5a14'], phoenix: ['#ffe45a', '#ff7a1c'], drache: ['#ffc93a', '#ff5a14'], drachenhelm: ['#ffc93a', '#ff5a14'], kristall: ['#ffffff', '#7fe0ff'], eiskrone: ['#ffffff', '#7fe0ff'], galaxie: ['#ff9cf0', '#7ffbff'], kristalldrache: ['#ff9cf0', '#7ffbff'], einhorn: ['#ffb3e0', '#a8e0ff'] };
+function glanz(aus) {
+  const l = Object.entries(lies(aus)).filter(([s, id]) => seltenheit(ding(s, id).preis) === 5).map(([, id]) => GLANZ[id] || ['#fff3b0', '#ffc928']); if (!l.length) return null;
+  const n = 16 + Math.min(3, l.length) * 6, m = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ toneMapped: false }), n), o = new T.Object3D(); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setColorAt(i, new T.Color(l[i % l.length][(i >> 1) % 2]));
+  m.bewege = t => { for (let i = 0; i < n; i++) { const z = (t * (0.16 + i % 4 * 0.03) + i * 0.618) % 1, w = i * 2.4 + t * 0.5 + z * 1.6, r = 0.52 + i % 5 * 0.07; o.position.set(Math.cos(w) * r, 0.05 + z * 2.05, S(w) * r); o.rotation.set(t * 2 + i, t + i, 0); o.scale.setScalar(S(z * Math.PI) * (0.016 + i % 3 * 0.008) * (0.75 + S(t * 9 + i) * 0.25) + 0.0001); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; };
+  return m;
+}
+
 /* Figur mit Podest, Beiwerk und Funken */
 /* aus = Aussehen aus dem Shop, schau = ruhig stehen, damit man die Kleidung sieht */
 export function auftritt(id, aus = '', schau = false) {
   const g = new T.Group(), dreh = new T.Group(), m = lobbymensch(id, aus), d = {}; dreh.add(m.g); g.add(podest(id), dreh); const tu = schau ? t => { m.arme.forEach((a, i) => { const s = i ? -1 : 1; a.rotation.set(S(t * 1.2 + i) * 0.03, 0, s * (0.07 + S(t * 1.5) * 0.015)); }); if (m.v.length) flattern(m.v, t, [[0.98, 1.72, 0], [-0.98, 1.9, 0], [-1, 1.35, 0]]); } : ART[id](m, dreh);
   const n = 22, funken = new T.InstancedMesh(new T.BoxGeometry(1, 1, id === 'aylin' ? 0.3 : 1), new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, toneMapped: false }), n), o = new T.Object3D(), farbe = LICHT[id].map(f => new T.Color(f));
+  const tier = begleiter(lies(aus).be), schimmer = glanz(aus), glut = new Set(); if (tier) { tier.halter = new T.Group(); tier.halter.add(tier.g); dreh.add(tier.halter); } if (schimmer) g.add(schimmer);
+  if (schimmer) dreh.traverse(q => { if (q.material?.isMeshBasicMaterial && q.material.map) glut.add(q.material); });
   for (let i = 0; i < n; i++) funken.setColorAt(i, farbe[id === 'aylin' ? 0 : i % 2]); funken.frustumCulled = false; g.add(funken);
   return {
     g, dreh, m,
     bewege(t) {
-      m.leib.position.y = S(t * 2) * 0.008; m.leib.scale.y = 1 + S(t * 2) * 0.006; m.k.rotation.set(S(t * 0.9) * 0.025, S(t * 0.55) * 0.12, 0); tu(t, d);
+      m.leib.position.y = S(t * 2) * 0.008; m.leib.scale.y = 1 + S(t * 2) * 0.006; m.k.rotation.set(S(t * 0.9) * 0.025, S(t * 0.55) * 0.12, 0); tu(t, d); if (tier) begleiten(tier, t, PLATZ, id === 'dilek' ? 0.12 : 0.62); schimmer?.bewege(t); for (const q of glut) q.color.setScalar(0.9 + S(t * 3.4) * 0.1);
       if (d.tanz) { m.g.position.y = Math.abs(S(t * 5)) * 0.035; m.g.position.x = S(t * 2.5) * 0.03; m.b[0].rotation.x = 0.22; m.b[1].rotation.x = -0.18; }
       for (let i = 0; i < n; i++) { const z = (t * (0.05 + i % 5 * 0.014) + i * 0.377) % 1, w = i * 2.4 + t * 0.12, r = 0.75 + i % 4 * 0.14; o.position.set(Math.cos(w) * r, -0.1 + (id === 'aylin' ? 1 - z : z) * 2.4, S(w) * r); o.rotation.set(t + i, t * 0.7 + i, 0); o.scale.setScalar(S(z * Math.PI) * (0.02 + i % 3 * 0.009) + 0.0001); o.updateMatrix(); funken.setMatrixAt(i, o.matrix); } funken.instanceMatrix.needsUpdate = true;
     }

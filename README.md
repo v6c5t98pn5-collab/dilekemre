@@ -46,6 +46,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 
 - **Teile und Preise** stehen an einer Stelle: `regeln/shop.js` (`VORRAT`). Neues Teil: dort eine Zeile `['kennung', 'Name', Preis]` eintragen und es in `spiele/kleider.js`
   unter derselben Kennung zeichnen (`FRISUR`, `BART`, `HUT`, `OBER` …). Farben brauchen nur die Zeile. Kennungen nie ändern, sie stehen in den Konten. Die Seltenheit ergibt sich aus dem Preis (`STUFEN`).
+- **Begleiter** (`be`) stehen in `spiele/begleiter.js`, jeder mit höchstens neun Netzen. **Outfits** (`an`, `OUTFIT` in `spiele/kleider.js`) liegen über Oberteil, Jacke, Hose und Schuhen. Alles ab 15.000 Münzen ist legendär und funkelt in Shop und Startseite (`glanz` in `spiele/lobbyfigur.js`).
 - **Aussehen** ist ein kurzer Text je Figur, zum Beispiel `fr:iro,hf:pink`. Leer heißt Original, dann entsteht genau das Modell von früher. `mensch`, `lobbymensch` und `haende` in `spiele/modelle.js` nehmen ihn als letzten Wert.
 - **Münzen:** Wert, Höchstzahl je Runde und Tagesgrenze stehen in `regeln/muenzen.js`. Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
 - **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.

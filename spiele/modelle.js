@@ -79,10 +79,11 @@ export class Haut {
     if (quat) { const o = new T.Object3D(); o.rotation.set(...quat); o.updateMatrix(); g.applyMatrix4(o.matrix); }
     g.translate(x, y, z); (licht ? this.licht : this.g).push(g); return this;
   }
+  stoff() { return this.m ||= (() => { const t = new T.CanvasTexture(this.c); t.colorSpace = T.SRGBColorSpace; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); })(); }
+  leuchten() { this.ml ||= new T.MeshBasicMaterial({ map: this.stoff().map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); const n = new T.Mesh(T.mergeGeometries(this.licht), this.ml); this.licht = []; return n; } // was von selbst leuchtet
   netz() {
-    this.m ||= (() => { const t = new T.CanvasTexture(this.c); t.colorSpace = T.SRGBColorSpace; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); })();
-    const n = new T.Mesh(T.mergeGeometries(this.g), this.m); this.g = []; n.castShadow = n.receiveShadow = true;
-    if (this.licht.length) { this.ml ||= new T.MeshBasicMaterial({ map: this.m.map, alphaTest: 0.5, side: T.DoubleSide, toneMapped: false }); n.add(new T.Mesh(T.mergeGeometries(this.licht), this.ml)); this.licht = []; } // was von selbst leuchtet
+    const n = new T.Mesh(T.mergeGeometries(this.g), this.stoff()); this.g = []; n.castShadow = n.receiveShadow = true;
+    if (this.licht.length) n.add(this.leuchten());
     return n;
   }
 }

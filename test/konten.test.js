@@ -6,7 +6,7 @@ import { SPIELE } from '../regeln/alle.js';
 import { muenzeBei } from '../regeln/flug.js';
 import { lohn, MUENZEN, TAG } from '../regeln/muenzen.js';
 import { Raum } from '../regeln/raum.js';
-import { erlaubt, lies, REITER, schreib, seltenheit, STELLEN, teil, VORRAT } from '../regeln/shop.js';
+import { erlaubt, LAENGSTENS, lies, REITER, schreib, seltenheit, STELLEN, teil, VORRAT } from '../regeln/shop.js';
 import { Konten } from '../server/konten.js';
 import { Rekorde } from '../server/rekorde.js';
 const datei = () => mkdtempSync(tmpdir() + '/kon-') + '/unter/konten.json', K = n => String(n).repeat(32), da = () => true;
@@ -19,7 +19,7 @@ test('Preistabelle: Kennungen eindeutig, Preise in den Stufen, jede Stelle im Sh
     for (const [id, name, preis] of l) { expect(id).toMatch(/^[a-z]+$/); expect(name).toBeTruthy(); expect(preis === 0 || preis >= 300 && preis <= 40000 && Number.isInteger(preis)).toBe(true); expect(teil(`${v}:${id}`).preis).toBe(preis); }
   }
   expect(REITER.flatMap(r => r[1]).sort()).toEqual(Object.keys(STELLEN).sort());
-  expect(Object.keys(STELLEN).map(s => `${s}:${VORRAT[STELLEN[s][1]].map(t => t[0]).sort((a, b) => b.length - a.length)[0]}`).join(',').length).toBeLessThan(420);
+  expect(Object.keys(STELLEN).map(s => `${s}:${VORRAT[STELLEN[s][1]].map(t => t[0]).sort((a, b) => b.length - a.length)[0]}`).join(',').length).toBeLessThan(LAENGSTENS);
   expect([seltenheit(0), seltenheit(300), seltenheit(15000)]).toEqual([0, 1, 5]);
 });
 test('Aussehen: nur Bekanntes, nur Eigenes, keine Fallen', () => {

@@ -168,7 +168,7 @@ async function shopAuf() {
   if (laden?.offen || ladenKommt) return; ladenKommt = true;
   try {
     laden ||= (await import('./spiele/shop.js')).shop({
-      esc, ton, hinweis, online: () => ws?.readyState === 1, stand: () => konto, senden: direkt, konto: () => kontoblatt.oeffne(), figur: () => profil.fig, halle: () => halle,
+      esc, ton, hinweis, lager, online: () => ws?.readyState === 1, stand: () => konto, senden: direkt, konto: () => kontoblatt.oeffne(), figur: () => profil.fig, halle: () => halle,
       wechsel(d) { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + d + f.length) % f.length], true); },
       zu() { if ($('start').hidden) return; if (halle) { halle.an($('kFigur')); halle.zeige(profil.fig, meinAussehen()); } startbild(); eigenesBild(60); $('kShop')?.focus({ preventScroll: true }); }
     });
@@ -217,7 +217,7 @@ function startseite() {
   const regal = (t, l, f = kachel) => `<section class="regal"><h2>${t}</h2><div class="band">${l.map(f).join('')}</div></section>`;
   $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="guthaben" id="kGeld"></button><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
   <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" ${standbildVon(profil.fig) ? `src="${standbildVon(profil.fig)}"` : 'style="visibility:hidden"'} width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-  <div class="werda"><div><h1></h1><p></p></div><div class="wknoepfe"><button class="knopf gelb" id="kShop"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 13H3L4 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Shop</button><button class="knopf" id="kWechsel">Figur wechseln</button></div></div>
+  <div class="werda"><div><h1></h1><p></p></div><div class="wknoepfe"><button class="knopf gelb" id="kShop"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 13H3L4 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Shop</button><button class="knopf" id="kWechsel" aria-label="Figur wechseln">Figur<span class="lang"> wechseln</span></button></div></div>
   <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
   ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : regal(...REGALE[0])}
   <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
