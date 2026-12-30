@@ -58,7 +58,8 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `spiele/steuerung.js`, `regeln/magazin.js` | Shooter-Bedienung und Nachladebewegung; Magazine und Haltung für Arena, Endboss und Hasen retten |
 | `regeln/hasen*.js`, `regeln/sirto.js`, `spiele/hasen*.js` | Hasen retten: Regeln, drei Maps, sechs Rudel, die Bosse Gundi und Sirto, Perks und Sonderwaffen (`hasenextra.js`), Szenen und Geräusche. Der Film nach einem besiegten Boss (`hasenfilm.js`) zeigt bei allen die Figur, die den letzten Treffer hatte (Ereignis `gtot`, im Stand `letzter`) |
 | `regeln/sirto.js`, `regeln/sirtowaffen.js` | Sirto, der Endboss: fünf Phasen, Eisschwerter, rote Schnitte, zwei Raben. Stärke einstellen: `SIRTO.hp`, `TEMPO`, `PAUSE`, `HAERTE` |
-| `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, der Finisher mit den fünf Planeten, seine Töne |
+| `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, seine Töne |
+| `spiele/sirtofilm*.js` | Todesfilme: Wen Sirto erwischt, der sieht den Film seiner Figur (Dilek Grillabend, Emre Boxring, Josef Suplex und Browserverlauf, Ayla Mondrakete, Lina Eisstockschießen, Gül Zaubershow). Verliert der Letzte sein letztes Leben, sperrt Sirto alle ein (`sirtofilm-kerker.js`). Längen: `FILM` und `KERKER` in `regeln/sirto.js`, Töne: `sirtofilmton.js`, Grundlage: `sirtofilm.js` |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
