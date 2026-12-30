@@ -62,7 +62,7 @@ for (let n = 1; n <= 4; n++) test(`Computer spielt durch zu ${n}`, () => {
   for (let k = 0; k < 12; k++) {
     const alle = Array.from({ length: n }, (_, i) => i), s = G.neu(n, Math.random); let z = 0;
     while (!G.ende(s)) { if (++z > 20000) throw new Error('kein Ende'); G.tick(s, 0.05, alle); JSON.stringify(G.sicht(s, 0)); s.ev = []; }
-    const e = G.ende(s).sieger; expect(e.length).toBeGreaterThan(0); for (const i of e) expect(s.sp[i].max).toBe(Math.max(...s.sp.map(p => p.max))); for (const p of s.sp) { weit.push(p.max); art[p.art] = (art[p.art] || 0) + 1; expect(p.max).toBeGreaterThanOrEqual(p.ziel > 12 ? 8 : 0); }
+    const e = G.ende(s).sieger; expect(e.length).toBeGreaterThan(0); for (const i of e) expect(s.sp[i].max).toBe(Math.max(...s.sp.map(p => p.max))); for (const p of s.sp) { weit.push(p.max); art[p.art] = (art[p.art] || 0) + 1; expect(p.max).toBeGreaterThanOrEqual(8); }
   }
   console.log(`zu ${n}: Reihen`, Math.min(...weit), 'bis', Math.max(...weit), 'im Schnitt', Math.round(weit.reduce((a, b) => a + b) / weit.length), art);
 }, 60000);

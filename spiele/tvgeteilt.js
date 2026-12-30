@@ -94,7 +94,7 @@ export default function (feld, api) {
   }
   ordne(); rf = requestAnimationFrame(bild);
   return {
-    ohneLeiste: true, fern, raumNeu: ordne,
+    ohneLeiste: true, fern, raumNeu: ordne, bildVon: i => [...bilder.values()].find(b => b.a)?.a.bildVon?.(i),
     neu(v, m) { stand = m; for (const b of bilder.values()) if (b.a) zeig(b, m); },
     weg() { zu = true; cancelAnimationFrame(rf); beob.disconnect(); for (const b of bilder.values()) { try { b.a?.weg?.(); } catch (e) { console.error(e); } b.el.remove(); } bilder.clear(); }
   };

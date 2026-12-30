@@ -11,8 +11,9 @@
 .h-namen{inset:0}.h-namen b{position:absolute;left:0;top:0;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;background:var(--sf);color:#14141c;text-shadow:none;border-radius:6px;padding:1px 7px;opacity:.9;will-change:transform}
 .h-ansage{left:0;right:0;top:30%;text-align:center;font-size:clamp(46px,15vmin,104px);font-weight:700;line-height:1}.h-ansage.neu{animation:h-rein .25s cubic-bezier(.2,1.6,.4,1)}@keyframes h-rein{from{transform:scale(.4);opacity:0}}
 .h-tipp{left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom,0px));text-align:center;font-size:20px;font-weight:600;line-height:1.2;text-wrap:balance}
+.h-tipp.oben{top:calc(min(24%,150px) + env(safe-area-inset-top,0px));bottom:auto}
 .h-wechsel{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16331fd9;min-height:50px;white-space:nowrap}.h-wechsel:active{transform:translateX(-50%) scale(.97)}
-.huepf.gefahr::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #ff2a2a;animation:h-puls .4s infinite alternate}@keyframes h-puls{from{opacity:.25}}
+.huepf.gefahr::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 44px #ff2a2ab0;animation:h-puls .4s infinite alternate}@keyframes h-puls{from{opacity:.25}}
 /* Figur aussuchen */
 .h-s{position:relative;display:inline-block;width:.6em;color:#0000;font-style:normal;text-shadow:none}.h-s::before,.h-s::after{content:"S";position:absolute;left:0;color:var(--tf,#fff)}.h-s::after{content:"¸";left:.13em}.h-wahl{--tf:#14141c}.h-wahl b{font-weight:600}.h-kopf .h-s::before,.h-kopf .h-s::after{text-shadow:var(--rahm)}
 .huepf .anfang{position:absolute;inset:0;z-index:10;display:grid;grid-template:minmax(0,1fr) auto auto auto/1fr;gap:9px;padding:calc(60px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000 32%,#16331fe0 47%,#16331f)}
@@ -26,4 +27,6 @@
 .h-kopf{grid-area:1/1/5/2;align-self:end;padding-bottom:4px}.h-wahl{grid-area:1/2;width:min(100%,calc((100dvh - 120px)*1.17),760px)}.h-los{grid-area:2/2;width:min(100%,470px)}.huepf .anfang small{grid-area:3/2}}
 @media(orientation:landscape) and (max-height:520px){.h-wahl{gap:5px}.h-wahl button{font-size:11px}.h-wahl span{min-height:20px;padding:1px}.h-los{min-height:44px;font-size:18px}.h-kopf h2{font-size:25px}.h-kopf p{font-size:14px}.h-tipp{bottom:20px;font-size:18px}.h-tipp:has(+.h-wechsel:not([hidden])){bottom:70px}.h-wechsel{min-height:44px;bottom:14px}.huepf .anfang small{font-size:13px}}
 .fernbild .h-oben b{font-size:64px}
-#ende .sieger .huepfer{width:min(34vw,21vh);height:min(34vw,21vh);border-radius:24px;border:4px solid #fff;object-fit:cover;animation:huepf .6s ease-in-out infinite alternate}
+.fernbild .h-liste{right:auto;left:8px;top:54px}
+/* fast quadratische Bilder am Fernseher zu zweit: zwei Reihen zu sechs */
+@media(orientation:portrait) and (min-aspect-ratio:3/4){.h-wahl{grid-template-columns:repeat(6,1fr);gap:5px;width:100%}.h-wahl button{font-size:11px}.h-los,.huepf .anfang small{width:100%}}

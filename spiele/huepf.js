@@ -63,7 +63,7 @@ export default function (feld, api) {
     const [n, s] = HUEPFER[p.f]; $('.h-kopf h2').innerHTML = schoen(n); $('.h-kopf p').textContent = s;
     for (const b of start0.querySelectorAll('[data-f]')) { b.classList.toggle('an', b.dataset.f === p.f); b.setAttribute('aria-pressed', b.dataset.f === p.f); }
     const los = $('.h-los'), fertig = !solo && p.ok, text = fertig ? 'Warte auf die anderen …' : 'Los geht’s!'; if (los.textContent !== text) los.textContent = text; los.disabled = fertig;
-    const wer = solo ? (rekord ? `Dein Rekord: ${rekord} Reihen` : 'Tippen: vor. Wischen: in die Richtung') : `${api.raum().plaetze.map((q, i) => (q.bot ? null : `${api.name(i)}${(i === ich ? p.ok : v.sp[i].ok) ? ' ist bereit' : ' wählt noch'}`)).filter(Boolean).join(', ')}${v.rest < 20 ? `. Start in ${Math.max(0, v.rest)}` : ''}`; if ($('.anfang small').textContent !== wer) $('.anfang small').textContent = wer;
+    const wer = solo ? (rekord ? `Dein Rekord: ${rekord} Reihen` : 'Tippen: vor. Wischen: in die Richtung') : `${api.raum().plaetze.map((q, i) => (q.bot ? null : i === ich ? (p.ok ? 'Du bist bereit' : 'Du wählst noch') : `${q.name} ${v.sp[i].ok ? 'ist bereit' : 'wählt noch'}`)).filter(Boolean).join(', ')}${v.rest < 20 ? `. Start in ${Math.max(0, v.rest)}` : ''}`; if ($('.anfang small').textContent !== wer) $('.anfang small').textContent = wer;
   }
   function nimm(f, ok) { if (f !== p.f) { p.f = f; S[ich].start = jetzt(); S[ich].von = [0, 0, 0]; if (BILDER[f] !== undefined || !ok) api.ton('hu_' + f); } if (ok) { p.ok = gewaehlt = true; merke(FIGORT, f); } api.zug({ tu: 'fig', f, ok: p.ok }); if (solo && ok) { auswahl(false); bereit(); } else auswahl(true); }
   function bereit() { tipp(handy ? 'Tippen zum Hüpfen, wischen zum Lenken' : 'Pfeiltasten oder WASD zum Hüpfen'); if (solo && !TV && !p.nr) $('.h-wechsel').hidden = false; }
@@ -103,10 +103,10 @@ export default function (feld, api) {
     s.x = zwischen(s.von[0], zx, k); s.z = zwischen(s.von[2], -q.r, k); s.y = zwischen(s.von[1], zy, k); const bs = n - s.bums, B = bs < 0.16 ? Math.sin(bs / 0.16 * Math.PI) * 0.16 : 0;
     if (k >= 1 && !s.gelandet && s.nr) { s.gelandet = true; if (!q.nass) { if (R.art === 'fluss' || R.art === 'rosen') { welt.tauche(q.r, zx, t); if (i === ich) api.ton(R.art === 'fluss' ? 'hu_holz' : 'hu_blatt'); } else krumen.los([s.x, s.y + 0.05, s.z], R.art === 'wiese' ? ['#c9ee7a', '#8cc63c'] : ['#aeb4c2', '#858b9b'], i === ich ? 5 : 3, 1.5, { g: 0.07, d: 0.35, breit: 0.5 }); } }
     let d = ((offen && i === ich ? Math.PI + WINKEL + Math.sin(n * 1.1) * 0.4 : s.soll) - s.dreh) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; s.dreh += d * Math.min(1, dt * (offen ? 7 : 26));
-    G.visible = true; G.position.set(s.x - Math.sin(s.soll) * B, s.y + h * 0.5, s.z - Math.cos(s.soll) * B); G.rotation.set(0, s.dreh, 0); G.scale.setScalar(1); pose(s.f, h, seit, n + i * 3.1); if (i === ich && druck && k >= 1 && spielt()) s.f.koerper.scale.set(1.12, 0.78, 1.12);
+    G.visible = i === ich || !offen; G.position.set(s.x - Math.sin(s.soll) * B, s.y + h * 0.5, s.z - Math.cos(s.soll) * B); G.rotation.set(0, s.dreh, 0); G.scale.setScalar(1); pose(s.f, h, seit, n + i * 3.1); if (i === ich && druck && k >= 1 && spielt()) s.f.koerper.scale.set(1.12, 0.78, 1.12);
     if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper;
     if (q.art === 'auto') { G.position.set(s.aus.x, HOEHE.strasse + 0.01, s.aus.z); const f = Math.min(1, a / 0.07); K.scale.set(1 + f * 0.5, 1 - f * 0.93, 1 + f * 0.5); K.rotation.set(0, 0, 0); }
-    else if (q.art === 'zug') { G.position.set(s.aus.x + R.ri * Math.min(a, 1.2) * ZUG.v * 0.92, 0.35 + Math.sin(Math.min(1, a) * 3) * 0.7, s.aus.z); K.rotation.set(a * 9, 0, -R.ri * a * 15); G.visible = a < 1.2; }
+    else if (q.art === 'zug') { G.position.set(s.aus.x + R.ri * a * 4.2, 0.2 + a * 10.5 - a * a * 8.5, s.aus.z + a * 0.8); K.rotation.set(a * 7, 0, -R.ri * a * 13); G.visible = a < 1.3; /* in hohem Bogen davon */ }
     else if (q.art === 'adler') {
       const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); A.g.visible = a < 3; A.schlag(n, a < 0.55 ? 0.35 : 1); const f = Math.min(1, a / 0.55), g = Math.max(0, a - 0.55); A.g.position.set(s.aus.x + (1 - f) * -3 + g * 1.2, s.aus.y + 1.32 + (1 - f) * (1 - f) * 9 + g * g * 5, s.aus.z - (1 - f) * 12 + g * 6.5); A.g.rotation.set(g ? 0.35 : -0.5 * (1 - f), Math.PI + (g ? -0.18 : 0), 0);
       if (g) { G.position.set(A.g.position.x, A.g.position.y - 1.36, A.g.position.z); K.rotation.set(Math.sin(n * 18) * 0.3, 0, Math.sin(n * 15) * 0.3); G.visible = a < 3; }
@@ -129,7 +129,7 @@ export default function (feld, api) {
     // Wem schaut die Kamera zu? Bin ich raus, dann dem Besten, der noch hüpft
     if (!lebt() && me.aus && n - me.aus.n > 1.9 && !solo) { const l = v.sp.map((q, i) => i).filter(i => i !== ich && v.sp[i].tot === null).sort((a, b) => v.sp[b].r - v.sp[a].r); if (l.length && !l.includes(blickAuf)) blickAuf = l[0]; tipp(l.length ? `${api.name(blickAuf)} hüpft noch …` : ''); }
     const tan = TAN, W = Math.max(5.1 / (tan * cam.aspect), (hoch < 420 ? 4.4 : 5.3) / tan), q = blickAuf === ich ? p : v.sp[blickAuf], ka = los ? kante(q, t) : -5, hh = tan * W, vorn = Math.min(4.2, hh * 0.34);
-    if (lebt() || blickAuf !== ich || !me.aus) { const f = S[blickAuf], ziel = Math.max(-f.z, Math.min(ka + 3.4, -f.z + 2.5)); cz += (ziel - cz) * Math.min(1, dt * (blickAuf === ich ? 6.5 : 3)); cx += (Math.max(-1, Math.min(1, f.x * 0.3)) - cx) * Math.min(1, dt * 4); }
+    if (lebt() || blickAuf !== ich || !me.aus) { const f = S[blickAuf], ziel = Math.max(-f.z, Math.min(ka + 3.4, -f.z + 2.5)); cz += (ziel - cz) * Math.min(1, dt * (blickAuf === ich ? 6.5 : 3)); cx += (Math.max(-2.2, Math.min(2.2, f.x * (Math.abs(f.x) > 3 ? 0.42 : 0.3))) - cx) * Math.min(1, dt * 4); }
     wahlBlick += ((offen ? 1 : 0) - wahlBlick) * Math.min(1, dt * 5); if (wahlBlick < 0.002) wahlBlick = 0; const b = weich(wahlBlick), schmal = cam.aspect < 1, nah = Math.max(5.6, 1.15 / (tan * cam.aspect)), E = zwischen(W, nah, b), el = zwischen(NEIG, 0.6, b), az = WINKEL;
     const reich = Math.ceil((hh + 1.5) / Math.sin(NEIG) + 1); welt.setze(Math.floor(cz + vorn - reich * 0.92), Math.ceil(cz + vorn + reich * 1.12) + (schmal ? 0 : 3));
     welt.bewege(t, p.geh); v.sp.forEach((_, i) => zeichne(i, t, n, dt)); krumen.schritt(dt); laeute(t); if (p.f === 'funkel' && Math.floor(n / 6) !== me.hust) { me.hust = Math.floor(n / 6); if (lebt() && n - me.start > 0.8) feuer(me); }
@@ -137,7 +137,7 @@ export default function (feld, api) {
     if (b > 0.001) cam.setViewOffset(breit, hoch, schmal ? 0 : breit * 0.29 * b, schmal ? hoch * 0.31 * b : 0, breit, hoch); else cam.clearViewOffset(); cam.updateProjectionMatrix();
     const lz = Math.round(z0 / 2) * 2; sonne.target.position.set(0, 0, lz); sonne.position.set(-13, 24, lz + 11);
     // Adler im Anflug: Schatten und Warnung
-    const bleibt = spielt() && p.tk !== null && t > 0 ? p.r - kante(p, t) : 9; dunkel.visible = bleibt < 1.5 || p.art === 'adler' && me.aus && n - me.aus.n < 0.6; if (dunkel.visible) { dunkel.position.set(me.x, me.y + 0.03, me.z); dunkel.material.opacity = Math.min(0.5, (1.5 - bleibt) * 0.45); dunkel.scale.setScalar(2.2 - Math.min(1.2, (1.5 - bleibt) * 0.8)); } if (bleibt < 1.5 && !gewarnt) { gewarnt = true; api.ton('hu_adler'); tipp('Schnell weiter, der Adler kommt!'); } else if (bleibt > 2.2 && gewarnt) { gewarnt = false; tipp(''); }
+    const bleibt = spielt() && p.tk !== null && t > 0 ? p.r - kante(p, t) : 9; dunkel.visible = bleibt < 1.5 || p.art === 'adler' && me.aus && n - me.aus.n < 0.6; if (dunkel.visible) { dunkel.position.set(me.x, me.y + 0.03, me.z); dunkel.material.opacity = Math.min(0.5, (1.5 - bleibt) * 0.45); dunkel.scale.setScalar(2.2 - Math.min(1.2, (1.5 - bleibt) * 0.8)); } if (bleibt < 1.5 && !gewarnt) { gewarnt = true; api.ton('hu_adler'); tipp('Schnell weiter, der Adler kommt!'); $('.h-tipp').classList.add('oben'); } else if (bleibt > 2.2 && gewarnt) { gewarnt = false; tipp(''); $('.h-tipp').classList.remove('oben'); }
     box.classList.toggle('gefahr', bleibt < 1.5);
     namen.forEach((e, i) => { if (!e) return; const s = S[i], da = !offen && !(s.aus && n - s.aus.n > 1.5); if (!da) { e.hidden = true; return; } const P = new T.Vector3(s.x, s.y + 1.25, s.z).project(cam); e.hidden = Math.abs(P.x) > 1.02 || Math.abs(P.y) > 1.02; if (!e.hidden) e.style.transform = `translate(${((P.x + 1) / 2 * breit).toFixed(1)}px,${((1 - P.y) / 2 * hoch).toFixed(1)}px) translate(-50%,-100%)`; });
     if (offen || !BILDER.fertig) { if (!vorschau()) BILDER.fertig = 1; } bilder++; summe += dt;
@@ -161,7 +161,7 @@ export default function (feld, api) {
       }
       if (m.ph === 'wahl') { if (offen && !solo) auswahl(true); return; }
       if (warWahl) { if (!solo) { auswahl(false); bereit(); } uhr0 = null; } stelle(m.t);
-      if (!p.nr) { p.k0 = s.k0; p.tk = s.tk; p.zeit = 0; if (!solo) p.f = s.f; }
+      if (!p.nr) { p.x = s.x; p.k0 = s.k0; p.tk = s.tk; p.zeit = 0; if (!solo) p.f = s.f; }
       if (s.tot !== null && lebt() && (s.nr >= p.nr || jetzt() - sprungGesendet > 1.5)) { Object.assign(p, s); if (neuerRekord) merke('rekord', rekord); }
       else if (lebt() && s.tot === null && (s.nr > p.nr || s.nr < p.nr && jetzt() - sprungGesendet > 1.5)) { const f = p.f; Object.assign(p, s, { f }); springt(ich, p); $('.h-oben b').textContent = p.max; } // Leitung war weg: weiter, wo der Server mich gesehen hat
       liste(); const an = api.raum().status !== 'ende'; musik(an ? 'huepf' : null);

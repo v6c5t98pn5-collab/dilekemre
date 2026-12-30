@@ -1,8 +1,8 @@
 # dilekemre – Spiele
 
-Spieleseite für https://www.dilekemre.de: fünfzehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
+Spieleseite für https://www.dilekemre.de: sechzehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Hüpf rüber (über Straßen, Gleise und Flüsse, allein oder bis zu 4 um die Wette), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Ayla, Lina, Gül, Josef
 
@@ -23,10 +23,14 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
+**Hüpf rüber:** Zwölf eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut und Mochi.
+Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
+von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
+
 **Am Fernseher spielen:** Alle Spiele gehen am Fernseher. Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen,
 das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spiel“ wechselt man, ohne neu zu scannen.
 
-- Geteiltes Bild (`geteilt: true` in den Regeln: Arena, Endboss, Hasen retten, Laidas Wald, Hotel, Wellensittich-Flug): Jeder Spieler hat am
+- Geteiltes Bild (`geteilt: true` in den Regeln: Arena, Endboss, Hasen retten, Laidas Wald, Hotel, Wellensittich-Flug, Hüpf rüber): Jeder Spieler hat am
   Fernseher einen eigenen Rahmen (`tvbild.html`), in dem das Spiel wie auf einem Handy läuft. `spiele/tvgeteilt.js` ordnet die Rahmen und
   macht aus den Fingern vom Handy Berührungen, `spiele/tvpad.js` ist der Controller auf dem Handy. Neue Knöpfe dort in `SPIELKNOEPFE` eintragen.
 - Federkampf zeigt alle in einem Bild. Bei Brett- und Kartenspielen steht der Tisch am Fernseher (`api.tv`), gespielt wird auf dem Handy.
@@ -56,6 +60,8 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `regeln/sirto.js`, `regeln/sirtowaffen.js` | Sirto, der Endboss: fünf Phasen, Eisschwerter, rote Schnitte, zwei Raben. Stärke einstellen: `SIRTO.hp`, `TEMPO`, `PAUSE`, `HAERTE` |
 | `spiele/sirto*.js` | Sirtos Figur auf zwei Beinen, die Szene beim Erscheinen, der Finisher mit den fünf Planeten, seine Töne |
 | `regeln/hasenstufen.js`, `spiele/hasenstufe.js` | Stufen 1 bis 20 je Figur in Hasen retten. Die Erfahrung liegt im Browser (`dilekemre.hasen-ep`), der Server prüft und begrenzt sie |
+| `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
+| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die zwölf Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |
 
 Es gibt keinen Bauschritt und keine Pakete zu installieren.

@@ -136,14 +136,15 @@ export default {
   id: 'huepf', geteilt: true, min: 1, max: 4, takt: 50, jede: 2,
   neu(n, rnd) {
     const f = mischen(Object.keys(HUEPFER), rnd), seed = Math.floor(rnd() * 1e9);
-    return { seed, w: strecke(seed), ph: 'wahl', t: 0, rest: WAHLZEIT, aus: null, sp: Array.from({ length: n }, (_, i) => ({ ...neueFigur(f[i]), ziel: 12 + Math.floor(rnd() * rnd() * 75), hast: 0.22 + rnd() * 0.1, warten: 0, weg: null, mensch: false, bot: false })), ev: [] };
+    return { seed, w: strecke(seed), ph: 'wahl', t: 0, rest: WAHLZEIT, aus: null, sp: Array.from({ length: n }, (_, i) => ({ ...neueFigur(f[i]), x: i * 2 - n + 1, ziel: 10 + Math.floor(rnd() * rnd() * 65), hast: 0.22 + rnd() * 0.1, warten: 0, weg: null, mensch: false, bot: false })), ev: [] };
   },
   tick(s, dt, bots) {
     s.sp.forEach((p, i) => { p.bot = !p.mensch && bots.includes(i); });
     if (s.ph === 'wahl') {
       const wer = s.sp.filter((p, i) => !bots.includes(i)); if (wer.length > 1) s.rest -= dt;
       if (wer.some(p => !p.ok) && s.rest > 0) return;
-      s.ph = 'los'; s.t = s.sp.length > 1 ? -3 : 0; for (const p of s.sp) { p.ok = true; if (s.sp.length > 1) p.tk = 1; } return;
+      s.ph = 'los'; s.t = s.sp.length > 1 ? -3 : 0; const weg = s.sp.filter(p => p.mensch).map(p => p.f), frei = Object.keys(HUEPFER).filter(f => !s.sp.some(p => p.f === f));
+      for (const p of s.sp) { p.ok = true; if (s.sp.length > 1) p.tk = 1; if (!p.mensch && weg.includes(p.f)) p.f = frei.pop(); } return; // der Computer nimmt niemandem die Figur weg
     }
     s.t += dt; if (s.t < 0) return;
     const menschen = s.sp.filter(p => !p.bot);
