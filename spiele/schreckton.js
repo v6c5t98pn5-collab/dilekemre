@@ -6,7 +6,7 @@ const RATE = 44100, LAUT = 0.55, GRENZE = 0.94, Z = (a, b) => a + Math.random() 
 /* Aufnahme laden: Anzahl, Rate, dann je Wert 4 Bit Unterschied zum vorigen (klein und in jedem Browser lesbar) */
 const SCHRITT = Array.from({ length: 89 }, (_, i) => Math.round(7 * 1.1 ** i)), GEH = [-1, -1, -1, -1, 2, 4, 6, 8];
 export function entpacke(puffer) { const d = new DataView(puffer), n = d.getUint32(0, true), rate = d.getUint32(4, true), aus = new Float32Array(n); let w = 0, k = 0; for (let i = 0; i < n; i++) { const b = d.getUint8(8 + (i >> 1)), q = i & 1 ? b >> 4 : b & 15, s = SCHRITT[k], a = (s >> 3) + (q & 4 ? s : 0) + (q & 2 ? s >> 1 : 0) + (q & 1 ? s >> 2 : 0); w = Math.max(-32768, Math.min(32767, w + (q & 8 ? -a : a))); k = Math.max(0, Math.min(88, k + GEH[q & 7])); aus[i] = w / 32768; } return { rate, d: aus }; }
-const hol = n => { if (!stimmen.has(n)) stimmen.set(n, fetch(`welt/t-${n}.bin`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(entpacke).catch(e => { stimmen.delete(n); throw e; })); return stimmen.get(n); };
+export const hol = n => { if (!stimmen.has(n)) stimmen.set(n, fetch(`welt/t-${n}.bin`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(entpacke).catch(e => { stimmen.delete(n); throw e; })); return stimmen.get(n); };
 
 /* Werkzeug: baut Schichten in einen OfflineAudioContext. Die Mitten sind kräftig, damit auch kleine Handylautsprecher erschrecken */
 function werk(c, da) {

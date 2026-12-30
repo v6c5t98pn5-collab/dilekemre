@@ -1,5 +1,6 @@
 /* Geräusche für „Laidas Wald“, alles im Browser erzeugt. c = AudioContext; pan -1 links bis 1 rechts oder [x, z] = Stelle rund um den Kopf (x rechts, z hinten), nah 0 bis 1. */
 import { rechne, variante } from './schreckton.js';
+import * as Musik from './gruselmusik.js';
 let c0 = null, aus = null, bett = null, leise = null, umgeb = null, hall = null, rausch = null, grund = null, naehe = null, angst = null;
 function bereit(c) {
   if (c0 === c) return; c0 = c;
@@ -64,7 +65,7 @@ export function tuer(c, pan = 0) { bereit(c); const t = c.currentTime; klang(c, 
 export function baumfall(c, pan = 0) { bereit(c); const t = c.currentTime; for (let i = 0; i < 9; i++) zisch(c, t + i * 0.1 + Math.random() * 0.05, 0.06, 1800, 900, 0.35, { q: 2, pan }); zisch(c, t + 0.5, 1, 1200, 300, 0.5, { auf: 0.8, pan, raum: 0.6 }); klang(c, t + 1.45, 0.7, [[0, 80], [1, 25]], 1, { art: 'triangle', pan }); zisch(c, t + 1.45, 0.6, 900, 200, 0.9, { pan }); }
 export function platsch(c) { bereit(c); const t = c.currentTime; zisch(c, t, 0.16, 1300, 300, 0.7, { q: 0.6 }); klang(c, t, 0.14, [[0, 210], [1, 55]], 0.5, { art: 'triangle' }); }
 export function torAuf(c) { bereit(c); const t = c.currentTime; for (const f of [55, 82.4, 110]) klang(c, t, 4, [[0, f], [1, f]], 0.4, { art: 'sawtooth', auf: 0.05, tief: 600, raum: 1 }); klang(c, t + 0.2, 2.4, [[0, 150], [0.5, 220], [1, 170]], 0.2, { art: 'sawtooth', auf: 0.4, tief: 1800, wackel: 14, raum: 1 }); klang(c, t, 3, [[0, 440], [1, 438]], 0.12, { raum: 1 }); }
-export function frei(c) { bereit(c); const t = c.currentTime; [[0, 60], [0, 64], [0, 67], [0.9, 65], [0.9, 69], [0.9, 72], [1.8, 67], [1.8, 72], [1.8, 76]].forEach(([q, n]) => klang(c, t + q, 2.4, [[0, 440 * 2 ** ((n - 69) / 12)], [1, 440 * 2 ** ((n - 69) / 12)]], 0.11, { art: 'triangle', auf: 0.3, raum: 1 })); }
+export function frei(c) { bereit(c); Musik.aus(0.8); const t = c.currentTime; [[0, 60], [0, 64], [0, 67], [0.9, 65], [0.9, 69], [0.9, 72], [1.8, 67], [1.8, 72], [1.8, 76]].forEach(([q, n]) => klang(c, t + q, 2.4, [[0, 440 * 2 ** ((n - 69) / 12)], [1, 440 * 2 ** ((n - 69) / 12)]], 0.11, { art: 'triangle', auf: 0.3, raum: 1 })); }
 /* Rollstuhl, der langsam heranrollt */
 export function quietsch(c, pan = 0) { bereit(c); const t = c.currentTime; for (let i = 0; i < 8; i++) klang(c, t + i * 0.28 + Math.random() * 0.03, 0.2, [[0, 1500 + (i % 2) * 260], [0.5, 1900 + (i % 2) * 200], [1, 1350]], 0.05 + i * 0.012, { art: 'triangle', auf: 0.07, pan: pan * (1 - i / 9), wackel: 23, raum: 0.8 }); zisch(c, t, 2.3, 260, 420, 0.4, { q: 0.8, auf: 1.6, pan, raum: 0.4 }); }
 /* Zuschlagende Eisentür */
@@ -74,7 +75,7 @@ export function luftholen(c, ort = [0, 1], l = 0.4) { bereit(c); ort = stelle(c,
 /* Wassertropfen im leeren Flur */
 export function tropfen(c, pan = 0, l = 0.12) { bereit(c); const t = c.currentTime; for (let i = 0; i < 4; i++) klang(c, t + i * 0.9 + Math.random() * 0.3, 0.09, [[0, 1100 + Math.random() * 500], [1, 2300]], l, { pan: pan + (Math.random() - 0.5) * 0.4, auf: 0.002, raum: 1.4 }); }
 /* Verfolgung: ein Takt Trommeln und Bass, wird vom Spiel immer wieder angestoßen */
-export function hetze(c, k, stark = 1) { bereit(c); const t = c.currentTime + 0.02, S = 0.17; for (let i = 0; i < 8; i++) { if ([1, 0, 0, 1, 0, 0, 1, 0][i]) klang(c, t + i * S, 0.24, [[0, 110], [1, 36]], 0.6 * stark, { art: 'triangle', raum: 0.15 }); zisch(c, t + i * S, 0.05, 6500, 4500, 0.09 * stark, { q: 1 }); const f = [55, 55, 58.3, 55, 51.9, 55, 61.7, 58.3][(i + k * 3) % 8]; klang(c, t + i * S, 0.15, [[0, f], [1, f]], 0.3 * stark, { art: 'sawtooth', tief: 520, raum: 0.05 }); } if (k % 2) for (const f of [622, 659, 932]) klang(c, t, 1.3, [[0, f], [1, f * 1.06]], 0.045 * stark, { art: 'sawtooth', auf: 0.6, tief: 3000, wackel: 9 }); }
+export function hetze(c, k, stark = 1) { bereit(c); if (Musik.jagd(stark)) return; /* sonst der einfache Takt, bis die Musik fertig gerechnet ist */ const t = c.currentTime + 0.02, S = 0.17; for (let i = 0; i < 8; i++) { if ([1, 0, 0, 1, 0, 0, 1, 0][i]) klang(c, t + i * S, 0.24, [[0, 110], [1, 36]], 0.6 * stark, { art: 'triangle', raum: 0.15 }); zisch(c, t + i * S, 0.05, 6500, 4500, 0.09 * stark, { q: 1 }); const f = [55, 55, 58.3, 55, 51.9, 55, 61.7, 58.3][(i + k * 3) % 8]; klang(c, t + i * S, 0.15, [[0, f], [1, f]], 0.3 * stark, { art: 'sawtooth', tief: 520, raum: 0.05 }); } if (k % 2) for (const f of [622, 659, 932]) klang(c, t, 1.3, [[0, f], [1, f * 1.06]], 0.045 * stark, { art: 'sawtooth', auf: 0.6, tief: 3000, wackel: 9 }); }
 
 /* Atem dicht im Nacken: ein, aus, ein, aus; rasselt ein wenig */
 export function atem(c, ort = [0.35, 1], l = 0.5, n = 2) { bereit(c); ort = stelle(c, ort, 0.06); let t = c.currentTime; for (let i = 0; i < n; i++) { zisch(c, t, 0.85, 700, 1500, l * 0.55, { q: 1.4, auf: 0.6, pan: ort }); zisch(c, t + 1, 1.25, 1000, 330, l, { q: 1.1, auf: 0.2, pan: ort }); klang(c, t + 1, 1.1, [[0, 74], [1, 52]], l * 0.22, { art: 'sawtooth', auf: 0.25, tief: 420, wackel: 27, pan: ort }); t += 2.5; } }
@@ -108,8 +109,8 @@ export function schleifen(c, d = 1.6) { bereit(c); const t = c.currentTime; for 
 export function keuchen(c, l = 0.4) { bereit(c); const t = c.currentTime; zisch(c, t, 0.55, 900, 2600, l, { q: 0.9, auf: 0.4, raum: 0.05 }); for (let i = 0; i < 3; i++) { zisch(c, t + 0.8 + i * 1.15, 0.45, 1200, 500, l * 0.6, { q: 0.9, auf: 0.1, raum: 0.05 }); zisch(c, t + 1.35 + i * 1.15, 0.4, 800, 1700, l * 0.45, { q: 0.9, auf: 0.28, raum: 0.05 }); } }
 
 /* Dauerklang: Wind, tiefes Dröhnen und ein Rauschen, das stärker wird, je näher Laida ist */
-export function grundton(c, innen = false) {
-  bereit(c); if (grund) return; const t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 3); g.connect(bett); /* am Kompressor vorbei, sonst drückt das Dröhnen die Schreie leiser */ const l = [];
+export function grundton(c, innen = false, stueck = 'wald') {
+  bereit(c); if (grund) return; Musik.an(c, stueck, bett); const t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 3); g.connect(bett); /* am Kompressor vorbei, sonst drückt das Dröhnen die Schreie leiser */ const l = [];
   const w = c.createBufferSource(), wb = c.createBiquadFilter(), wg = c.createGain(), lf = c.createOscillator(), lg = c.createGain(); w.buffer = rausch; w.loop = true; wb.type = 'bandpass'; wb.frequency.value = 420; wb.Q.value = 0.8; wg.gain.value = innen ? 0.03 : 0.085; lf.frequency.value = 0.09; lg.gain.value = 220; lf.connect(lg).connect(wb.frequency); w.connect(wb).connect(wg).connect(g); l.push(w, lf);
   for (const [f, x] of innen ? [[41, 0.14], [43.6, 0.13], [100, 0.028], [200.5, 0.012]] : [[41, 0.17], [43.6, 0.15], [61.5, 0.06], [82.2, 0.035]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.frequency.value = f; q.gain.value = x; o.connect(q).connect(g); l.push(o); }
   const n = c.createBufferSource(), nb = c.createBiquadFilter(); naehe = c.createGain(); n.buffer = rausch; n.loop = true; nb.type = 'highpass'; nb.frequency.value = 1700; naehe.gain.value = 0; n.connect(nb).connect(naehe).connect(g); l.push(n);
@@ -117,9 +118,9 @@ export function grundton(c, innen = false) {
 }
 /* Spannung: schräge Streicher und ein sehr tiefes Dröhnen unter allem, x = 0 (Ruhe) bis 1 */
 export function spannung(c, x) {
-  if (!grund) return; const t = c.currentTime;
+  if (!grund) return; const t = c.currentTime; Musik.stimmung(x);
   if (!angst) { const g = c.createGain(), b = c.createBiquadFilter(), u = c.createGain(), l = []; g.gain.value = u.gain.value = 0; b.type = 'lowpass'; b.frequency.value = 200; b.Q.value = 2; [110, 116.8, 123.1, 164.2, 174.9, 233.4].forEach((f, i) => { const o = c.createOscillator(), v = c.createOscillator(), h = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; v.frequency.value = 0.13 + i * 0.07; h.gain.value = f * 0.012; v.connect(h).connect(o.frequency); o.connect(b); l.push(o, v); }); const s = c.createOscillator(), puls = c.createOscillator(), pg = c.createGain(); s.frequency.value = 34; puls.frequency.value = 0.8; pg.gain.value = 0.35; const sg = c.createGain(); sg.gain.value = 0.65; puls.connect(pg).connect(sg.gain); s.connect(sg).connect(u).connect(grund.g); l.push(s, puls); b.connect(g).connect(grund.g); l.forEach(o => o.start(t)); grund.l.push(...l); angst = { g, b, u }; }
-  angst.g.gain.setTargetAtTime(x * x * 0.075, t, 0.9); angst.b.frequency.setTargetAtTime(180 + x * x * 1100, t, 1.2); angst.u.gain.setTargetAtTime(x * 0.32, t, 0.8);
+  angst.g.gain.setTargetAtTime(x * x * (Musik.laeuft() ? 0.03 : 0.075), t, 0.9); angst.b.frequency.setTargetAtTime(180 + x * x * 1100, t, 1.2); angst.u.gain.setTargetAtTime(x * 0.32, t, 0.8);
 }
 /* Plötzlich völlige Stille: Wind, Regen, Dröhnen und Grillen setzen aus */
 export function stille(c, d = 2) { if (!umgeb || c0 !== c) return; const g = umgeb.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.05); g.setTargetAtTime(1, t + d, 0.5); }
@@ -140,4 +141,4 @@ export function schreck(c, was, l = 1, pan = 0, fern = 0) {
 }
 export function schreckAus(c) { if (c) for (const q of laeuft) q.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.05); }
 export function nahe(c, x) { if (naehe) naehe.gain.setTargetAtTime(x * 0.2, c.currentTime, 0.12); }
-export function halt(c) { if (!c) return; if (c0 === c) { schreckAus(c); laut(c); } if (!grund) return; const { g, l } = grund; grund = naehe = angst = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0.0001, c.currentTime, 0.15); setTimeout(() => { l.forEach(o => { try { o.stop(); } catch { /* schon aus */ } }); g.disconnect(); }, 900); }
+export function halt(c) { if (!c) return; if (c0 === c) { schreckAus(c); laut(c); Musik.aus(0.15); } if (!grund) return; const { g, l } = grund; grund = naehe = angst = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0.0001, c.currentTime, 0.15); setTimeout(() => { l.forEach(o => { try { o.stop(); } catch { /* schon aus */ } }); g.disconnect(); }, 900); }

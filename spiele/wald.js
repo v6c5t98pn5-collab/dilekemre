@@ -9,6 +9,7 @@ import { glueh, kegel, leinwand, quader, seitenbild, welt as bauWelt } from './w
 import { blutig, brumm, kopfweg, neuerKopf, schock as schockbild } from './schreckbild.js';
 import { schrecken, SPRUECHE } from './waldschreck.js';
 import { bereite } from './waldton.js';
+import { komponiere } from './gruselmusik.js';
 import * as Ton from './ton.js';
 await Promise.all(['arena', 'wald'].map(n => document.getElementById(n + 'css') || new Promise(r => { const l = document.createElement('link'); l.id = n + 'css'; l.rel = 'stylesheet'; l.href = `spiele/${n}.css`; l.onload = l.onerror = r; document.head.append(l); })));
 
@@ -57,7 +58,7 @@ export default function (feld, api) {
   const knopfL = () => $('.anfang .knopf');
   async function aufbau() {
     const figs = [...new Set(pl.filter((_, i) => i !== ich).map(q => q.fig))]; let a = 0, b = 0; const zeig = () => { if (!zu) knopfL().textContent = `Lädt … ${Math.round((a + b) * 50)} %`; };
-    const [, w, m] = await Promise.all([bereite('angst', 'fang', 'stich', 'packt'), bauWelt(sz, K, handy, q => { a = q; zeig(); }), lade(['laida', 'm-lampe', 'm-koffer', ...(K.innen ? ['m-rollstuhl'] : []), ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return;
+    const [, w, m] = await Promise.all([bereite('angst', 'fang', 'stich', 'packt'), bauWelt(sz, K, handy, q => { a = q; zeig(); }), lade(['laida', 'm-lampe', 'm-koffer', ...(K.innen ? ['m-rollstuhl'] : []), ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return; komponiere('wald');
     welt = w; const f = mensch(m.laida); L.f = f; L.g.add(f.g); const v = f.ort('eye.R'); augen = ['eye.L', 'eye.R'].map(n => { const q = new T.Sprite(new T.SpriteMaterial({ map: w.glueh, color: '#ffe9c8', blending: T.AdditiveBlending, depthWrite: false, transparent: true })); q.scale.setScalar(0.09); q.position.set(0, 0, -0.03); f.k[n].add(q); return q; }); void v;
     sKopf = mensch(m.laida); sKopf.g.rotation.y = Math.PI; const h = sKopf.ort('head'); sKopf.g.position.set(h[0], -h[1] - 0.06, h[2]); schreckG.add(sKopf.g); sKopf.g.traverse(o => { o.castShadow = false; });
     sTafel = tafel(); sTafel.position.set(0.34, -0.2, 0.12); sTafel.rotation.set(0.2, -0.35, -0.3); schreckG.add(sTafel);

@@ -12,6 +12,7 @@ import { welt } from './hotelwelt.js';
 import { blutig, brumm, kopfweg, neuerKopf, schock as schockbild } from './schreckbild.js';
 import * as Ton from './ton.js';
 import { bereite } from './waldton.js';
+import { komponiere } from './gruselmusik.js';
 import { kegel, leinwand } from './waldwelt.js';
 await Promise.all(['arena', 'hotel'].map(n => document.getElementById(n + 'css') || new Promise(r => { const l = document.createElement('link'); l.id = n + 'css'; l.rel = 'stylesheet'; l.href = `spiele/${n}.css`; l.onload = l.onerror = r; document.head.append(l); })));
 
@@ -42,7 +43,7 @@ export default function (feld, api) {
   let fleck = null, spiegelM = null, lichter = []; const knopfL = () => $('.anfang .knopf');
   async function aufbau() {
     const figs = [...new Set(pl.filter((_, i) => i !== ich).map(q => q.fig))]; let a = 0, b = 0; const zeig = () => { if (!zu) knopfL().textContent = `Lädt … ${Math.round((a * 0.75 + b * 0.25) * 100)} %`; };
-    const [, w, m] = await Promise.all([bereite('bricht', 'bfang', 'stich', 'packt', 'kind'), welt(sz, handy, q => { a = q; zeig(); }), lade(['schweig', 'klara', 'm-lampe', 'm-oellampe', ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return; W = w;
+    const [, w, m] = await Promise.all([bereite('bricht', 'bfang', 'stich', 'packt', 'kind'), welt(sz, handy, q => { a = q; zeig(); }), lade(['schweig', 'klara', 'm-lampe', 'm-oellampe', ...figs], q => { b = q; zeig(); })]); await bilderDa(); if (zu) return; komponiere('hotel'); W = w;
     L.f = schweig(m.schweig, m['m-oellampe']); L.f.lampe.remove(L.f.licht); L.f.licht = { intensity: 0 }; L.f.weich = true; L.g.add(L.f.g); fleck = blutspur(sz);
     KL.f = mensch(m.klara); KL.f.g.scale.setScalar(0.84); KL.g.add(KL.f.g); KL.f.g.traverse(o => { if (o.isSkinnedMesh) { o.castShadow = false; o.material.transparent = true; o.material.emissive.set('#8fa6c8'); o.material.emissiveIntensity = 0.05; klaraTeile.push(o.material); } });
     sKopf = schweig(m.schweig); sKopf.g.rotation.y = PI; const h = sKopf.ort('eye.L'); sKopf.g.position.set(0, -h[1] + 0.05, h[2]); schreckG.add(sKopf.g); sKopf.g.traverse(o => { o.castShadow = false; });
@@ -154,7 +155,7 @@ export default function (feld, api) {
   const pause = () => { if (!document.hidden || !S) return; G('schreckAus'); G('laut'); if (!fang && !geist?.fest) { S.ruhe(); ruhe(4, 9); } }; document.addEventListener('visibilitychange', pause);
   const wache = fingerWache(() => [...(stick ? [stick.id] : []), ...blicke.keys(), ...(luftFinger !== null ? [luftFinger] : [])], hoch, stopp), druecke = (s, f) => { $(s).onpointerdown = e => { e.preventDefault(); f(e); }; };
   druecke('.rennen', () => rennUm(!rennt)); druecke('.ducken', () => duckUm(!duckt)); druecke('.lampe', lichtUm); druecke('.nimm', () => tu()); druecke('.raus', raus); druecke('.luft', e => { luftFinger = e.pointerId; luft(true); }); $('.heft').onclick = () => { if (bereit && !tot && v) notizen(); };
-  function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; naechster = performance.now() + 14000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', true); G('zuTuer', [0, 1], 0.9); G('donner', 0.5); W.blitz(0.8); }, 60); if (!v?.notiz.length) { schwarz('Hotel Nachtruh', 'Oktober 1931'); spaeter(2300, () => schwarz('', '', false)); } spaeter(2700, () => meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, C ducken, E benutzen, F Licht, N Notizen', 5200)); if (!handy) fange1(); }
+  function los() { if (bereit || !da) return; bereit = true; $('.anfang').hidden = true; naechster = performance.now() + 14000; setTimeout(() => { if (zu) return; G('klick'); G('grundton', true, 'hotel'); G('zuTuer', [0, 1], 0.9); G('donner', 0.5); W.blitz(0.8); }, 60); if (!v?.notiz.length) { schwarz('Hotel Nachtruh', 'Oktober 1931'); spaeter(2300, () => schwarz('', '', false)); } spaeter(2700, () => meld(handy ? 'Links laufen, rechts umschauen' : 'WASD laufen, Umschalt rennen, C ducken, E benutzen, F Licht, N Notizen', 5200)); if (!handy) fange1(); }
   function groesse() { const q = box.getBoundingClientRect(); if (!q.width) return; r.setSize(q.width, q.height, false); cam.aspect = q.width / q.height; cam.fov = cam.aspect < 1 ? 82 : 68; cam.updateProjectionMatrix(); greif.position.x = cam.aspect < 1 ? 0.16 : 0.27; }
   const beob = new ResizeObserver(groesse); beob.observe(box); groesse();
   const kx = $('.koernung').getContext('2d'), kbilder = Array.from({ length: 5 }, () => { const d = kx.createImageData(256, 160); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } return d; });
