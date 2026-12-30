@@ -5,7 +5,7 @@ import { hoch } from './magazin.js';
 /* Rote Schnitte. b = halbe Breite, y0 bis y1 = Höhe; jeder hat eine eigene Antwort:
    steil und kreuz: zur Seite laufen, tief: springen, hoch: ducken */
 export const SCHNITT = { steil: { b: 0.4, y0: 0, y1: 2.6 }, kreuz: { b: 1.15, y0: 0, y1: 2.6 }, tief: { b: 2.7, y0: 0, y1: 0.5 }, hoch: { b: 2.7, y0: 1.22, y1: 1.85 } }, SARTEN = Object.keys(SCHNITT);
-export const SCHNITTV = 16.5, SCHNITTWEIT = 32, SCHNITTSCHADEN = 38;
+export const SCHNITTV = 16.5, SCHNITTWEIT = 32, SCHNITTSCHADEN = 42;
 export function schnitt(s, G, art, w, K) {
   const r = [-Math.sin(w), 0, -Math.cos(w)], von = [G.p[0] + r[0] * 1.3, G.p[2] + r[2] * 1.3], y = art === 'tief' ? 0.45 : art === 'hoch' ? 1.5 : 1;
   s.schnitte.push({ id: ++s.nr, art, von, r, w, a: 0, bis: strahl([von[0], y, von[1]], r, K, SCHNITTWEIT), y, traf: [] });
@@ -27,7 +27,7 @@ export function schnitte(s, dt, K, { verletzt, meld, lebt }) {
 }
 
 /* Zwei Raben kreisen um Sirto. Ab und zu stürzt sich einer auf einen Spieler: erst krächzt er über ihm (Schatten am Boden), kurz vor dem Sturz steht die Stelle fest. */
-export const RABE = { hp: 80, weg: 15, warn: 1.3, sturz: 0.5, zurueck: 1.2, r: 1.25, schaden: 17, pause: [11, 9.5, 8, 7, 5] };
+export const RABE = { hp: 80, weg: 15, warn: 1.3, sturz: 0.5, zurueck: 1.2, r: 1.25, schaden: 18, pause: [11, 9.5, 8, 7, 5] };
 export const neueRaben = n => [0, 1].map(k => ({ id: 'r' + k, k, hp: RABE.hp * (0.7 + 0.3 * n), art: 'kreis', t: 0, p: [0, 5, 0, 0], ziel: [0, 0], i: 0 }));
 const kreisort = (G, k, uhr) => { const a = uhr * 1.7 + k * Math.PI, r = 2.3 + Math.sin(uhr * 0.9 + k) * 0.4; return [G.p[0] + Math.sin(a) * r, 3.7 + Math.sin(uhr * 1.3 + k * 2) * 0.45, G.p[2] + Math.cos(a) * r, a + Math.PI / 2]; };
 export function raben(s, dt, { verletzt, meld, lebt }) {
@@ -57,6 +57,6 @@ export function rabeTrifft(s, r, menge, meld) { if (r.art === 'weg') return fals
 
 /* Einschlagkreise und Frostwellen am Boden. art 1 = hier landet Sirto selbst, das rechnet sirto.js */
 export function sirtoBoden(s, dt, { verletzt, meld, lebt }) {
-  s.zonen = s.zonen.filter(q => { if ((q.t -= dt) > 0) return true; if (q.art) return false; meld(s, 'zapfen', { p: q.p, r: q.r }); s.sp.forEach((m, i) => { if (lebt(m) && Math.hypot(m.p[0] - q.p[0], m.p[2] - q.p[2]) < q.r + 0.15) verletzt(s, i, 24, 'sirto'); }); return false; });
+  s.zonen = s.zonen.filter(q => { if ((q.t -= dt) > 0) return true; if (q.art) return false; meld(s, 'zapfen', { p: q.p, r: q.r }); s.sp.forEach((m, i) => { if (lebt(m) && Math.hypot(m.p[0] - q.p[0], m.p[2] - q.p[2]) < q.r + 0.15) verletzt(s, i, 26, 'sirto'); }); return false; });
   s.wellen = s.wellen.filter(q => { q.r += 9.5 * dt; s.sp.forEach((m, i) => { if (!lebt(m) || q.traf.includes(i) || m.p[1] > 0.4) return; const d = Math.hypot(m.p[0] - q.p[0], m.p[2] - q.p[2]); if (Math.abs(d - q.r) < 0.5) { q.traf.push(i); verletzt(s, i, 20, 'sirto'); } }); return q.r < 19; });
 }

@@ -1,5 +1,5 @@
 /* Siegquoten in „Hasen retten“ mit Computerspielern messen: bun test/hasen-spieler.js voll|sirto ANZAHL RUNDEN [STUFE] [details]
-   voll = ganzes Spiel, sirto = Einstieg direkt vor dem Endboss. Ziel ohne Stufen: 5 bis 15 % Siege im ganzen Spiel. */
+   voll = ganzes Spiel, sirto = Einstieg direkt vor dem Endboss. Ziel ohne Stufen: 2 bis 7 % Siege im ganzen Spiel (schwer, aber machbar). */
 import H from '../regeln/hasen.js';
 import { epAb } from '../regeln/hasenstufen.js';
 const [modus,n0,r0,st0]=process.argv.slice(2),n=+n0,R=+r0;const ep=st0?Array(n).fill(epAb(+st0)):undefined;

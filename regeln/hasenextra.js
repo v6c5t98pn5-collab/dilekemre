@@ -10,6 +10,9 @@ export const EXTRA = [
   w('Eishauch', 'Friert Wölfe ein', 0, 26, 0.2, 30, 1.7, 1, 0.01, 1.5, '#a8f0ff', { auto: true, art: 'eis' }),
   w('Doppelrohr', 'Zwei Schuss, riesiger Wumms', 1, 17, 0.32, 2, 1.25, 14, 0.1, 1.1, '#ff5a5f')
 ];
+/* So viel vom Schaden einer Sonderwaffe kommt bei Gundi und Sirto an, Reihenfolge wie in EXTRA; bei Wölfen und Raben immer alles.
+   Gemessen im Dauerfeuer: Damit sind sie gegen Bosse etwa 10 bis 35 % besser als die eigene Waffe derselben Art. Ungedämpft waren Flammenspucker und Doppelrohr vier- bis sechsmal so stark */
+export const BOSSDAEMPFUNG = [0.9, 0.85, 0.27, 0.75, 0.85, 0.3];
 export const SCHUB = 4; // Platz der Sonderwaffe; 3 sind die Fäuste
 
 /* Was man an den Automaten kaufen kann. Perks bleiben die ganze Runde. */

@@ -5,7 +5,7 @@
 import { bewege, frei } from './karten.js';
 import { hoch } from './magazin.js';
 import { neueRaben, schnitt } from './sirtowaffen.js';
-export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5000, 14500, 22500, 45000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
+export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5300, 14700, 23500, 46000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
 /* Bei diesem Anteil seiner Leben endet die Phase; die letzte ist die längste */
 export const SGRENZE = [0.83, 0.66, 0.48, 0.31, 0];
 /* Szene beim Erscheinen (Sekunden), danach springt er herein. FINISHER = die kurze Szene „Kopf ab“, wenn man danach noch Leben hat; dabei zerteilt sein Schnitt einen der PLANETEN.
@@ -15,7 +15,7 @@ export const SZENE = 20, AUFTRITT = 1.5, VERWANDLUNG = 4.6, PAUSE_TOT = 7.6, FIN
 /* Vorlauf je Angriff */
 export const SVOR = { pranke: 0.5, satz: 0.65, sturm: 0.8, splitter: 0.9, heulen: 1.3, spiegel: 1.1, atem: 1, stampf: 0.7, kombo: 0.6, sprung: 0.7, steil: 0.75, tief: 0.8, hoch: 0.8, faecher: 0.95, kreuz: 0.9 };
 export const FLUG = 0.6, KOMBO = 0.42; // Sekunden in der Luft; Abstand der Schwerthiebe
-const ROT = ['steil', 'tief', 'hoch', 'faecher', 'kreuz'], dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), TEMPO = [5.2, 4.9, 4.4, 5.3, 5.5], PAUSE = [0.85, 0.8, 0.95, 0.65, 0.5], HAERTE = [0.85, 0.85, 0.9, 0.95, 1.1], NACH = [0.18, 0.2, 0.15, 0.28, 0.32];
+const ROT = ['steil', 'tief', 'hoch', 'faecher', 'kreuz'], dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), TEMPO = [5.2, 4.9, 4.4, 5.3, 5.5], PAUSE = [0.85, 0.8, 0.95, 0.65, 0.5], HAERTE = [0.9, 0.9, 0.95, 1.01, 1.17], NACH = [0.18, 0.2, 0.15, 0.28, 0.32];
 export const istRot = art => ROT.includes(art);
 export const neuerSirto = (s, p, koerper) => { const hp = SIRTO.hp[s.sp.length]; s.raben = neueRaben(s.sp.length); s.raben.forEach(r => { r.p = [p[0], 6, p[2], 0]; }); s.rabpause = 7; return { art: 'sirto', p, hp, max: hp, phase: 0, k: koerper(p, SIRTO.r, 2.4), neu: SZENE + AUFTRITT, tut: null, pause: 0.6, ziel: 0, wechsel: 0, um: 1, tot: 0 }; };
 /* Ein Treffer: Manchmal weicht er mit einem Satz zur Seite aus */

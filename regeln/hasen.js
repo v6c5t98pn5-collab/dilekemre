@@ -4,7 +4,7 @@ import { bewege, frei, strahl, weg } from './karten.js';
 import { TEMPO, augenhoehe, haltung, hoch, ladeStart, ladeTick, patrone, takten } from './magazin.js';
 import { ARSENAL } from './arena.js';
 import { FORM, HASENKARTEN, ausweg, breitFrei, karteOhne, leer, wegpunkt } from './hasenkarten.js';
-import { EXTRA, GABEN, KAUFWEIT, LADEN, SCHUB, preis, zuHaben } from './hasenextra.js';
+import { BOSSDAEMPFUNG, EXTRA, GABEN, KAUFWEIT, LADEN, SCHUB, preis, zuHaben } from './hasenextra.js';
 import { AUFTRITT, FILM, FINISHER, KERKER, PAUSE_TOT, PLANETEN, SGRENZE, SIRTO, VERWANDLUNG, neuerSirto, sirto, sirtoZuckt } from './sirto.js';
 import { SARTEN, SCHNITT, rabeTrifft, raben, schnitte, sirtoBoden } from './sirtowaffen.js';
 import { EP, boni, epGut, stufeVon } from './hasenstufen.js';
@@ -14,7 +14,12 @@ export const LEBEN = 100, ROLLEN = 3, FAUST = { takt: 0.42, weit: 2.9, schaden: 
 export const FLUCH = ['blind', 'langsam', 'gift'], FLUCHZEIT = 7, VORLAUF = { kratzen: 0.6, beissen: 0.75, stein: 0.75, brocken: 1.35, ak: 0.9, fluch: 1.15, sprung: 0.7 };
 const RUHE = 0.6; // So schnell läuft Gundis Uhr zwischen zwei Angriffen. Früher stand er an Hindernissen die halbe Zeit starr; seit er durchläuft, hält das den Kampf gleich schwer
 export const ZWISCHEN = 21.5; // so lange dauert die Szene zwischen Gundi und dem vierten Rudel
-const DAUER = 780, DAUER2 = 900, WELLEN = [[4, 2, 0], [4, 3, 1], [3, 4, 3], [5, 2, 0], [5, 4, 1], [5, 5, 2]], LOHN = { klein: 60, mittel: 90, gross: 150, frost: 90, schatten: 130, alpha: 250, klon: 40 }, HP = [0, 1600, 2800, 3950, 5000], VORRAT = 40;
+const DAUER = 780, DAUER2 = 900, WELLEN = [[5, 2, 0], [5, 3, 1], [4, 5, 3], [6, 2, 0], [6, 4, 1], [6, 6, 2]], LOHN = { klein: 60, mittel: 90, gross: 150, frost: 90, schatten: 130, alpha: 250, klon: 40 }, HP = [0, 1650, 2950, 4500, 5800], VORRAT = 40;
+const GWUCHT = [0, 1.04, 1.08, 1.2, 1.25]; // Gundis Schaden je Spielerzahl: Faktor auf jeden seiner Angriffe
+/* Gundi und Sirto wachsen mit der Stufe der Spieler ein Stück mit: so viel mehr Leben und Schaden je Stufe über 1 (Durchschnitt der Mitspieler, gilt ab dem Erscheinen). 0 = aus */
+const STUFENWUCHS = { gundi: { leben: 0.02, schaden: 0.02 }, sirto: { leben: 0.008, schaden: 0.005 } };
+/* Je nach Spielerzahl: zusätzliche kleine, mittlere und große Wölfe je Rudel; so viele sind höchstens gleichzeitig da (der Rest kommt nach, sobald Platz ist) */
+const MEHR = [[0, 0, 0], [-1, -1, -1], [2, 1, 0], [4, 2, 1], [5, 3, 1]], GLEICHZEITIG = [0, 9, 14, 17, 19];
 const rund = v => Math.round(v * 100) / 100, R = p => p.map(rund), lebt = m => m.tot <= 0, weite = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), zu = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[2] - a[2]));
 const karte = s => karteOhne(s.karte, s.weg), meld = (s, e, x = {}) => s.ev.push({ e, ...x });
 function platz(s, r, ok = () => true) { const K = karte(s); for (let i = 0; i < 60; i++) { const x = (Math.random() * 2 - 1) * (K.g - 2), z = (Math.random() * 2 - 1) * (K.g - 2); if (leer(K, x, z, r) && ok(x, z)) return [x, 0, z, Math.random() * 6.3]; } return [0, 0, 6, 0]; }
@@ -60,14 +65,16 @@ function wolfTrifft(s, i, w, menge, art, r) {
 function wirkt(s, i, slot, A, G, w, n, kopf, r) {
   const menge = Math.max(1, Math.round(A.schaden * n * (kopf ? 1.6 : 1) * stark(s.sp[i])));
   if (w && A.art === 'eis') w.eis = 2.4; if (w && A.art === 'feuer') { w.brand = 3; w.bwer = i; }
-  if (G) bossTrifft(s, i, menge, kopf); else wolfTrifft(s, i, w, menge, slot, r);
+  if (G) bossTrifft(s, i, slot === SCHUB ? daempf(s, i, menge) : menge, kopf); else wolfTrifft(s, i, w, menge, slot, r);
   if (A.art !== 'kette') return; let von = (G || w).p; const l = [R(von)], schon = new Set([w]);
   for (let k = 0; k < 4; k++) { const q = s.wolf.filter(x => !schon.has(x) && weite(x.p, von) < 6.5).sort((a, b) => weite(a.p, von) - weite(b.p, von))[0]; if (!q) break; schon.add(q); von = q.p; l.push(R(von)); wolfTrifft(s, i, q, Math.round(menge * 0.75 ** (k + 1)), slot, r); }
   if (l.length > 1) meld(s, 'kette', { l });
 }
+/* Sonderwaffen kommen bei Bossen nur zum Teil durch */
+const daempf = (s, i, menge) => Math.max(1, Math.round(menge * BOSSDAEMPFUNG[s.sp[i].extra]));
 function knall(s, i, A, p) {
   meld(s, 'bumm', { p: R(p), i }); const v = stark(s.sp[i]), G = s.gundi, f = (q, h) => { const d = Math.hypot(q[0] - p[0], (h - p[1]) * 0.5, q[2] - p[2]); return d < A.weit ? 1 - 0.55 * d / A.weit : 0; };
-  for (const w of [...s.wolf]) { const k = f(w.p, 0.7); if (k) { const l = weite(w.p, p) || 1; wolfTrifft(s, i, w, Math.round(A.schaden * k * v), SCHUB, [(w.p[0] - p[0]) / l, 0.3, (w.p[2] - p[2]) / l]); } } for (const r of s.raben) { const k = r.art === 'weg' ? 0 : f(r.p, r.p[1]); if (k) rabeGetroffen(s, i, r, Math.round(A.schaden * k * v)); } if (G) { const k = f(G.p, 1.6); if (k) bossTrifft(s, i, Math.round(A.schaden * k * v), false); }
+  for (const w of [...s.wolf]) { const k = f(w.p, 0.7); if (k) { const l = weite(w.p, p) || 1; wolfTrifft(s, i, w, Math.round(A.schaden * k * v), SCHUB, [(w.p[0] - p[0]) / l, 0.3, (w.p[2] - p[2]) / l]); } } for (const r of s.raben) { const k = r.art === 'weg' ? 0 : f(r.p, r.p[1]); if (k) rabeGetroffen(s, i, r, Math.round(A.schaden * k * v)); } if (G) { const k = f(G.p, 1.6); if (k) bossTrifft(s, i, daempf(s, i, A.schaden * k * v), false); }
 }
 function rabeGetroffen(s, i, r, menge) { const G = s.gundi; if (!G || G.tot || G.neu > 0) return; meld(s, 'wtreffer', { i, id: r.id, menge }); if (rabeTrifft(s, r, menge, meld)) { lohn(s, i, 100, 0.4); beute(s, i, EP.rabe); } }
 /* Wer den Boss besiegt, steht im Ereignis gtot und in s.letzter: Ihn zeigt danach der Film bei allen */
@@ -122,7 +129,7 @@ function kreise(w, ziel, seit, vor, dt, K) {
   if (um) bewege(k, -z * um * seit - x * vor, x * um * seit - z * vor, dt, K); else bewege(k, 0, 0, dt, K);
 }
 function woelfe(s, dt, K) {
-  if (s.kommt.length && (s.wneu -= dt) <= 0) { s.wneu = 0.7; const art = s.kommt.shift(), S = Math.floor(Math.random() * 4), a = (Math.random() * 2 - 1) * (K.g - 3), r = K.g - 1.5; let p = [[a, 0, -r, 3.14], [a, 0, r, 0], [-r, 0, a, -1.57], [r, 0, a, 1.57]][S]; if (!leer(K, p[0], p[2], 0.7)) p = platz(s, 0.7, (x, z) => Math.max(Math.abs(x), Math.abs(z)) > K.g - 6); neuerWolf(s, art, p); }
+  if (s.kommt.length && (s.wneu -= dt) <= 0 && s.wolf.length < GLEICHZEITIG[s.sp.length]) { s.wneu = 0.7; const art = s.kommt.shift(), S = Math.floor(Math.random() * 4), a = (Math.random() * 2 - 1) * (K.g - 3), r = K.g - 1.5; let p = [[a, 0, -r, 3.14], [a, 0, r, 0], [-r, 0, a, -1.57], [r, 0, a, 1.57]][S]; if (!leer(K, p[0], p[2], 0.7)) p = platz(s, 0.7, (x, z) => Math.max(Math.abs(x), Math.abs(z)) > K.g - 6); neuerWolf(s, art, p); }
   s.wolf.slice().forEach(w => {
     const W = WOLF[w.art]; w.eis = Math.max(0, (w.eis || 0) - dt); w.wild = Math.max(0, (w.wild || 0) - dt);
     if (w.brand > 0) { w.brand -= dt; if ((w.btick = (w.btick || 0) - dt) <= 0) { w.btick = 0.5; wolfTrifft(s, w.bwer, w, Math.round(9 * stark(s.sp[w.bwer])), SCHUB, [0, 0, 0]); if (w.hp <= 0) return; } }
@@ -141,13 +148,17 @@ function woelfe(s, dt, K) {
   if (!s.gundi && !s.wolf.length && !s.kommt.length) {
     const bis = s.akt * 3; if (s.pause === null) { s.pause = s.welle < bis ? 12 : 9; if (s.welle) alleLernen(s, EP.rudel * (s.akt > 1 ? 1.6 : 1)); if (s.welle >= bis) meld(s, 'stille', { akt: s.akt }); else if (s.welle) meld(s, 'pause', { t: s.pause }); }
     if ((s.pause -= dt) > 0) return; s.pause = null;
-    if (s.welle < bis) { const n = s.sp.length > 1 ? s.sp.length - 1 : -1, [a, b, c] = WELLEN[s.welle++]; const T = s.akt > 1 ? ['frost', 'schatten', 'alpha'] : ['klein', 'mittel', 'gross']; s.kommt = [...Array(a + n).fill(T[0]), ...Array(b + n).fill(T[1]), ...Array(Math.max(0, c + Math.floor(n / 2))).fill(T[2])].sort(() => Math.random() - 0.5); s.wneu = 0.3; meld(s, 'welle', { n: s.welle, von: WELLEN.length }); }
-    else if (s.akt > 1) { const p = platz(s, 1.4, (x, z) => s.sp.every(m => Math.hypot(m.p[0] - x, m.p[2] - z) > 11)); s.vorrat = Math.max(s.vorrat, 10); s.gundi = neuerSirto(s, p, koerper); s.weiter = []; meld(s, 'gundi', { art: 'sirto', p: R(p) }); }
-    else { const p = platz(s, 1.4, (x, z) => s.sp.every(m => Math.hypot(m.p[0] - x, m.p[2] - z) > 11)), hp = HP[s.sp.length]; s.vorrat = Math.max(s.vorrat, 8); s.gundi = { art: 'gundi', p, hp, max: hp, phase: 0, k: { ...koerper(p, GUNDI.r, 3) }, neu: 5, tut: null, pause: 1, fluch: 9, ziel: 0, wechsel: 0, um: 1, tot: 0 }; meld(s, 'gundi', { art: 'gundi', p: R(p) }); }
+    if (s.welle < bis) { const N = WELLEN[s.welle++].map((q, k) => Math.max(0, q + MEHR[s.sp.length][k])), T = s.akt > 1 ? ['frost', 'schatten', 'alpha'] : ['klein', 'mittel', 'gross']; s.kommt = N.flatMap((q, k) => Array(q).fill(T[k])).sort(() => Math.random() - 0.5); s.wneu = 0.3; meld(s, 'welle', { n: s.welle, von: WELLEN.length }); }
+    else if (s.akt > 1) { const p = platz(s, 1.4, (x, z) => s.sp.every(m => Math.hypot(m.p[0] - x, m.p[2] - z) > 11)); s.vorrat = Math.max(s.vorrat, 10); boss(s, neuerSirto(s, p, koerper)); s.weiter = []; meld(s, 'gundi', { art: 'sirto', p: R(p) }); }
+    else { const p = platz(s, 1.4, (x, z) => s.sp.every(m => Math.hypot(m.p[0] - x, m.p[2] - z) > 11)), hp = HP[s.sp.length]; s.vorrat = Math.max(s.vorrat, 8); boss(s, { art: 'gundi', p, hp, max: hp, phase: 0, k: { ...koerper(p, GUNDI.r, 3) }, neu: 5, tut: null, pause: 1, fluch: 9, ziel: 0, wechsel: 0, um: 1, tot: 0 }); meld(s, 'gundi', { art: 'gundi', p: R(p) }); }
   }
 }
 
+/* Neuer Boss, an die Stufen der Spieler angepasst */
+function boss(s, G) { const n = s.sp.reduce((a, m) => a + m.st - 1, 0) / s.sp.length, w = STUFENWUCHS[G.art]; G.hp = G.max = Math.round(G.max * (1 + w.leben * n)); G.wucht = 1 + w.schaden * n; s.gundi = G; }
+
 // ---- Gundi ----
+const gverletzt = (s, i, menge, von) => verletzt(s, i, Math.round(menge * GWUCHT[s.sp.length] * (s.gundi?.wucht || 1)), von);
 function wirfStein(s, von, ziel, gross, art) {
   const o = [von[0], gross ? 4.6 : 3.4, von[2]], z = [ziel.p[0] + ziel.v[0] * 0.35, ziel.p[1] + 0.7, ziel.p[2] + ziel.v[1] * 0.35], t = Math.max(0.5, Math.hypot(z[0] - o[0], z[2] - o[2]) / (gross ? 13 : 19));
   s.stein.push({ id: ++s.nr, art, gross, p: o, v: [(z[0] - o[0]) / t, (z[1] - o[1]) / t + 5 * t, (z[2] - o[2]) / t], t: 0 });
@@ -164,13 +175,13 @@ function gundi(s, dt, K) {
       T.phase = 'tut'; T.n ??= 16 + s.sp.length * 2; T.cd = (T.cd ?? 0) - dt; const soll = zu(G.p, z.p); G.p[3] += Math.max(-1.9 * dt, Math.min(1.9 * dt, Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3]))));
       while (T.cd <= 0 && T.n > 0) { T.cd += 0.105; T.n--; const o = [G.p[0] - Math.sin(G.p[3]) * 1.3, 2.7, G.p[2] - Math.cos(G.p[3]) * 1.3], d = weite(G.p, z.p) || 1, w = G.p[3] + (Math.random() - 0.5) * 0.11, h = (z.p[1] + 0.95 * hoch(z) - 2.7) / d + (Math.random() - 0.5) * 0.06, l = Math.hypot(1, h), r = [-Math.sin(w) / l, h / l, -Math.cos(w) / l], wand = strahl(o, r, K, 60); let t = wand, wen = -1;
         s.sp.forEach((m, i) => { if (!lebt(m)) return; const f = hoch(m), v = [m.p[0] - o[0], m.p[1] + 0.9 * f - o[1], m.p[2] - o[2]], a = v[0] * r[0] + v[1] * r[1] + v[2] * r[2]; if (a > 0 && a < t && Math.hypot(v[0] - r[0] * a, v[2] - r[2] * a) < 0.42 && Math.abs(v[1] - r[1] * a) < 0.95 * f) { t = a; wen = i; } });
-        meld(s, 'ak', { o: R(o), z: R(o.map((q, k) => q + r[k] * t)), g: wen >= 0 ? 1 : 0 }); if (wen >= 0) verletzt(s, wen, 7, 'ak'); if (G.tut !== T) return; }
+        meld(s, 'ak', { o: R(o), z: R(o.map((q, k) => q + r[k] * t)), g: wen >= 0 ? 1 : 0 }); if (wen >= 0) gverletzt(s, wen, 7, 'ak'); if (G.tut !== T) return; }
       if (T.n <= 0) { G.tut = null; G.pause = 1.1; } return;
     }
-    if (T.art === 'sprung') { const x = T.nach[0] - T.von[0], q = T.nach[2] - T.von[2], k = Math.min(1, 1 - T.t / VORLAUF.sprung); G.k.x = T.von[0] + x * k; G.k.z = T.von[2] + q * k; G.p = [G.k.x, Math.sin(k * Math.PI) * 2.2, G.k.z, G.p[3]]; if (T.t <= 0) { G.p[1] = 0; G.tut = null; G.pause = 0.9; meld(s, 'landet', { p: R(G.p) }); s.sp.forEach((m, i) => { if (weite(m.p, G.p) < 2.7 && m.p[1] < 1.6) verletzt(s, i, 30, 'biss'); }); } return; }
+    if (T.art === 'sprung') { const x = T.nach[0] - T.von[0], q = T.nach[2] - T.von[2], k = Math.min(1, 1 - T.t / VORLAUF.sprung); G.k.x = T.von[0] + x * k; G.k.z = T.von[2] + q * k; G.p = [G.k.x, Math.sin(k * Math.PI) * 2.2, G.k.z, G.p[3]]; if (T.t <= 0) { G.p[1] = 0; G.tut = null; G.pause = 0.9; meld(s, 'landet', { p: R(G.p) }); s.sp.forEach((m, i) => { if (weite(m.p, G.p) < 2.7 && m.p[1] < 1.6) gverletzt(s, i, 30, 'biss'); }); } return; }
     if (T.t > 0) return;
     G.tut = null; G.pause = [0.75, 0.8, 0.7][G.phase]; G.um *= Math.random() < 0.5 ? -1 : 1;
-    if (T.art === 'kratzen') { meld(s, 'hieb', { p: R(G.p) }); s.sp.forEach((m, i) => { const a = zu(G.p, m.p) - G.p[3]; if (weite(m.p, G.p) < 3.9 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.15) verletzt(s, i, 24, 'kratzen'); }); }
+    if (T.art === 'kratzen') { meld(s, 'hieb', { p: R(G.p) }); s.sp.forEach((m, i) => { const a = zu(G.p, m.p) - G.p[3]; if (weite(m.p, G.p) < 3.9 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.15) gverletzt(s, i, 24, 'kratzen'); }); }
     if (T.art === 'beissen') { const d = weite(G.p, z.p), f = Math.max(0, d - 1) / (d || 1); let n = [G.p[0] + (z.p[0] - G.p[0]) * f, 0, G.p[2] + (z.p[2] - G.p[2]) * f]; const q = freiBei(K, n[0], n[2], GUNDI.r); n = q && Math.hypot(q[0] - n[0], q[1] - n[2]) < 1.6 ? [q[0], 0, q[1]] : [G.k.x, 0, G.k.z]; G.tut = { art: 'sprung', t: VORLAUF.sprung, von: [...G.p], nach: n, i: T.i }; }
     if (T.art === 'stein') { wirfStein(s, G.p, z, false, 'stein'); if (s.sp.length > 1 && da.length > 1) wirfStein(s, G.p, s.sp[da.find(i => i !== T.i) ?? T.i], false, 'stein'); meld(s, 'wurf'); }
     if (T.art === 'brocken') { wirfStein(s, G.p, z, true, T.teil); meld(s, 'wurf', { gross: 1 }); G.pause = 1.2; }
@@ -194,7 +205,7 @@ function steine(s, dt, K) {
   s.stein = s.stein.filter(w => {
     w.v[1] -= 10 * dt; w.t += dt; const n = w.p.map((q, k) => q + w.v[k] * dt), r = w.gross ? 1.7 : 0.75, trifft = s.sp.some(m => lebt(m) && Math.hypot(m.p[0] - n[0], m.p[1] + 0.9 - n[1], m.p[2] - n[2]) < r + 0.35);
     const wand = n[1] < (w.gross ? 0.8 : 0.3) || w.t > 0.25 && K.boxen.some(b => n[0] > b.x0 && n[0] < b.x1 && n[1] > b.y0 && n[1] < b.y1 && n[2] > b.z0 && n[2] < b.z1); w.p = n; if (!trifft && !wand && w.t < 5) return true;
-    meld(s, 'kracht', { p: R(n), gross: w.gross, art: w.art }); s.sp.forEach((m, i) => { const d = Math.hypot(m.p[0] - n[0], m.p[2] - n[2]); if (d < (w.gross ? 3.2 : 1.4) && m.p[1] < 2.4) verletzt(s, i, w.gross ? Math.round(44 - d * 5) : 24, 'stein'); }); return false;
+    meld(s, 'kracht', { p: R(n), gross: w.gross, art: w.art }); s.sp.forEach((m, i) => { const d = Math.hypot(m.p[0] - n[0], m.p[2] - n[2]); if (d < (w.gross ? 3.2 : 1.4) && m.p[1] < 2.4) gverletzt(s, i, w.gross ? 44 - d * 5 : 24, 'stein'); }); return false;
   });
 }
 
@@ -235,7 +246,7 @@ function gaben(s, dt) {
 }
 /* Nach der Szene: neue Kraft, ein Leben dazu, das vierte Rudel ist unterwegs */
 function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.letzter = -1; s.stein = []; s.zeit = DAUER2; s.pause = 8; s.vorrat = 26 + s.sp.length * 4; s.sp.forEach(m => { m.rest = Math.min(ROLLEN, m.rest + 1); m.fluch = null; if (m.tot > 0) m.tot = 0.01; else { m.hp = m.max; m.schutz = 3; } }); meld(s, 'akt2'); }
-const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 1, 1.22, 1.32][s.sp.length]), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
+const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 0.93, 1.14, 1.2][s.sp.length] * (s.gundi?.wucht || 1)), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
 
 export default {
   id: 'hasen', geteilt: true, min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),

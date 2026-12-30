@@ -2,7 +2,8 @@
 import { test, expect } from 'bun:test';
 import hasen, { GUNDI, WOLF } from '../regeln/hasen.js';
 import { HASENKARTEN, karteOhne } from '../regeln/hasenkarten.js';
-import { EXTRA } from '../regeln/hasenextra.js';
+import { BOSSDAEMPFUNG, EXTRA } from '../regeln/hasenextra.js';
+import { epAb } from '../regeln/hasenstufen.js';
 import { weg } from '../regeln/karten.js';
 const geht = (K, von, nach, r) => { let p = [von[0], 0, von[2]]; for (let i = 0; i < 300; i++) { if (Math.hypot(p[0] - nach[0], p[2] - nach[2]) < 1.3) return true; const q = weg(p, nach, K, r); if (!q) return Math.hypot(p[0] - nach[0], p[2] - nach[2]) < 2; p = [q[0], 0, q[1]]; } return false; };
 for (const K of Object.values(HASENKARTEN)) test(`${K.name}: Waffen und Herzen erreichbar, auch für Gundi`, () => { for (const [x, z] of [...K.waffen, ...K.herzen]) for (const r of [0.42, GUNDI.r + 0.1]) expect([x, z, r, geht(K, K.start[0], [x, 0, z], r)]).toEqual([x, z, r, true]); expect(karteOhne(K.id, [0]).boxen.length).toBeLessThan(K.boxen.length); });
@@ -24,7 +25,7 @@ test('Sonderwaffen: Explosion, Blitz und Eis wirken', () => {
 test('Sirto und sein Rudel bleiben immer innerhalb der Map', () => {
   for (const id of hasen.karten) for (const phase of [0, 2, 3, 4]) { const K = HASENKARTEN[id], s = hasen.neu(2, Math.random, [], [], id); s.akt = 2; s.welle = 6; s.wolf = []; s.kommt = []; s.pause = 0.01; for (let i = 0; i < 3; i++) hasen.tick(s, 0.05, []); s.gundi.neu = 0; s.gundi.phase = phase; const ecke = [[23.5, 23.5], [-23.5, 23.5], [0, -23.8]];
     for (let t = 0; t < 1600; t++) { s.sp.forEach((m, i) => { const [x, z] = ecke[(i + Math.floor(t / 500)) % 3]; m.hp = m.max; m.p = [x, 0, z, 0, 0]; }); s.gundi.hp = s.gundi.max; s.zeit = 500; if (t % 300 === 299) { s.wolf = []; s.kommt = []; s.gundi.bild = s.gundi.ruf = 0; } hasen.tick(s, 0.05, []); s.ev = []; for (const w of [s.gundi, ...s.wolf]) { expect(Math.abs(w.p[0])).toBeLessThan(K.g); expect(Math.abs(w.p[2])).toBeLessThan(K.g); } } }
-});
+}, 30000);
 test('Nach Gundi klaut Sirto den Hasen, dann kommen Rudel 4 bis 6; Sirtos fünf Phasen lassen sich nicht überspringen', () => {
   const s = hasen.neu(1, Math.random, [], ['emre'], 'lager'), m = s.sp[0], G = () => s.gundi, ruhe = () => { m.hp = m.max; m.tot = 0; s.wolf = []; s.kommt = []; }, hau = () => { m.schuss = 0; m.p = [G().p[0], 0, G().p[2] + 1.6, 0, 0]; hasen.zug(s, 0, { tu: 'schuss', w: 3, r: [0, 0, -1], t: [{ id: 'g', n: 1 }] }); };
   s.welle = 3; s.pause = 0.01; ruhe(); for (let i = 0; i < 3 && !G(); i++) hasen.tick(s, 0.05, []); expect(G().art).toBe('gundi'); G().neu = 0; G().tut = null; G().hp = 1; hau(); expect(s.zwischen).toBeGreaterThan(15); expect(hasen.sicht(s).zwischen).toBe(1); const pkt = m.pkt; expect(pkt).toBeGreaterThan(0);
@@ -68,3 +69,17 @@ for (const id of hasen.karten) test(`${HASENKARTEN[id].name}: Gundi und Sirto ko
   }
   expect(fest).toEqual([]);
 }, 60000);
+test('Sonderwaffen: gegen Wölfe voller Schaden, gegen Bosse gedämpft, aber besser als nichts', () => {
+  expect(BOSSDAEMPFUNG.length).toBe(EXTRA.length); for (const f of BOSSDAEMPFUNG) { expect(f).toBeGreaterThan(0.2); expect(f).toBeLessThan(1); }
+  const x = 1, s = hasen.neu(1, Math.random, [], ['emre'], 'feld'), m = s.sp[0]; Object.assign(s, { welle: 3, wolf: [], kommt: [], pause: 0.01 }); for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []);
+  const hau = w => { m.p = [0, 0, 8.6, 0, 0]; m.schuss = 0; m.mag[4] = 5; hasen.zug(s, 0, { tu: 'schuss', w: 4, r: [0, 0, -1], t: [{ id: w, n: 1 }] }); }; s.waffen[0][4] = EXTRA[x]; m.extra = x; s.gundi.neu = 0; s.gundi.p = [0, 0, 4, 0]; const vor = s.gundi.hp; hau('g'); const boss = vor - s.gundi.hp;
+  s.gundi.p = [15, 0, -15, 0]; const w = { id: 900, art: 'alpha', p: [0, 0, 4, 0], hp: 5000, k: { x: 0, y: 0, z: 4, vy: 0, boden: true, r: 0.3, h: 1 }, cd: 9, zorn: 0, wer: 0 }; s.wolf = [w]; hau(900); const wolf = 5000 - w.hp; expect(boss).toBeGreaterThan(0); expect(Math.abs(boss - wolf * BOSSDAEMPFUNG[x])).toBeLessThan(2);
+});
+test('Bosse wachsen mit der Stufe der Spieler, und kein einzelner Treffer nimmt ein volles Leben', () => {
+  const hp = st => { const s = hasen.neu(2, Math.random, [], [], 'feld', st ? [epAb(st), epAb(st)] : undefined); Object.assign(s, { welle: 3, wolf: [], kommt: [], pause: 0.01 }); for (let i = 0; i < 3 && !s.gundi; i++) hasen.tick(s, 0.05, []); return s.gundi.max; }; expect(hp(20)).toBeGreaterThan(hp(0) * 1.1); expect(hp(20)).toBeLessThan(hp(0) * 2);
+  let groesst = 0, voll = 0; for (const akt of [1, 2]) { const s = hasen.neu(4, Math.random, [], ['emre', 'dilek', 'leon', 'aylin'], 'lager', Array(4).fill(epAb(20))); Object.assign(s, { akt, welle: akt * 3, wolf: [], kommt: [], pause: 0.01 }); for (let t = 0; t < 5000; t++) { s.sp.forEach(m => { m.hp = m.max; m.rest = 3; }); s.zeit = 500; if (s.gundi) { s.gundi.hp = s.gundi.max; if (s.gundi.neu > 0) s.gundi.neu = 0.01; s.gundi.phase = Math.floor(t / 1000) % (akt > 1 ? 5 : 3); } hasen.tick(s, 0.05, [0, 1, 2, 3]); for (const e of s.ev) if (e.e === 'aua') { voll++; groesst = Math.max(groesst, e.menge); } s.ev = []; } }
+  expect(voll).toBeGreaterThan(20); expect(groesst).toBeLessThan(100);
+}, 30000);
+test('Rudel: etwas mehr Wölfe, aber nie zu viele auf einmal', () => {
+  for (const [n, viele] of [[1, 9], [4, 19]]) { const s = hasen.neu(n, Math.random, [], [], 'feld'); s.welle = 5; s.akt = 2; s.pause = 0.01; s.vorrat = 99; let max = 0; for (let t = 0; t < 700; t++) { s.sp.forEach(m => { m.hp = m.max; }); hasen.tick(s, 0.05, []); max = Math.max(max, s.wolf.length); s.ev = []; } expect(s.wolf.length + s.kommt.length).toBeGreaterThan(n > 1 ? 18 : 10); expect(max).toBeLessThanOrEqual(viele); }
+});
