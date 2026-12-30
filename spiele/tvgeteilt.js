@@ -16,7 +16,7 @@ export default function (feld, api) {
   const zuletzt = new Map(), ton = (...a) => { const t = performance.now(), k = String(a[0]); if (t - (zuletzt.get(k) || -99) < 40) return; zuletzt.set(k, t); api.ton(...a); }; // gleicher Ton aus zwei Bildern nur einmal
 
   function neuesBild(i) {
-    const p = api.raum().plaetze[i], el = api.el(`<section class="tvteil" style="--sf:var(--s${i})"><iframe src="tvbild.html" title="${api.esc(p.name)}" tabindex="-1" allow="autoplay"></iframe><b class="tvname">${api.kopf(p.fig)}${api.esc(p.name)}</b><div class="tvweg" hidden>Handy getrennt …</div></section>`);
+    const p = api.raum().plaetze[i], el = api.el(`<section class="tvteil" style="--sf:var(--s${i})"><iframe src="tvbild.html" title="${api.esc(p.name)}" tabindex="-1" allow="autoplay"></iframe><b class="tvname">${api.kopf(p.fig, p.aus)}${api.esc(p.name)}</b><div class="tvweg" hidden>Handy getrennt …</div></section>`);
     const f = el.querySelector('iframe'), b = { i, el, f, a: null, finger: new Map(), pad: '', seit: 0, wartet: null };
     f.dataset.nr = bilder.size + 1; f.klang = klang; f.brumm = m => api.sende({ t: 'pad', i, d: { b: m } });
     f.onload = async () => {

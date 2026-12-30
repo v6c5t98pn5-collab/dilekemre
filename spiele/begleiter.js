@@ -105,3 +105,22 @@ export function begleiter(art) { return Object.hasOwn(ARTEN, art) ? ARTEN[art]()
 export function begleiten(b, t, [x, z], hoehe = 0.9) {
   const r = b.luft ? 0 : welle(t, 11, 7, 10.2), w = (t % 11 - 7) / 3.2 * Math.PI * 2, wo = b.halter; wo.position.set(x + (r ? S(w) * 0.1 : 0), b.luft ? hoehe + S(t * 1.9) * 0.05 : Math.abs(S(t * 11)) * 0.02 * r + welle(t, 5.3, 1, 1.5) * 0.09, z + (r ? (Math.cos(w) - 1) * 0.08 : 0)); wo.rotation.y = 0.18 + (r ? w : 0); b.bewege(t, r ? 1 : 0);
 }
+/* Begleiter im Spiel: läuft oder fliegt schräg hinter seiner Figur her. Reiner Schmuck, für Treffer zählt er nicht.
+   art = Kennung, eltern = Szene. folge(t, dt, figur, sichtbar, kamera): figur ist die Group mit Ort und Drehung; weit weg wird er nicht gezeichnet.
+   wo = [rechts, hinten, Flughöhe]; EGO = der eigene in der Ich-Sicht: läuft links unten voraus, weit unter dem Fadenkreuz. */
+export const EGO = breit => [breit ? -1.25 : -0.72, -2.7, 0.55];
+const AM_TV = !!globalThis.frameElement; // geteiltes Bild am Fernseher: Dort rechnet ein Gerät bis zu vier Bilder, deshalb ohne Begleiter
+export function mitlaeufer(art, eltern) {
+  const b = AM_TV ? null : begleiter(art); if (!b) return null; const g = new T.Group(); g.add(b.g); g.scale.setScalar(0.82); g.traverse(o => { o.castShadow = false; }); eltern.add(g); let da = false, lauf = 0;
+  return { g, folge(t, dt, f, sichtbar, kamera, [re, hi, hoch] = [0.62, 0.5, 1.12]) {
+    const p = f.position, w = f.rotation.y, c = Math.cos(w), s = S(w), x = p.x + c * re + s * hi, z = p.z - s * re + c * hi, o = g.position, weit = kamera && Math.hypot(kamera.position.x - p.x, kamera.position.z - p.z) > 32;
+    g.visible = sichtbar && !weit; if (!g.visible) { da = false; return; }
+    const y = p.y + (b.luft ? hoch + S(t * 1.9) * 0.05 : 0); if (!da || Math.hypot(x - o.x, z - o.z) > 4) { o.set(x, y, z); da = true; }
+    const k = 1 - Math.exp(-dt * 9), dx = (x - o.x) * k, dz = (z - o.z) * k, tempo = Math.hypot(dx, dz) / (dt || 1); o.x += dx; o.z += dz; o.y += (y - o.y) * (1 - Math.exp(-dt * 14)); lauf += ((tempo > 0.5 ? 1 : 0) - lauf) * Math.min(1, dt * 8);
+    const zu = tempo > 0.5 ? Math.atan2(-dx, -dz) : w, d = Math.atan2(S(zu - g.rotation.y), Math.cos(zu - g.rotation.y)); g.rotation.y += d * Math.min(1, dt * 8); b.bewege(t, lauf); b.g.position.y = b.luft ? 0 : Math.abs(S(t * 11)) * 0.05 * lauf;
+  } };
+}
+/* Höchster Punkt des Kopfes mit Frisur und Hut */
+export function scheitel(m) { let y = 0; m.g.updateMatrixWorld(true); m.k.traverse(o => { if (!o.geometry) return; o.geometry.computeBoundingBox(); y = Math.max(y, o.geometry.boundingBox.max.y + o.matrixWorld.elements[13]); }); return y - m.g.position.y; }
+/* Namensschild höher hängen, wenn Hut oder Frisur hineinragen */
+export function hutfrei(schild, m, aus) { if (!aus) return; schild.position.y = Math.max(schild.position.y, scheitel(m) + 0.24); }

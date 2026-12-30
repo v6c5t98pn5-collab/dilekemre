@@ -11,7 +11,7 @@ const abdruck = key => createHash('sha256').update('rekord' + key).digest('hex')
 
 export class Rekorde {
   constructor(datei) {
-    this.datei = datei; this.leute = {}; this.listen = {}; // leute: abdruck → { name, fig }, listen: id → { abdruck: [wert, wann] }
+    this.datei = datei; this.leute = {}; this.listen = {}; // leute: abdruck → { name, fig, aus }, listen: id → { abdruck: [wert, wann] }
     if (!datei || !existsSync(datei)) return;
     try {
       const d = JSON.parse(readFileSync(datei, 'utf8'));
@@ -33,10 +33,10 @@ export class Rekorde {
   }
   geaendert() { this.neu = true; this.uhr ||= setTimeout(() => this.sichern(), 1000); }
   /* Neuer Name oder neue Figur: gilt gleich in allen Listen */
-  profil(key, name, fig) {
+  profil(key, name, fig, aus = '') {
     const p = this.leute[abdruck(key)];
-    if (!p || !name || p.name === name && p.fig === fig) return;
-    Object.assign(p, { name, fig }); this.geaendert();
+    if (!p || !name || p.name === name && p.fig === fig && (p.aus || '') === aus) return;
+    Object.assign(p, { name, fig, aus: aus || undefined }); this.geaendert();
   }
   /* Anmelden: Einträge des Geräts und des Kontos werden einer, der bessere Wert bleibt, Siege zählen zusammen */
   zusammen(von, nach, name, fig) {
@@ -52,12 +52,12 @@ export class Rekorde {
     const auf = zaehlt(id.split(':')[0]).art === 'zeit' ? 1 : -1;
     return Object.entries(this.listen[id] || {}).sort(([, a], [, b]) => auf * (a[0] - b[0]) || a[1] - b[1]);
   }
-  trage(key, name, fig, spiel, karte, w) {
+  trage(key, name, fig, spiel, karte, w, aus = '') {
     if (!gueltig(spiel, karte, w)) return null;
     const id = listeVon(spiel, karte), wer = abdruck(key), L = this.listen[id] ||= {}, alt = L[wer]?.[0] ?? null, { art } = zaehlt(spiel);
     const neu = alt === null || art === 'siege' || (art === 'zeit' ? w < alt : w > alt);
     if (neu) {
-      L[wer] = [art === 'siege' ? (alt || 0) + 1 : w, Date.now()]; this.leute[wer] = { name, fig };
+      L[wer] = [art === 'siege' ? (alt || 0) + 1 : w, Date.now()]; this.leute[wer] = { name, fig, ...(aus ? { aus } : {}) };
       const zuviel = this.sortiert(id).slice(HOECHSTENS); for (const [k] of zuviel) delete L[k];
       if (zuviel.length) for (const [k] of zuviel) if (!Object.values(this.listen).some(l => l[k])) delete this.leute[k];
       this.geaendert();
@@ -66,7 +66,7 @@ export class Rekorde {
     return { t: 'rekord', spiel, karte, w, best: L[wer]?.[0] ?? w, alt, neu, platz, von: l.length };
   }
   zeilen(id, key, n) {
-    const ich = abdruck(key), alle = this.sortiert(id).map(([k, [w]], i) => ({ p: i + 1, name: this.leute[k]?.name || 'Gast', fig: this.leute[k]?.fig || 'emre', w, ...(k === ich ? { ich: true } : {}) }));
+    const ich = abdruck(key), alle = this.sortiert(id).map(([k, [w]], i) => ({ p: i + 1, name: this.leute[k]?.name || 'Gast', fig: this.leute[k]?.fig || 'emre', ...(this.leute[k]?.aus ? { aus: this.leute[k].aus } : {}), w, ...(k === ich ? { ich: true } : {}) }));
     return { l: alle.slice(0, n), ich: alle.find(z => z.ich) || null, von: alle.length };
   }
   liste(key, spiel, karte) {

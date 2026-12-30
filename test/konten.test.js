@@ -96,6 +96,13 @@ test('Flug: Münzen nur, wo welche liegen; der Raum meldet sie einmal je Mensch'
   const da = [], r = new Raum({ code: 'X', spiel: 'flug', muenzen: (p, ...e) => da.push([p.key, ...e]) }); r.rein('a', { name: 'a', fig: 'dilek' }, () => {}); r.rein('b', { name: 'b', fig: 'emre' }, () => {}); r.botDazu(); r.starten();
   r.s.mu = [4, 6, 0]; r.s.pkt = [9, 7, 0]; r.raus('b'); r.s.weg = [true, true, true]; r.schluss(); r.raus('a'); expect(da).toEqual([['b', 'flug', 6, 0, false], ['a', 'flug', 4, 0, true]]);
 });
+test('Aussehen im Raum: kommt nur vom Konto, wechselt nicht mitten in der Runde, Computer haben keins', () => {
+  const kl = { a: 'fr:kurz', b: '' }, da = [], r = new Raum({ code: 'X', spiel: 'tictactoe', kleid: (k, f) => (f === 'emre' ? kl[k] : '') }), raum = () => da.findLast(m => m.t === 'raum').plaetze;
+  r.rein('a', { name: 'a', fig: 'emre', aus: 'hu:krone' }, m => da.push(m)); expect(raum()[0].aus).toBe('fr:kurz'); r.rein('b', { name: 'b', fig: 'emre', aus: 'hu:krone' }, () => {}); expect('aus' in raum()[1]).toBe(false);
+  r.nachricht('b', { t: 'fig', fig: 'emre', aus: 'hu:krone' }); expect('aus' in raum()[1]).toBe(false); r.starten(); kl.a = 'fr:iro'; r.umgezogen('a'); expect(r.plaetze[0].aus).toBe('fr:kurz'); r.raus('b'); r.raus('a');
+  const c = new Raum({ code: 'Y', spiel: 'uno', kleid: () => 'fr:kurz' }); c.rein('a', { name: 'a', fig: 'emre' }, m => da.push(m)); c.botDazu(); c.allen(); expect(raum().map(p => p.aus)).toEqual(['fr:kurz', undefined]);
+  c.nachricht('a', { t: 'fig', fig: 'kaan' }); expect(Object.keys(raum()[0]).sort()).toEqual(['aus', 'bereit', 'bot', 'da', 'fig', 'name', 'siege']); c.raus('a');
+});
 
 // ---- Über die Leitung: der echte Server, zwei Leute ----
 const frei = Bun.serve({ port: 0, fetch: () => new Response('') }), PORT = frei.port; await frei.stop(true); // irgendein freier Anschluss
@@ -117,4 +124,11 @@ test('Leitung: Konto, Münzen nachmelden, Geheimes geht nie an andere', async ()
   const c = await mensch('c3'.repeat(16), { marke: an.marke }); expect(c.l.find(m => m.t === 'konto')).toMatchObject({ name: 'Prüfer', m: 40 }); const e = await mensch('d4'.repeat(16), { marke: 'f'.repeat(64) }); expect(e.l.find(m => m.t === 'angemeldet').marke).toBe(null); expect(e.l.find(m => m.t === 'konto').name).toBe(null);
   c.sende({ t: 'konto', tu: 'pw', alt: 'streng-geheim', pw: 'noch-geheimer' }); await c.warte(m => m.t === 'angemeldet' && m.marke, 'neu'); expect((await a.warte(m => m.t === 'angemeldet' && !m.marke, 'raus')).neu).toBe(true); expect(a.l.findLast(m => m.t === 'konto').name).toBe(null);
   for (const p of [a, b, c, e]) p.w.close();
+}, 20000);
+test('Leitung: Mitspieler sehen nur geprüftes Aussehen, sonst nichts vom Konto', async () => {
+  const ka = 'e5'.repeat(16), kb = 'f6'.repeat(16), a = await mensch(ka, { name: 'Anna', aus: 'hu:krone' }), b = await mensch(kb, { name: 'Bert' }), an = f => b.warte(m => m === b.l.findLast(x => x.t === 'raum') && f(m.plaetze[0]), 'aussehen'); // immer der neueste Stand
+  a.sende({ t: 'zieh', fig: 'emre', a: 'hu:krone,ha:kakao,fr:kurz,be:phoenix' }); a.sende({ t: 'neu', spiel: 'tictactoe' }); const { code } = await a.warte(m => m.t === 'raum', 'raum'); b.sende({ t: 'rein', code }); expect((await an(p => p.aus)).plaetze[0].aus).toBe('fr:kurz,ha:kakao');
+  a.sende({ t: 'zieh', fig: 'emre', a: 'ha:kakao' }); await an(p => p.aus === 'ha:kakao'); a.sende({ t: 'profil', name: 'Anna', fig: 'kaan', aus: 'hu:krone' }); await an(p => p.fig === 'kaan' && !('aus' in p)); a.sende({ t: 'profil', name: 'Anna', fig: 'emre' }); await an(p => p.aus === 'ha:kakao');
+  a.sende({ t: 'chat', text: 'hi', aus: 'hu:krone' }); expect((await b.warte(m => m.t === 'chat' && m.text === 'hi', 'chat')).aus).toBe('ha:kakao'); const text = JSON.stringify(b.l.filter(m => m.t !== 'konto')); for (const x of [ka, 'krone', 'phoenix', '"m":', 'konto:', 'marke']) expect(text).not.toContain(x);
+  for (const p of [a, b]) p.w.close();
 }, 20000);

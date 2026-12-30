@@ -8,7 +8,7 @@ export default function (feld, api) {
       v.f.forEach((f, x) => {
         const z = brett.children[x % 7].children[Math.floor(x / 7)];
         if ((f === null) === !z.childElementCount && z.dataset.f === String(f)) { z.classList.toggle('sieg', !!v.linie?.includes(x)); return; }
-        z.dataset.f = f; z.className = 'loch' + (x === v.letzt ? ' neu' : ''); z.innerHTML = f === null ? '' : `<span class="chip" style="--sf:${api.farbe(f)}">${api.kopf(api.raum().plaetze[f].fig)}</span>`;
+        z.dataset.f = f; z.className = 'loch' + (x === v.letzt ? ' neu' : ''); z.innerHTML = f === null ? '' : `<span class="chip" style="--sf:${api.farbe(f)}">${api.kopf(api.raum().plaetze[f].fig, api.raum().plaetze[f].aus)}</span>`;
         z.classList.toggle('sieg', !!v.linie?.includes(x));
       });
       if (v.letzt !== null && v.letzt !== alt) api.ton('legen');

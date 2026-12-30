@@ -33,7 +33,7 @@ export default async function (feld, api) {
     : spiel === 'huepf' ? '<div class="flatter">Tippen<small>Ein Hüpfer nach vorn</small><svg viewBox="0 0 120 44" aria-hidden="true"><path d="M26 22H6l9-9M6 22l9 9M46 32V12l-9 9M46 12l9 9M74 12v20l-9-9M74 32l9-9M94 22h20l-9-9M114 22l-9 9"/></svg><small>Wischen: in die Richtung hüpfen</small></div>'
     : schiesst ? knoepfe(spiel === 'arena') + waffen + (spiel === 'hasen' ? '<button class="kauf" style="--f:#ffd33d" hidden></button><button class="weiter" hidden>Überspringen</button>' : '')
       : `<div class="stick"><i></i></div><button class="tast rennen">Rennen</button>${spiel === 'hotel' ? '<button class="tast ducken">Ducken</button>' : ''}<button class="tast lampe an">Licht</button><button class="tast nimm" hidden></button>${spiel === 'hotel' ? `<button class="tast luft" hidden>Luft<br>anhalten</button><button class="tast raus" hidden>Raus</button>${HEFT}` : ''}`;
-  feld.innerHTML = `<div class="arena ${spiel} tvpad" style="--sf:var(--s${ich})"><div class="padkopf">${api.kopf(p.fig)}<span><b>${api.esc(p.name)}</b>Schau auf den Fernseher</span></div>${innen}<div class="padliste" hidden></div></div>`;
+  feld.innerHTML = `<div class="arena ${spiel} tvpad" style="--sf:var(--s${ich})"><div class="padkopf">${api.kopf(p.fig, p.aus)}<span><b>${api.esc(p.name)}</b>Schau auf den Fernseher</span></div>${innen}<div class="padliste" hidden></div></div>`;
   const box = feld.firstElementChild, $ = q => box.querySelector(q), stick = $('.stick'), griff = stick?.firstElementChild, finger = new Map(), offen = []; let uhr = 0, zuletzt = 0, nr = 0, listeAlt = '', zielt = false, da = false;
   box.querySelectorAll('.lernt').forEach(e => e.classList.remove('lernt'));
 

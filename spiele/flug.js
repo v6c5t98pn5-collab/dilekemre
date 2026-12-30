@@ -1,5 +1,6 @@
 /* Fliegen durch die Lücken; der Kopf der eigenen Figur sitzt auf dem Wellensittich */
-import { kopfFrei, vogelBild } from '../figuren.js';
+import { vogelBild } from '../figuren.js';
+import { bildnisDann } from './bildnis.js';
 import { muenzeBei } from '../regeln/flug.js';
 const B = 400, H = 640, AB = 210, LUECKE = 172;
 const bild = q => { const i = new Image(); i.src = q; return i; };
@@ -7,8 +8,8 @@ function wuerfel(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul
 export default function (feld, api) {
   feld.innerHTML = '<div class="flug"><canvas></canvas></div>';
   const box = feld.firstElementChild, cv = box.firstElementChild, x = cv.getContext('2d');
-  const id = api.raum().plaetze[api.ich].fig, dilek = id === 'dilek';
-  const kopf = bild(kopfFrei(id));
+  const { fig: id, aus } = api.raum().plaetze[api.ich], dilek = id === 'dilek';
+  const kopf = new Image(); bildnisDann('frei', id, aus || '', u => { kopf.src = u; });
   const voegel = ['gelb', 'weiss', 'hell'].map(a => [0, 1].map(n => bild(vogelBild(a, n))));
   let v = null, tore = [], rnd, y = 280, vy = 0, weg = 0, tor = 0, tot = false, start = 0, vor = 0, rf, schweif = [], muenzen = 0, geholt = new Set(), funkeln = [];
   const lochBei = k => { while (tore.length <= k) tore.push(120 + rnd() * (H - 240 - LUECKE) + LUECKE / 2); return tore[k]; };

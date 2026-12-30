@@ -110,7 +110,7 @@ function empfang(m, vonLokal) {
 }
 function gegenComputer(spiel, n, karte) {
   verlassen();
-  const r = new Raum({ code: '', spiel, karte, rekord: (p, ...e) => besten.melden(p.fig, ...e), muenzen: (p, ...e) => muenzen.melden(...e) });
+  const r = new Raum({ code: '', spiel, karte, rekord: (p, ...e) => besten.melden(p.fig, ...e), muenzen: (p, ...e) => muenzen.melden(...e), kleid: (key, fig) => meinAussehen(fig) });
   lokal = r; chat = [];
   r.rein('ich', { ...ichBin(), name: profil.name || FIG[profil.fig].name }, m => { const k = JSON.parse(JSON.stringify(m)); queueMicrotask(() => { if (lokal === r) empfang(k, true); }); });
   while (r.plaetze.length < Math.max(n, SPIELE[spiel].min)) r.botDazu();
@@ -145,12 +145,13 @@ const besten = bestenlisten({
 const muenzen = muenzmelder({ lager, online: () => ws?.readyState === 1, senden: m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); } });
 const direkt = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 const kontoblatt = kontofenster({ zeige, schliess, esc, hinweis, online: () => ws?.readyState === 1, stand: () => konto, name: () => profil.name, marke: () => lager.get('marke'), senden: direkt });
+let kopfAlt = konto.a[profil.fig];
 function kontoEmpfang(m) {
   if (m.t === 'konto') {
     const alt = konto.m, wer = konto.name; konto = { name: m.name, m: m.m, b: m.b, a: m.a }; lager.set('konto', JSON.stringify(konto));
     if (neuDa && m.name) { if (m.zeige) { profil.name = m.zeige; lager.set('name', m.zeige); } if (FIG[m.fig] && m.fig !== profil.fig && !laden?.offen) { profil.fig = m.fig; lager.set('fig', m.fig); } }
     if ((neuDa || wer !== m.name) && !$('start').hidden && !blatt.open && !laden?.offen) startseite(); neuDa = false;
-    guthaben(m.m > alt); laden?.neuerStand(); if (!laden?.offen && halle) halle.zeige(profil.fig, meinAussehen(), { sanft: true }); eigenesBild(); return true;
+    guthaben(m.m > alt); laden?.neuerStand(); if (!laden?.offen && halle) halle.zeige(profil.fig, meinAussehen(), { sanft: true }); eigenesBild(); if (konto.a[profil.fig] !== kopfAlt) { kopfAlt = konto.a[profil.fig]; const k = $('kProfil'); if (k) k.innerHTML = kopf(profil.fig, meinAussehen()); } lokal?.umgezogen('ich'); return true;
   }
   if (m.t === 'angemeldet') {
     if (m.marke) { lager.set('marke', m.marke); neuDa = true; } else { try { localStorage.removeItem('dilekemre.marke'); } catch { /* egal */ } if (m.neu) hinweis('Bitte melde dich neu an.'); else if (!m.weg) hinweis('Du bist abgemeldet.'); }
@@ -215,7 +216,7 @@ let heldUhr, heldNr = 1;
 function startseite() {
   const siege = +(lager.get('siege') || 0), g = gespielt(), alle = Object.keys(g), zuletzt = alle.slice().sort((a, b) => g[b].t - g[a].t).slice(0, 6), top = alle.length > 4 ? alle.slice().sort((a, b) => g[b].n - g[a].n).slice(0, 5) : [];
   const regal = (t, l, f = kachel) => `<section class="regal"><h2>${t}</h2><div class="band">${l.map(f).join('')}</div></section>`;
-  $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="guthaben" id="kGeld"></button><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig)}</button></div></header>
+  $('start').innerHTML = `<header class="oben-leiste"><div><span class="marke">dilek${HERZ}emre</span><button class="guthaben" id="kGeld"></button><button class="rund" id="kTon"></button><button id="kProfil" aria-label="Name und Figur ändern">${kopf(profil.fig, meinAussehen())}</button></div></header>
   <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" ${standbildVon(profil.fig) ? `src="${standbildVon(profil.fig)}"` : 'style="visibility:hidden"'} width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
   <div class="werda"><div><h1></h1><p></p></div><div class="wknoepfe"><button class="knopf gelb" id="kShop"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 13H3L4 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Shop</button><button class="knopf" id="kWechsel" aria-label="Figur wechseln">Figur<span class="lang"> wechseln</span></button></div></div>
   <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
@@ -276,7 +277,7 @@ function halleWeg() { halle?.weg(); halle = null; }
 function figurNehmen(id, still = false) {
   if (id === profil.fig) return;
   profil.fig = id; lager.set('fig', id); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'profil', ...ichBin() }));
-  halleText(); $('kProfil').innerHTML = kopf(id); ton('flatter'); if (!still) halle?.zeige(id, meinAussehen(id));
+  halleText(); $('kProfil').innerHTML = kopf(id, meinAussehen(id)); ton('flatter'); if (!still) halle?.zeige(id, meinAussehen(id));
   const st = $('kFigur').querySelector('.stand'), neu = st.cloneNode(), nu = standbildVon(id); neu.style.visibility = nu ? '' : 'hidden'; if (nu) neu.src = nu; neu.classList.add('neu'); st.replaceWith(neu);
   const h = $('start').querySelector('.hinten'), b = el(`<img src="bilder/halle-${id}.webp" alt="" style="opacity:0">`); h.append(b);
   eigenesBild();
@@ -288,7 +289,7 @@ const spieler = k => { const { min, max } = SPIELE[k]; return min === max ? `${m
 function mitName(weiter) { if (profil.name) weiter(); else profilWahl(weiter); }
 function profilWahl(danach, inHasen = raum?.spiel === 'hasen') {
   const i = zeige(`<h2>Wer bist du?</h2><input type="text" id="pname" maxlength="14" placeholder="Dein Name" autocomplete="nickname" aria-label="Dein Name" value="${esc(profil.name)}">
-  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k)}${FIG[k].name}${inHasen || stufe(k) > 1 ? abzeichen(stufe(k)) : ''}</button>`).join('')}</div>${inHasen ? '<p style="font-size:14px;color:var(--leise)">Die Stufen gelten in „Hasen retten“.</p>' : ''}${raum ? '' : `<button class="kreihe" id="pKonto">${MUENZE}<span><b>${konto.name ? esc(konto.name) : 'Konto'}</b><small>${konto.name ? 'Angemeldet, alles ist gespeichert' : 'Münzen und Sachen für immer speichern'}</small></span></button>`}<button class="knopf haupt" id="pok">Fertig</button>`);
+  <div class="auswahl">${Object.keys(FIG).map(k => `<button data-f="${k}" aria-pressed="${k === profil.fig}">${figur(k, '', meinAussehen(k))}${FIG[k].name}${inHasen || stufe(k) > 1 ? abzeichen(stufe(k)) : ''}</button>`).join('')}</div>${inHasen ? '<p style="font-size:14px;color:var(--leise)">Die Stufen gelten in „Hasen retten“.</p>' : ''}${raum ? '' : `<button class="kreihe" id="pKonto">${MUENZE}<span><b>${konto.name ? esc(konto.name) : 'Konto'}</b><small>${konto.name ? 'Angemeldet, alles ist gespeichert' : 'Münzen und Sachen für immer speichern'}</small></span></button>`}<button class="knopf haupt" id="pok">Fertig</button>`);
   if ($('pKonto')) $('pKonto').onclick = () => kontoblatt.oeffne(() => profilWahl(danach, inHasen));
   for (const b of i.querySelectorAll('[data-f]')) b.onclick = () => { if (raum) profil.fig = b.dataset.f; else figurNehmen(b.dataset.f); for (const x of i.querySelectorAll('[data-f]')) x.setAttribute('aria-pressed', x === b); };
   $('pok').onclick = () => {
@@ -380,7 +381,7 @@ function tvLobby() {
   const g = SPIELE[raum.spiel], voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), da = raum.plaetze.some(p => !p.bot), fokus = document.activeElement?.id || document.activeElement?.dataset?.k;
   $('koerper').innerHTML = `<div class="tvlobby"><section>${qrBild(`${location.origin}/?raum=${raum.code}`)}<p>Raumcode</p><b class="tvcode">${raum.code}</b></section>
   <section><h1>${INFO[raum.spiel].name}</h1><ol><li>Kamera am Handy öffnen und den Code scannen</li><li>Name und Figur aussuchen</li><li>${g.geteilt ? 'Jeder hat am Fernseher sein eigenes Bild, das Handy ist der Controller' : raum.spiel === 'brawl' ? 'Handy quer halten: Es ist jetzt dein Controller' : 'Der Tisch steht am Fernseher, gespielt wird auf dem Handy'}</li></ol>
-  <div class="tvbuehne">${Array.from({ length: raum.max }, (_, i) => { const p = raum.plaetze[i]; return p ? `<div class="sitz" style="--sf:var(--s${i})">${figur(p.fig)}<b>${esc(p.name)}</b><small>${p.bot ? 'Computer' : 'Bereit'}</small></div>` : '<div class="sitz frei"><div class="platzhalter">+</div><b>Frei</b><small>&nbsp;</small></div>'; }).join('')}</div>
+  <div class="tvbuehne">${Array.from({ length: raum.max }, (_, i) => { const p = raum.plaetze[i]; return p ? `<div class="sitz" style="--sf:var(--s${i})">${figur(p.fig, '', p.aus)}<b>${esc(p.name)}</b><small>${p.bot ? 'Computer' : 'Bereit'}</small></div>` : '<div class="sitz frei"><div class="platzhalter">+</div><b>Frei</b><small>&nbsp;</small></div>'; }).join('')}</div>
   ${kartenWahl(g, raum.karte)}
   <div class="reihe"><button class="knopf" id="tvAnders">Anderes Spiel</button>${g.ohneHelfer ? '' : `<button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button>`}<button class="knopf haupt" id="lStart" ${da ? '' : 'disabled'}>${da ? 'Spiel starten' : 'Warte auf Handys …'}</button></div></section></div>`;
   for (const b of $('koerper').querySelectorAll('[data-k]')) b.onclick = () => sende({ t: 'karte', karte: b.dataset.k });
@@ -408,7 +409,7 @@ addEventListener('keydown', e => {
 function lobby() {
   if (istTv()) return tvLobby();
   const chef = raum.ich === raum.chef, voll = raum.plaetze.length >= raum.max, bots = raum.plaetze.some(p => p.bot), fehlen = raum.min - raum.plaetze.length;
-  $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz${randfarbe(p.st) ? ' rand' : ''}"${randfarbe(p.st) ? ` style="--r:${randfarbe(p.st)}"` : ''}>${figur(p.fig)}${esc(p.name)}${p.st ? `<br>${abzeichen(p.st)}` : ''}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
+  $('koerper').innerHTML = `<div class="lobby"><div class="buehne">${raum.plaetze.map((p, i) => `<div class="sitz${randfarbe(p.st) ? ' rand' : ''}"${randfarbe(p.st) ? ` style="--r:${randfarbe(p.st)}"` : ''}>${figur(p.fig, '', p.aus)}${esc(p.name)}${p.st ? `<br>${abzeichen(p.st)}` : ''}<small>${i === raum.ich ? 'Du' : p.bot ? 'Computer' : 'Bereit'}</small></div>`).join('')}${voll ? '' : `<div class="sitz frei"><div class="platzhalter">+</div>${raum.offen ? 'Suche …' : 'Frei'}<small>&nbsp;</small></div>`}</div>
   ${raum.offen ? '<h3 id="los" style="text-align:center">Wir suchen jemanden für dich …</h3>' : `${raum.tv ? `<p style="text-align:center;font-weight:600">Du bist dabei! Schau auf den Fernseher. ${geteilt() || raum.spiel === 'brawl' ? 'Dein Handy ist gleich der Controller.' : 'Gespielt wird gleich hier auf dem Handy.'}</p>` : ''}<div class="codebox"><span>Raumcode</span><b>${raum.code}</b></div><button class="knopf gelb" id="teilen">Freunde einladen</button>`}
   ${raum.max > 2 && chef && !raum.offen && !SPIELE[raum.spiel].ohneHelfer ? `<div class="reihe"><button class="knopf" id="botWeg" ${bots ? '' : 'disabled'}>Computer weg</button><button class="knopf" id="botDazu" ${voll ? 'disabled' : ''}>Computer dazu</button></div>` : ''}
   ${raum.offen ? '' : chef ? kartenWahl(SPIELE[raum.spiel], raum.karte) : SPIELE[raum.spiel].karten?.length > 1 ? `<p style="text-align:center">${raum.spiel === 'boss' ? '' : `${SPIELE[raum.spiel].wahlName || 'Map'}: `}${mapName(SPIELE[raum.spiel], raum.karte)}</p>` : ''}
@@ -464,7 +465,7 @@ function leiste() {
   if (!l || !raum || l.hidden) return;
   const t = stand && ansicht?.leiste ? ansicht.leiste(stand) : [];
   l.classList.toggle('vier', raum.plaetze.length > 2);
-  const h = raum.plaetze.map((p, i) => `<div class="${t[i]?.an && raum.status === 'spiel' ? 'an' : ''} ${p.da ? '' : 'weg'}" style="--sf:${t[i]?.farbe || `var(--s${i})`}">${kopf(p.fig)}<span><b>${esc(i === raum.ich ? 'Du' : p.name)}</b><i>${p.da ? t[i]?.text ?? '' : 'getrennt'}</i></span></div>`).join('');
+  const h = raum.plaetze.map((p, i) => `<div class="${t[i]?.an && raum.status === 'spiel' ? 'an' : ''} ${p.da ? '' : 'weg'}" style="--sf:${t[i]?.farbe || `var(--s${i})`}">${kopf(p.fig, p.aus)}<span><b>${esc(i === raum.ich ? 'Du' : p.name)}</b><i>${p.da ? t[i]?.text ?? '' : 'getrennt'}</i></span></div>`).join('');
   if (h === leisteAlt && l.childElementCount) return;
   const blasen = [...l.children].map(c => c.querySelector('.blase'));
   leisteAlt = h; l.innerHTML = h;
@@ -481,7 +482,7 @@ function ende(alt) {
   if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); if (s.length && !allein && (ich || schirm)) konfetti($('raum'), 7); }
   const text = raum.spiel === 'hasen' && !s.length && stand?.gundi?.art === 'sirto' ? 'Sirto hat gewonnen!' : ansicht?.endText?.() ?? INFO[raum.spiel].ende?.(s) ?? (allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`);
   const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm, over = raum.spiel === 'hasen' && (schirm ? !s.length : !ich); if (raum.spiel === 'hasen' && !schirm) merkeErfahrung(raum.plaetze[raum.ich]?.fig, stand?.sp?.[raum.ich]?.ep);
-  const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : ansicht?.bildVon?.(i) ? `<img class="echt huepfer" src="${ansicht.bildVon(i)}" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
+  const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : ansicht?.bildVon?.(i) ? `<img class="echt huepfer" src="${ansicht.bildVon(i)}" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : '', raum.plaetze[i].aus))).join('')}</div><h2>${text}</h2>
   ${raum.spiel === 'hasen' && !schirm ? uebersicht(stand?.sp?.[raum.ich], raum.plaetze[raum.ich]?.fig) : ''}
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
   <p class="muenzzeile" id="eMuenz" hidden></p>
@@ -498,7 +499,7 @@ function ende(alt) {
 // ---- Chat ----
 function chatFuellen() {
   const l = $('chatliste');
-  l.innerHTML = chat.map(m => (m.name ? `<p>${kopf(m.fig)}<span><b>${esc(m.name)}:</b> ${esc(m.text)}</span></p>` : `<p class="sys">${esc(m.text)}</p>`)).join('') || '<p class="sys">Noch keine Nachrichten.</p>';
+  l.innerHTML = chat.map(m => (m.name ? `<p>${kopf(m.fig, m.aus)}<span><b>${esc(m.name)}:</b> ${esc(m.text)}</span></p>` : `<p class="sys">${esc(m.text)}</p>`)).join('') || '<p class="sys">Noch keine Nachrichten.</p>';
   l.scrollTop = l.scrollHeight;
 }
 function chatAuf() {

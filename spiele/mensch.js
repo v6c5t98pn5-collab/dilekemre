@@ -1,5 +1,6 @@
 import { FELD, SICHER, sicher } from '../regeln/mensch.js';
-import { kopfFrei } from '../figuren.js';
+import { bildnis } from './bildnis.js';
+const gesicht = p => bildnis('frei', p.fig, p.aus || '', 'href');
 const dreh = ([x, y], n) => { for (; n > 0; n--) [x, y] = [10 - y, x]; return [x, y]; };
 const VIERTEL = [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0]];
 const WEG = [0, 1, 2, 3].flatMap(f => VIERTEL.map(p => dreh(p, f)));
@@ -34,7 +35,7 @@ export default function (feld, api) {
   function neu(n) {
     v = n;
     if (!g.childElementCount) {
-      g.innerHTML = v.fig.map((f, i) => f.map((_, k) => `<g class="fig" data-i="${i}" data-k="${k}"><circle class="ring" r=".48" fill="${F[v.farben[i]]}" stroke="#fff" stroke-width=".06"/><image href="${kopfFrei(api.raum().plaetze[i].fig)}" x="-.47" y="-.54" width=".94" height=".94"/></g>`).join('')).join('');
+      g.innerHTML = v.fig.map((f, i) => f.map((_, k) => `<g class="fig" data-i="${i}" data-k="${k}"><circle class="ring" r=".48" fill="${F[v.farben[i]]}" stroke="#fff" stroke-width=".06"/><image ${gesicht(api.raum().plaetze[i])} x="-.47" y="-.54" width=".94" height=".94"/></g>`).join('')).join('');
     }
     const belegt = new Set(v.fig.flatMap((f, i) => f.map(p => (p >= 0 && p < 40 ? FELD(v.farben[i], p) : -1))));
     svg.querySelectorAll('.schild').forEach((s, i) => s.classList.toggle('weg', belegt.has(SICHER[i])));

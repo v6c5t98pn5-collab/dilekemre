@@ -1,3 +1,4 @@
+import { bildnis } from './spiele/bildnis.js';
 /* Die sechs Figuren und die Wellensittiche: Aussehen für 2D (SVG) und 3D (Arena) */
 export const FIG = {
   dilek: { name: 'Dilek', haut: '#f6cfae', haar: '#6f4122', haar2: '#8a5530', auge: '#1f9ea3', auge2: '#3c86d6', brau: '#54301a', top: '#f27fb0', hose: '#1f2029', schuh: '#e0558f', bg: '#ffe487', stil: 'lang', frau: true },
@@ -22,10 +23,11 @@ export const VOEGEL = ['gelb', 'weiss', 'hell'];
 const B = 'bilder/';
 /* Rundes Porträt */
 const BOSS = { clown: { name: 'Clown', bg: '#8fc7f0' }, loewe: { name: 'Löwe', bg: '#f0c878' } };
-export const kopf = id => { const f = FIG[id] || BOSS[id] || LAIDA; return `<img class="kopf" src="${B}kopf-${id}.webp" width="200" height="200" alt="${f.name}" style="background:${f.bg}">`; };
+/* aus = Aussehen aus dem Shop; dann kommt das Bild aus spiele/bildnis.js */
+export const kopf = (id, aus) => { const f = FIG[id] || BOSS[id] || LAIDA; return `<img class="kopf" ${aus ? bildnis('kopf', id, aus) : `src="${B}kopf-${id}.webp"`} width="200" height="200" alt="${f.name}" style="background:${f.bg}">`; };
 /* Nur der Kopf, ohne Hintergrund */
 export const kopfFrei = id => `${B}frei-${id}.webp`;
 export const vogelBild = (art, n = 0) => `${B}vogel-${art}-${n}.webp`;
 export const vogel = (art, klasse = '') => `<span class="vogel ${klasse}"><img src="${vogelBild(art, 0)}" alt=""><img src="${vogelBild(art, 1)}" alt=""></span>`;
 /* Ganze Figur; bei Dilek fliegen immer die drei Wellensittiche mit */
-export const figur = (id, klasse = '') => `<div class="figur ${klasse}"><img src="${B}figur-${id}.webp" width="360" height="630" alt="${FIG[id].name}">${id === 'dilek' ? VOEGEL.map(a => vogel(a, 'v-' + a)).join('') : ''}</div>`;
+export const figur = (id, klasse = '', aus = '') => `<div class="figur ${klasse}"><img ${aus ? bildnis('figur', id, aus) : `src="${B}figur-${id}.webp"`} width="360" height="630" alt="${FIG[id].name}">${id === 'dilek' ? VOEGEL.map(a => vogel(a, 'v-' + a)).join('') : ''}</div>`;

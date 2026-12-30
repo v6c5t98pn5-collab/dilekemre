@@ -2,6 +2,8 @@
 import { BUEHNEN, KINO, SPEZIAL, T, WAFFEN, angriff } from '../regeln/brawl.js';
 import { GEIST, KONTUR, bombe, ding, handschuh, kaempfer, kopf, mix, mond, taste, waffenbild, zigarette } from './brawlfigur.js';
 import { buehne, kinoBild, schrift } from './brawlwelt.js';
+import { gewand } from './brawlkleid.js';
+import { bildnisDann } from './bildnis.js';
 import * as Ton from './ton.js';
 import { fingerWache } from './finger.js';
 if (!document.getElementById('brawlcss')) { const l = document.createElement('link'); l.id = 'brawlcss'; l.rel = 'stylesheet'; l.href = 'spiele/brawl.css'; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
@@ -11,7 +13,7 @@ const LP = '<span class="lp"></span>', S = Math.sin, C = Math.cos, FARBEN = ['#f
 /* Schaden färbt wie im Vorbild: weiß, gelb, orange, rot, dunkelrot */
 const STUFEN = [[0, '#ffffff'], [55, '#ffe56b'], [110, '#ff9d2e'], [165, '#f0352b'], [230, '#8c0f1e'], [400, '#3a0610']];
 export function schadenFarbe(d) { let i = 1; while (i < STUFEN.length - 1 && d > STUFEN[i][0]) i++; const [a, f] = STUFEN[i - 1], [b, g] = STUFEN[i]; return mix(f, g, Math.max(0, Math.min(1, (d - a) / (b - a)))); }
-const portrait = (id, n) => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.translate(n * 0.46, n * 0.54); x.scale(n / 58, n / 58); kopf(x, id, { wut: 0.6 }); return c; };
+const portrait = (id, n, aus) => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.translate(n * 0.46, n * 0.54); x.scale(n / 58, n / 58); const g = gewand(id, aus); if (g) x.transform(0.86, 0, 0, 0.86, 1, 3 + g.hoch * 0.3); kopf(x, id, { wut: 0.6, kleid: g }); return c; };
 const KNOPF = [['leicht', 'Leicht', 'faust'], ['stark', 'Spezial', 'stern'], ['sprung', 'Sprung', 'hoch'], ['weich', 'Ausweichen', 'dash'], ['wurf', 'Werfen', 'wurf']];
 const BILD = { faust: '<path d="M7 11V7a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v7a6 6 0 0 1-6 6h-1a7 7 0 0 1-6-4l-2-4a2 2 0 0 1 3-1z"/>', stern: '<path d="M12 2.5l2.7 6.200 6.700.6-5.100 4.400 1.500 6.600L12 16.800l-5.800 3.500 1.500-6.600L2.600 9.300l6.700-.6z"/>', hoch: '<path d="M5 14l7-7 7 7M5 20l7-7 7 7"/>', dash: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>', wurf: '<path d="M4 20L18 6M10 5l9-1-1 9"/>' };
 
@@ -49,7 +51,7 @@ export default function (feld, api) {
 /* Das Handy ist nur Controller, gespielt wird am Fernseher */
 function controller(feld, api, pl, ein) {
   const ich = api.ich, g = GEIST[pl[ich].fig]; feld.innerHTML = `<div class="brawl controller" style="--g:${g.glut};--p:${FARBEN[ich]}"><div class="cstand"><span class="cbild"></span><div><b>${api.esc(pl[ich].name)}</b><i class="cleben"></i></div><strong>0</strong></div><p class="cdreh">Dreh dein Handy quer</p><div class="cmeld"></div></div>`;
-  const box = feld.firstElementChild, $ = q => box.querySelector(q); $('.cbild').append(portrait(pl[ich].fig, 120)); const weg = touch(box, ein); let alt = -1;
+  const box = feld.firstElementChild, $ = q => box.querySelector(q); $('.cbild').append(portrait(pl[ich].fig, 120, pl[ich].aus)); const weg = touch(box, ein); let alt = -1;
   return { ohneLeiste: true, neu(v) { const f = v.sp[ich]; if (f[7] !== alt) { alt = f[7]; $('strong').textContent = f[7]; box.style.setProperty('--s', schadenFarbe(f[7])); } $('.cleben').innerHTML = LP.repeat(Math.max(0, f[8])); $('.cmeld').textContent = v.kino ? (v.kino.von === ich ? 'FINISHER!!!' : v.kino.an === ich ? 'Oh nein …' : '') : f[8] <= 0 ? 'Du bist raus. Schau zu!' : ''; for (const e of v.ev) { if (e.e === 'hit' && e.j === ich) navigator.vibrate?.(Math.min(120, 20 + e.v * 4)); if (e.e === 'hit' && e.i === ich) navigator.vibrate?.(12); if (e.e === 'ko' && e.i === ich) navigator.vibrate?.([120, 60, 220]); if (e.e === 'kino' && (e.von === ich || e.an === ich)) navigator.vibrate?.([60, 40, 60, 40, 60, 900, 100, 400]); } }, weg };
 }
 
@@ -61,7 +63,7 @@ const AUFGABEN = [['Zweimal springen', e => e.e === 'sprung' && e.luft], ['Leich
 function spiel(feld, api, pl, ein, karte) {
   const ich = api.ich, tv = !!api.tv, handy = !tv && matchMedia('(pointer:coarse)').matches, figs = pl.map(p => p.fig);
   feld.innerHTML = `<div class="brawl ${tv ? 'tv' : ''}"><canvas></canvas><div class="bhud"><time></time><div class="bleute">${pl.map((p, i) => `<div class="bplatz" style="--p:${FARBEN[i]}"><span class="bring"></span><div><b>${api.esc(i === ich ? 'Du' : p.name)}</b><i></i></div></div>`).join('')}</div></div></div>`;
-  const box = feld.firstElementChild, cv = box.querySelector('canvas'), x = cv.getContext('2d', { alpha: false }), plaetze = [...box.querySelectorAll('.bplatz')]; plaetze.forEach((p, i) => p.querySelector('.bring').append(portrait(figs[i], 112)));
+  const box = feld.firstElementChild, cv = box.querySelector('canvas'), x = cv.getContext('2d', { alpha: false }), plaetze = [...box.querySelectorAll('.bplatz')]; plaetze.forEach((p, i) => p.querySelector('.bring').append(portrait(figs[i], 112, pl[i].aus)));
   const B = buehne(karte), weg = [tastatur(ein)]; if (handy) weg.push(touch(box, ein)); let guete = Math.min(devicePixelRatio || 1, tv ? 1 : 2), W = 0, Hh = 0, rf, vor = 0, v = null, beben = 0, blitz = 0, kinoAb = 0, bilder = 0, summe = 0, meldung = null, name = null, los = 0, jubel = 0;
   const ueben = karte === 'uebung', zahlen = [], offen = AUFGABEN.map(() => true); let getan = 0;
   const puffer = [], teile = [], ringe = [], spuren = figs.map(() => []), lauf = figs.map(() => 0), wehen = figs.map(() => [0, 0]), wirbel = figs.map(() => 0), cam = { x: 0, y: -120, s: 1 };
@@ -144,10 +146,16 @@ function spiel(feld, api, pl, ein, karte) {
     else if (id === 'kaan') taste(x, X, Y, 0.85, zeit * 14, nr, 3.4);
     else ding(x, id, nr, X, Y, art[1] === 's' ? 1.05 : 0.8, r, S(zeit * 45), 3.4);
   }
+  /* Begleiter aus dem Shop: ein kleines Bild, das hinter der Figur herhüpft oder schwebt */
+  const kleider = pl.map(p => gewand(p.fig, p.aus)), tiere = pl.map((p, i) => { if (!kleider[i]?.tier) return null; const q = { b: null, x: null, y: 0, r: 1, luft: ['eule', 'geist', 'phoenix', 'gruendrache', 'eisdrache', 'feuerdrache', 'kristalldrache'].includes(kleider[i].tier) }; bildnisDann('tier', p.fig, p.aus, u => { const b = new Image(); b.onload = () => { q.b = b; }; b.src = u; }); return q; });
+  function begleiter(i, px, py, r, boden, zeit, dt) {
+    const q = tiere[i]; if (!q?.b) return; const zx = px - r * 46, zy = py - (q.luft ? 58 + S(zeit * 3 + i) * 5 : 0); if (q.x === null || Math.hypot(zx - q.x, zy - q.y) > 500) { q.x = zx; q.y = zy; } const d = (zx - q.x) * Math.min(1, dt * 7), g = 54; q.x += d; q.y += (zy - q.y) * Math.min(1, dt * 9); if (Math.abs(d) > 0.6) q.r = Math.sign(d); else q.r = r;
+    x.save(); x.translate(q.x, q.y - (q.luft ? 0 : Math.abs(S(zeit * 12)) * Math.min(7, Math.abs(d) * 2))); x.scale(q.r, 1); x.drawImage(q.b, -g / 2, -g * 0.9, g, g); x.restore();
+  }
   function mal(t) {
     rf = requestAnimationFrame(mal); const dt = Math.min(0.05, (t - vor) / 1000 || 0), zeit = t / 1000; vor = t; if (!v || !W) return; if (ich >= 0) gamepad(ein);
     const k60 = dt * 60, sp = mische(t); x.setTransform(guete, 0, 0, guete, 0, 0); x.lineJoin = x.lineCap = 'round';
-    if (v.kino && kinoAb) { kinoBild(x, W, Hh, Math.min(0.999, (t - kinoAb) / (KINO / 60 * 1000)), figs[v.kino.von], figs[v.kino.an], zeit, v.kino.nr); box.classList.add('kino'); return; } box.classList.remove('kino');
+    if (v.kino && kinoAb) { kinoBild(x, W, Hh, Math.min(0.999, (t - kinoAb) / (KINO / 60 * 1000)), figs[v.kino.von], figs[v.kino.an], zeit, v.kino.nr, [kleider[v.kino.von], kleider[v.kino.an]]); box.classList.add('kino'); return; } box.classList.remove('kino');
     // Kamera: alle Kämpfer im Bild
     const da = sp.filter(q => !(q[9] & 128)), xs = da.map(q => q[0]), ys = da.map(q => q[1] - 45), F = BUEHNEN[karte].fest; if (!da.length) { xs.push(0); ys.push(-60); }
     const x0 = Math.max(-1000, Math.min(...xs, F[0] * 0.55) - 190), x1 = Math.min(1000, Math.max(...xs, F[1] * 0.55) + 190), y0 = Math.max(-820, Math.min(...ys, -140) - 210), y1 = Math.min(480, Math.max(...ys, 40) + 130), z = Math.min(W / Math.max(x1 - x0, W < Hh ? 560 : 780), Hh / Math.max(y1 - y0, 430)), w = 1 - Math.exp(-dt * 5); cam.x += ((x0 + x1) / 2 - cam.x) * w; cam.y += ((y0 + y1) / 2 - cam.y) * w; cam.s += (z - cam.s) * w;
@@ -160,13 +168,14 @@ function spiel(feld, api, pl, ein, karte) {
       const schnell = bits & 8 || bits & 2 && Math.hypot(vx, vy) > 12 || a === 'ss' || a === 'gp' || a === 're'; spuren[i].push([px, py]); if (spuren[i].length > 9) spuren[i].shift(); if (schnell && spuren[i].length > 2) { const s = spuren[i]; for (let k = 1; k < s.length; k++) { x.strokeStyle = GEIST[id].glut; x.globalAlpha = k / s.length * 0.5; x.lineWidth = k / s.length * 44; x.beginPath(); x.moveTo(s[k - 1][0], s[k - 1][1] - 48); x.lineTo(s[k][0], s[k][1] - 48); x.stroke(); } x.globalAlpha = 1; if (bits & 2 && Math.random() < 0.6) teil(px, py - 45, 1, ['#fff', '#cfd8e2'], 1.5, { g: 14 }); }
       if (boden) { x.fillStyle = '#00000040'; x.beginPath(); x.ellipse(px, py + 2, 30, 6, 0, 0, 7); x.fill(); }
       lauf[i] += Math.abs(vx) * 0.038 * k60; const wh = wehen[i]; wh[0] += (vx * r * 1.4 - wh[0]) * Math.min(1, dt * 9); wh[1] += (Math.max(-14, vy * 1.7) - wh[1]) * Math.min(1, dt * 9); if (!boden && vy < -9 && !a && !wirbel[i] && !(bits & 2)) wirbel[i] = 0.01; if (wirbel[i]) { wirbel[i] += 0.36 * k60; if (wirbel[i] > 6.28 || boden || a) wirbel[i] = 0; }
+      begleiter(i, px, py, r, boden, zeit, dt);
       x.save(); x.translate(px, py); if (bits & 32 && !(bits & 1 && v.warte)) { x.strokeStyle = '#ffffffaa'; x.lineWidth = 4; x.beginPath(); x.arc(0, -48, 62 + S(zeit * 8) * 3, 0, 7); x.stroke(); } x.scale(r, 1); if (bits & 256) x.translate((Math.random() - 0.5) * 7, 0);
       if (m) effekt(i, a, af, m, zeit, false, waffe); if (bits & 4) x.globalAlpha = 0.5; const wut = lade ? 1 : undefined;
-      kaempfer(x, id, { a: bits & 2 ? null : a, af, m, boden, stun: bits & 2, aus: bits & 4, dash: bits & 8, wand: bits & 16, waffe, vx: vx * r, vy, lauf: lauf[i], lade, wehen: Math.max(-14, Math.min(20, wh[0])), wehenY: wh[1], wirbel: id === 'emre' || id === 'dilek' ? wirbel[i] : 0, wut, glut: lade > 20 ? GEIST[id].glut2 : null }, zeit); x.globalAlpha = 1; if (m) effekt(i, a, af, m, zeit, true, waffe); x.restore();
+      kaempfer(x, id, { a: bits & 2 ? null : a, af, m, boden, stun: bits & 2, aus: bits & 4, dash: bits & 8, wand: bits & 16, waffe, vx: vx * r, vy, lauf: lauf[i], lade, wehen: Math.max(-14, Math.min(20, wh[0])), wehenY: wh[1], wirbel: id === 'emre' || id === 'dilek' ? wirbel[i] : 0, wut, glut: lade > 20 ? GEIST[id].glut2 : null, kleid: kleider[i] }, zeit); x.globalAlpha = 1; if (m) effekt(i, a, af, m, zeit, true, waffe); x.restore();
       // Dileks Wellensittiche fliegen mit
       if (!a && id === 'dilek') for (let k = 0; k < 3; k++) ding(x, id, k, px - r * (46 + k * 16) + S(zeit * 2 + k * 2) * 7, py - 96 - k * 13 + S(zeit * 4 + k) * 6, 0.44, r > 0 ? 0 : Math.PI, S(zeit * 22 + k * 2), 4.5);
       // Pfeil mit Namen
-      const ny = py - 142 - (id === 'dilek' ? 22 : 0); x.fillStyle = FARBEN[i]; x.strokeStyle = KONTUR; x.lineWidth = 3; x.beginPath(); x.moveTo(px - 9, ny); x.lineTo(px + 9, ny); x.lineTo(px, ny + 11); x.closePath(); x.stroke(); x.fill(); x.font = '600 17px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineWidth = 5; const n = i === ich ? 'Du' : pl[i].name; x.strokeText(n, px, ny - 5); x.fillStyle = '#fff'; x.fillText(n, px, ny - 5);
+      const ny = py - 142 - (kleider[i]?.hoch || 0) - (id === 'dilek' ? 22 : 0); x.fillStyle = FARBEN[i]; x.strokeStyle = KONTUR; x.lineWidth = 3; x.beginPath(); x.moveTo(px - 9, ny); x.lineTo(px + 9, ny); x.lineTo(px, ny + 11); x.closePath(); x.stroke(); x.fill(); x.font = '600 17px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineWidth = 5; const n = i === ich ? 'Du' : pl[i].name; x.strokeText(n, px, ny - 5); x.fillStyle = '#fff'; x.fillText(n, px, ny - 5);
       if (Math.abs(px - cam.x) > W / 2 / cam.s || py < cam.y - Hh / 2 / cam.s) { x.fillStyle = FARBEN[i]; x.beginPath(); x.arc(Math.max(cam.x - W / 2 / cam.s + 34, Math.min(cam.x + W / 2 / cam.s - 34, px)), Math.max(cam.y - Hh / 2 / cam.s + 34, py - 45), 20, 0, 7); x.fill(); x.stroke(); }
     });
     for (const w of v.wurf) geschoss(w, t, zeit);

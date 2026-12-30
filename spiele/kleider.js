@@ -173,7 +173,8 @@ export const OHR = {
 // ---- Oberteile: 16 × 17 × 8. mal(c) mit c = { s, u, v, m, vorn, t, d, l, haut } ----
 const BILD = {
   herz: ['.RR.RR.', 'RRRRRRR', 'RWRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'], stern: ['...Y...', '...Y...', 'YYYYYYY', '.YYYYY.', '.YYYYY.', '.YY.YY.', 'YY...YY'], blitz: ['...YYY', '..YYY.', '.YYY..', 'YYYYYY', '..YYY.', '..YY..', '.YY...', '.Y....'],
-  lachen: ['.YYYYYY.', 'YYYYYYYY', 'YYKYYKYY', 'YYYYYYYY', 'YKYYYYKY', 'YYKKKKYY', '.YYYYYY.'], pizza: ['BBBBBBBB', 'OYYRRYYO', '.YRRRYY.', '.YYRYGY.', '..YYYY..', '..YRRY..', '...YY...', '...Y....'], katze: ['K.....K.', 'KK...KK.', 'KKKKKKK.', 'KGKKKGK.', 'KKKPKKK.', '.KKKKK..', '.KKKKK.K', '.KKKKKKK']
+  lachen: ['.YYYYYY.', 'YYYYYYYY', 'YYKYYKYY', 'YYYYYYYY', 'YKYYYYKY', 'YYKKKKYY', '.YYYYYY.'], pizza: ['BBBBBBBB', 'OYYRRYYO', '.YRRRYY.', '.YYRYGY.', '..YYYY..', '..YRRY..', '...YY...', '...Y....'], katze: ['K.....K.', 'KK...KK.', 'KKKKKKK.', 'KGKKKGK.', 'KKKPKKK.', '.KKKKK..', '.KKKKK.K', '.KKKKKKK'],
+  pamuk: ['....WWb.WW....', '...WWbbWWbb...', '...oWWWWWWo...', '..oWWWWWWWWo..', '..oKKWNNWKKo..', '..oKKWOOWKKo..', '..oDDWOOWDDo..', '..oWDWDDWDWo..', '.DHHHHHHHHHHD.', '.HDBBBBBBBBDH.', '.DHBBLBBLBBHD.', '.WDBBBBBBBBDW.', '..WoBLBBLBoW..', '...oFFDDFFo...', '......DD......'] // von vorn, Farben wie in „Hüpf rüber“ (huepffiguren.js)
 };
 const druck = (b, f) => (c, y = 4) => { const B = BILD[b], x = 8 - B[0].length / 2, z = c.vorn && B[c.v - y]?.[c.u - Math.ceil(x)]; return z && z !== '.' ? f[z] : c.t; };
 const knochen = c => { const W = '#f4f1e8'; if (!c.vorn && c.s !== 'h') return c.v % 3 === 1 && c.v < 11 ? W : c.t; return c.m === 7 && c.v > 1 && c.v < 14 ? W : c.v > 2 && c.v < 11 && c.v % 2 && c.m > 2 ? W : c.v === 12 && c.m > 3 ? W : c.v === 13 && c.m > 2 && c.m < 6 ? W : c.t; };
@@ -190,6 +191,7 @@ export const OBER = {
   herz: { arm: 'kurz', mal: druck('herz', { R: '#ff3d6e', W: '#ffd0de' }) }, stern: { arm: 'kurz', mal: druck('stern', { Y: '#ffd33d' }) }, blitz: { arm: 'kurz', mal: druck('blitz', { Y: '#ffe23d' }) }, lachen: { arm: 'kurz', mal: druck('lachen', { Y: '#ffd93b', K: '#2a2118' }) },
   pizza: { arm: 'kurz', mal: druck('pizza', { B: '#c4793a', O: '#c4793a', Y: '#ffd45a', R: '#d8342a', G: '#3f9a45' }) }, katze: { arm: 'kurz', mal: druck('katze', { K: '#f7f3ee', G: '#3fcf70', P: '#ff8fb8' }) },
   sittich: { arm: 'kurz', mal: c => { const b = ['..yyy...', '.yyky...', 'oyyyy...', '.yyyyyg.', '..yyygg.', '..yyyggg', '...yy..g'], z = c.vorn && b[c.v - 4]?.[c.u - 4]; return z && z !== '.' ? { y: '#ffd93b', k: '#10131c', o: '#e8963a', g: '#c98a00' }[z] : c.t; } },
+  pamuk: { arm: 'kurz', mal: c => druck('pamuk', { o: '#3d92ea', W: '#ffffff', b: '#a9dafa', L: '#ffffff', K: '#10131c', N: '#3d92ea', O: '#f2a33a', D: '#63b9f2', H: '#8fd0f8', B: '#d3ecff', F: '#e79aa0' })(c, 1) },
   rolli: { arm: 'lang', hoch: true, mal: c => (c.u % 3 === 0 ? c.d : c.t), mehr(q, c) { q(11, 3, 9, (s, u) => (u % 2 ? c.t : c.d), 0, 34.6, 0); } },
   hemd: { arm: 'lang', mal: c => (c.vorn && c.m === 7 ? (c.v % 3 === 1 ? '#8b95a5' : c.l) : c.vorn && c.v > 4 && c.v < 9 && c.u > 9 && c.u < 13 ? (c.v === 5 ? c.d : c.l) : c.t), mehr: kragen },
   karo: { arm: 'lang', mal: c => (c.vorn && c.m === 7 && c.v % 3 === 1 ? '#ffffff' : c.u % 4 === 1 && c.v % 4 === 1 ? '#f3ead0' : c.u % 4 < 2 ? (c.v % 4 < 2 ? c.d : dunkel(c.t, 0.86)) : c.v % 4 < 2 ? dunkel(c.t, 0.86) : c.t), ae: (c, v, u) => (v % 4 < 2 ? c.d : u % 4 < 2 ? dunkel(c.t, 0.86) : c.t), mehr: kragen },

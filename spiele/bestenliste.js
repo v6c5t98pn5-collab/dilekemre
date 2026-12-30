@@ -17,7 +17,7 @@ export function bestenlisten(h) {
   }
 
   const titel = (spiel, karte) => h.info[spiel].name + (karte ? ` · ${h.mapName(SPIELE[spiel], karte)}` : '');
-  const zeile = z => `<li class="${z.ich ? 'ich' : ''}"><b class="p p${z.p}">${z.p}</b>${h.kopf(z.fig)}<span>${h.esc(z.name)}${z.ich ? ' <i>Du</i>' : ''}</span><strong>${wertText(offen.spiel, z.w)}</strong></li>`;
+  const zeile = z => `<li class="${z.ich ? 'ich' : ''}"><b class="p p${z.p}">${z.p}</b>${h.kopf(z.fig, z.aus)}<span>${h.esc(z.name)}${z.ich ? ' <i>Du</i>' : ''}</span><strong>${wertText(offen.spiel, z.w)}</strong></li>`;
   function oeffne(spiel = null, karte = null, zurueck = null) {
     const i = h.zeige('<h2>Bestenlisten</h2><div class="rekspiele" role="group" aria-label="Spiel"></div><div class="rekliste" aria-live="polite"></div><button class="knopf" id="rZu"></button>', () => { if (!document.getElementById('blatt').open) offen = null; }); // das Schließen-Ereignis des vorigen Blatts kommt verspätet
     offen = { i, spiel, karte, zurueck };
@@ -38,7 +38,7 @@ export function bestenlisten(h) {
     if (m.alle) {
       if (offen.spiel) return;
       const nach = new Map(m.alle.map(z => [z.spiel + z.karte, z]));
-      box.innerHTML = `<ul class="rekalle">${h.reihe.flatMap(k => listen(k).map(x => nach.get(k + x)).filter(Boolean)).map(z => `<li><button data-l="${z.spiel}" data-m="${z.karte || ''}"><span><b>${titel(z.spiel, z.karte)}</b><small>${z.erster ? `${h.esc(z.erster.name)}: ${wertText(z.spiel, z.erster.w)}` : 'Noch kein Rekord'}${z.ich && z.ich.p > 1 ? `<br>Du: ${wertText(z.spiel, z.ich.w)}, Platz ${z.ich.p}` : ''}</small></span>${z.erster ? h.kopf(z.erster.fig) : ''}</button></li>`).join('')}</ul>`;
+      box.innerHTML = `<ul class="rekalle">${h.reihe.flatMap(k => listen(k).map(x => nach.get(k + x)).filter(Boolean)).map(z => `<li><button data-l="${z.spiel}" data-m="${z.karte || ''}"><span><b>${titel(z.spiel, z.karte)}</b><small>${z.erster ? `${h.esc(z.erster.name)}: ${wertText(z.spiel, z.erster.w)}` : 'Noch kein Rekord'}${z.ich && z.ich.p > 1 ? `<br>Du: ${wertText(z.spiel, z.ich.w)}, Platz ${z.ich.p}` : ''}</small></span>${z.erster ? h.kopf(z.erster.fig, z.erster.aus) : ''}</button></li>`).join('')}</ul>`;
       for (const b of box.querySelectorAll('[data-l]')) b.onclick = () => waehle(b.dataset.l, b.dataset.m);
       return;
     }

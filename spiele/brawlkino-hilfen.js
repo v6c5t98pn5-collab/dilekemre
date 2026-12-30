@@ -22,9 +22,9 @@ export function streifen({ x, W, h, z, E }, f, w = 0, n = 40, dick = 9) { x.save
 export function glut(x, a, b, r, f, st = 1) { const g = x.createRadialGradient(a, b, 0, a, b, Math.max(1, r)); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, f + 'dd'); g.addColorStop(1, f + '00'); x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = klemm(st); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); }
 export function schein(x, a, b, r, f, st = 1) { const g = x.createRadialGradient(a, b, 0, a, b, Math.max(1, r)); g.addColorStop(0, f); g.addColorStop(1, f + '00'); x.save(); x.globalAlpha *= st; x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); x.restore(); }
 export function zacken(x, a, b, r, n, f, k, dreh) { x.beginPath(); for (let i = 0; i < n * 2; i++) { const w = dreh + i / n * PI, q = i % 2 ? r * 0.55 : r * (0.85 + 0.3 * Math.abs(S(i * 7.3))); x.lineTo(a + C(w) * q, b + S(w) * q); } x.closePath(); x.fillStyle = f; x.fill(); if (k) { x.strokeStyle = KONTUR; x.lineWidth = k; x.stroke(); } }
-export const held = (k, id, a, b, s, q, r = 1, dreh = 0) => { const { x } = k; x.save(); x.translate(a, b); if (dreh) { x.translate(0, -52 * s); x.rotate(dreh); x.translate(0, 52 * s); } x.scale(s * r, s); kaempfer(x, id, { vx: 0, vy: 0, ...q }, k.zeit); x.restore(); };
+export const held = (k, id, a, b, s, q, r = 1, dreh = 0) => { const { x } = k; x.save(); x.translate(a, b); if (dreh) { x.translate(0, -52 * s); x.rotate(dreh); x.translate(0, 52 * s); } x.scale(s * r, s); kaempfer(x, id, { vx: 0, vy: 0, kleid: id === k.von ? k.vonKleid : null, ...q }, k.zeit); x.restore(); };
 export const M = { vor: 8, da: 30, nach: 9 }, pose = (a, mehr) => ({ a, af: 14, m: M, wut: 1, boden: true, ...mehr });
-export const opfer = (k, a, b, s, r = 1, dreh = 0) => held(k, k.an, a, b, s, { stun: 1 }, r, dreh);
+export const opfer = (k, a, b, s, r = 1, dreh = 0) => held(k, k.an, a, b, s, { stun: 1, kleid: k.anKleid }, r, dreh);
 export function sterne({ x, W, h }, n = 110, saat = 8, dx = 0, dy = 0) { const st = zufall(saat); x.fillStyle = '#fff'; for (let i = 0; i < n; i++) { const a = st() * W, b = st() * h; x.globalAlpha = 0.3 + st() * 0.7; x.fillRect((((a + dx) % W) + W) % W, (((b + dy) % h) + h) % h, 2.4, 2.4); } x.globalAlpha = 1; }
 export function rauch({ x, zeit, E }, a, b, n, gr, f, hoch = 200, schraeg = 40) { x.fillStyle = f; for (let i = 0; i < n; i++) { const t = (zeit * 0.8 + i / n) % 1; x.globalAlpha = (1 - t) * 0.6; x.beginPath(); x.arc(a + S(i * 2.3 + t * 4) * 16 * E + t * schraeg * E, b - t * hoch * E, (gr * (0.4 + t)) * E, 0, 7); x.fill(); } x.globalAlpha = 1; }
 export function erde({ x, E }, a, b, e, land = '#58b35a', meer = '#2f8bdb') {
@@ -41,7 +41,7 @@ export function blick(k, q, mehr) {
   const { x, W, h, E, cx, cy, G, von, zeit } = k, r = raus(q * 2.4); flaeche(k, KONTUR); if (q > 0.5) wackeln(k, 9);
   x.save(); x.beginPath(); x.moveTo(-20, h * (0.5 - 0.42 * r)); x.lineTo(W + 20, h * (0.5 - 0.52 * r)); x.lineTo(W + 20, h * (0.5 + 0.42 * r)); x.lineTo(-20, h * (0.5 + 0.52 * r)); x.clip();
   flaeche(k, G.glut, mix(G.glut, '#1a1040', 0.6)); streifen(k, '#ffffff55', 0, 34, 7); mehr?.(r);
-  x.translate(cx + (1 - r) * W * 0.8 - q * 22 * E, cy + 6 * E); const s = 8.6 * E * (1 + q * 0.12); x.scale(s, s); kopf(x, von, { wut: 1, glut: q > 0.5 ? G.glut + 'cc' : null, wehen: 7 + S(zeit * 20) * 3 }); x.restore();
+  x.translate(cx + (1 - r) * W * 0.8 - q * 22 * E, cy + 6 * E); const s = 8.6 * E * (1 + q * 0.12); x.scale(s, s); kopf(x, von, { kleid: k.vonKleid, wut: 1, glut: q > 0.5 ? G.glut + 'cc' : null, wehen: 7 + S(zeit * 20) * 3 }); x.restore();
   if (q > 0.5) funkeln(k, cx + 78 * E, cy - 24 * E, (1 - Math.abs(q - 0.65) * 3) * 430 * E, G.glut2);
 }
 /* Angreifer blitzt um das Opfer herum auf und schlägt zu */
@@ -109,5 +109,5 @@ let guss;
 /* Figur in einer einzigen Farbe, z. B. als Goldstatue; hinten liegt die getönte Zeichnung */
 export function statue(k, a, b, s, f, st = 0.8, r = 1) {
   guss ||= document.createElement('canvas'); const g = Math.ceil(260 * s); if (guss.width !== g) guss.width = guss.height = g; const y = guss.getContext('2d'); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, g, g); y.lineJoin = y.lineCap = 'round';
-  held({ ...k, x: y, zeit: 1 }, k.an, g / 2, g * 0.72, s, { stun: 1 }, r); y.globalCompositeOperation = 'source-atop'; y.globalAlpha = st; const v = y.createLinearGradient(0, 0, g, g); v.addColorStop(0, '#ffffff'); v.addColorStop(0.4, f); v.addColorStop(1, mix(f, '#000000', 0.45)); y.fillStyle = v; y.fillRect(0, 0, g, g); k.x.drawImage(guss, a - g / 2, b - g * 0.72);
+  held({ ...k, x: y, zeit: 1 }, k.an, g / 2, g * 0.72, s, { stun: 1, kleid: k.anKleid }, r); y.globalCompositeOperation = 'source-atop'; y.globalAlpha = st; const v = y.createLinearGradient(0, 0, g, g); v.addColorStop(0, '#ffffff'); v.addColorStop(0.4, f); v.addColorStop(1, mix(f, '#000000', 0.45)); y.fillStyle = v; y.fillRect(0, 0, g, g); k.x.drawImage(guss, a - g / 2, b - g * 0.72);
 }

@@ -5,6 +5,8 @@ import { ARSENAL, GRANATE, LEBEN, ZIEL } from '../regeln/arena.js';
 import { KARTEN, bewege, strahl, treffer, richtung } from '../regeln/karten.js';
 import { hoch } from '../regeln/magazin.js';
 import { MASS, FALL, BOSSE } from '../regeln/boss.js';
+import { EGO, hutfrei, mitlaeufer } from './begleiter.js';
+import { lies } from '../regeln/shop.js';
 import { mensch, haende, vogel, waffe, flattern, Bau, MUENDUNG, STOFF } from './modelle.js';
 import { bossfigur, GESCHOSS, TEXT, angriffe } from './bossbild.js';
 import { welt, licht } from './welt.js';
@@ -33,8 +35,8 @@ export default function (feld, api) {
   const WA = pl.map(q => ARSENAL[q.fig]), WAFFEN = WA[ich];
   feld.innerHTML = `<div class="arena ${handy ? '' : 'maus'} ${mitBoss ? 'mitboss' : ''}"><canvas></canvas><div class="hud rot"></div><div class="hud frisch"></div>${FERNROHR}
   <div class="hud richtungen">${'<i></i>'.repeat(3)}</div><div class="hud kreuz"><i></i><i></i><i></i><i></i><b></b></div><div class="hud tref"><i></i><i></i><i></i><i></i></div><div class="hud laedt" hidden><i></i></div>
-  ${mitBoss ? `<div class="hud punkte solo">${kopf(pl[ich].fig)}<b id="p0"></b><time></time></div><div class="hud bossbalken">${kopf(bid)}<div><b>${X.name}<em></em></b><span><u></u><i></i></span></div></div><div class="hud team">${pl.map((q, i) => (i === ich ? '' : `<div data-t="${i}">${kopf(q.fig)}<span><i></i></span></div>`)).join('')}</div>`
-    : `<div class="hud punkte"><div class="ich">${kopf(pl[ich].fig)}<b id="p0">0</b></div><time></time><div class="er"><b id="p1">0</b>${kopf(pl[er].fig)}</div><s><i id="z0"></i></s><s><i id="z1"></i></s></div>`}
+  ${mitBoss ? `<div class="hud punkte solo">${kopf(pl[ich].fig, pl[ich].aus)}<b id="p0"></b><time></time></div><div class="hud bossbalken">${kopf(bid)}<div><b>${X.name}<em></em></b><span><u></u><i></i></span></div></div><div class="hud team">${pl.map((q, i) => (i === ich ? '' : `<div data-t="${i}">${kopf(q.fig, q.aus)}<span><i></i></span></div>`)).join('')}</div>`
+    : `<div class="hud punkte"><div class="ich">${kopf(pl[ich].fig, pl[ich].aus)}<b id="p0">0</b></div><time></time><div class="er"><b id="p1">0</b>${kopf(pl[er].fig, pl[er].aus)}</div><s><i id="z0"></i></s><s><i id="z1"></i></s></div>`}
   <div class="hud verlauf"></div><div class="hud ansage"></div><div class="hud meldung"></div>
   <div class="hud leben"><span class="lp"></span><b>100</b><div><u></u><i></i></div></div><div class="hud muni"><small></small><b></b><span></span></div>
   <div class="waffen">${WAFFEN.map((w, i) => `<button data-w="${i}" aria-pressed="${!i}" aria-label="${w.name}"><img src="bilder/waffe-${pl[ich].fig}-${i}.webp" alt=""><em></em><i></i></button>`).join('')}</div>
@@ -49,7 +51,7 @@ export default function (feld, api) {
   const cam = new T.PerspectiveCamera(75, 1, 0.05, 160); cam.rotation.order = 'YXZ'; sz.add(cam);
   const park = welt(sz, handy, K, mitBoss), herzen = park.herzen;
   // Alle anderen Figuren; puffer = die letzten Stände, damit sie flüssig laufen
-  const andere = pl.map((q, i) => { if (i === ich) return null; const m = mensch(q.fig); const s = schild(q.name); m.g.add(s); sz.add(m.g); const haut = new Set(); m.g.traverse(o => { if (o.material?.emissive && o.material !== STOFF.matt) haut.add(o.material); }); return { ...m, schild: s, haut, rot: 0, l: 0, puffer: [], alt: [0, 0], lauf: 0, fallen: 0, blitzBis: 0, senkt: 0 }; });
+  const andere = pl.map((q, i) => { if (i === ich) return null; const m = mensch(q.fig, true, q.aus); const s = schild(q.name); hutfrei(s, m, q.aus); m.g.add(s); sz.add(m.g); const haut = new Set(); m.g.traverse(o => { if (o.material?.emissive && o.material !== STOFF.matt) haut.add(o.material); }); return { ...m, tier: mitlaeufer(lies(q.aus).be, sz), schild: s, haut, rot: 0, l: 0, puffer: [], alt: [0, 0], lauf: 0, fallen: 0, blitzBis: 0, senkt: 0 }; });
   const gegner = mitBoss ? null : andere[er];
   const B = mitBoss ? { ...bossfigur(bid), puffer: [], alt: [0, 0], lauf: 0, fallen: 0, tut: null, seit: 0, wurf: 0, rot: 0, stufe: 0, tat: -9, art: null } : null, fliegt = new Map(), ringe = [];
   if (B) { B.g.scale.setScalar(MASS); sz.add(B.g); }
@@ -58,8 +60,8 @@ export default function (feld, api) {
   const ziel = () => (B ? (v.boss.tot ? null : { p: B.g.position, m: MASS, tier: bid === 'loewe' }) : gegner.g.visible ? { p: gegner.g.position.clone().setY(gegner.g.position.y + gegner.senkt), m: 1, f: hoch(v.sp[er]) } : null); // f < 1 = geduckt
   // Eigene Hände mit Waffe; bei Dilek fliegen die Vögel links und rechts im Bild mit
   const hand = new T.Group(), waffen = WAFFEN.map((_, i) => waffe(pl[ich].fig, i));
-  const arme = haende(pl[ich].fig), teile = WAFFEN.map((x, i) => ladeteil(x.farbe, i)); hand.add(arme, ...waffen, ...teile); hand.scale.setScalar(0.64); cam.add(hand);
-  const meineV = pl[ich].fig === 'dilek' ? VOEGEL.map(vogel) : []; meineV.forEach(v => { v.scale.setScalar(0.5); cam.add(v); });
+  const arme = haende(pl[ich].fig, pl[ich].aus), teile = WAFFEN.map((x, i) => ladeteil(x.farbe, i)); hand.add(arme, ...waffen, ...teile); hand.scale.setScalar(0.64); cam.add(hand);
+  const meinTier = mitlaeufer(lies(pl[ich].aus).be, sz), meineV = pl[ich].fig === 'dilek' ? VOEGEL.map(vogel) : []; meineV.forEach(v => { v.scale.setScalar(0.5); cam.add(v); });
   const HOLT = new T.Vector3(-0.2, -0.2, -0.75), feuerBild = stern(), glanz = (farbe, g) => { const q = new T.Sprite(new T.SpriteMaterial({ map: feuerBild, color: farbe, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); q.scale.setScalar(g); return q; };
   const blitz = glanz('#fff2a8', 0.42); blitz.visible = false; hand.add(blitz); andere.forEach(g => { if (g) { g.blitz = glanz('#fff2a8', 0.9); g.blitz.visible = false; g.hand.add(g.blitz); } });
   cam.traverse(o => { o.castShadow = o.receiveShadow = false; });
@@ -137,7 +139,7 @@ export default function (feld, api) {
     const { b, neigung } = q; g.lauf += q.weg * 3.2; const sw = q.laeuft ? Math.sin(g.lauf) * 0.75 : 0; g.b[0].rotation.x = sw; g.b[1].rotation.x = -sw; g.k.rotation.x = neigung * 0.7;
     g.oben.rotation.x = neigung; g.oben.position.y = 1.2 + Math.abs(sw) * 0.02; g.hand.children.forEach((c, k) => { if (k < 3) c.visible = k === b.w; }); g.blitz.visible = t < g.blitzBis; g.blitz.position.set(0, 0.03, MUENDUNG[pl[i].fig][b.w] || -0.4); g.blitz.material.color.set(WA[i][b.w].farbe);
     g.rot = Math.max(0, g.rot - dt * 9); for (const m of g.haut) m.emissive.setRGB(g.rot * 0.9, g.rot * 0.45, g.rot * 0.35); g.g.rotation.x = 0; haltungZeigen(g, b, dt, s); g.schild.visible = mitBoss || !(b.hal & 1); // Name verrät niemanden hinter der Deckung
-    g.fallen = b.tot ? Math.min(1, g.fallen + dt * 3.2) : 0; g.g.rotation.x = g.fallen * 1.5; g.g.visible = g.fallen < 1 && (!b.sch || Math.floor(s * 8) % 2 === 0); flattern(g.v, s, [[0.72, 1.55, -0.05], [-0.75, 1.85, 0.1], [-0.62, 1.2, 0.3]]);
+    g.fallen = b.tot ? Math.min(1, g.fallen + dt * 3.2) : 0; g.g.rotation.x = g.fallen * 1.5; g.g.visible = g.fallen < 1 && (!b.sch || Math.floor(s * 8) % 2 === 0); flattern(g.v, s, [[0.72, 1.55, -0.05], [-0.75, 1.85, 0.1], [-0.62, 1.2, 0.3]]); g.tier?.folge(s, dt, g.g, !b.tot && g.g.visible && !(b.hal & 1), cam); // wer sich duckt, wird nicht vom Begleiter verraten
   }
   function boss(t, s, dt) {
     const q = mische(B, t, dt); if (!q) return;
@@ -228,7 +230,7 @@ export default function (feld, api) {
     const schmal = Math.min(1, cam.aspect * 0.75); hand.visible = !tot && !(S.z > 0.75 && w === 2);
     zieh = Math.max(0, zieh - dt * 5); wippe[0] += ((S.yaw - wAlt[0]) * 0.9 - wippe[0]) * Math.min(1, dt * 9); wippe[1] += ((S.pitch - wAlt[1]) * 0.9 - wippe[1]) * Math.min(1, dt * 9); wAlt = [S.yaw, S.pitch]; const q0 = Math.max(-0.12, Math.min(0.12, wippe[0])), q1 = Math.max(-0.1, Math.min(0.1, wippe[1])), k = ladenBis ? Math.min(1, Math.max(0, 1 - (ladenBis - t) / (WAFFEN[w].laden * 1000))) : null;
     waffePose({ hand, arm: arme.links, teile }, S, { w, k, zieh, rueck, wippe: [q0, q1], schritt, schmal }); ladeAnzeige(box, tot ? null : k, muni[w] >= WAFFEN[w].magazin, !tot && muni[w] <= WAFFEN[w].magazin * 0.25); blitz.visible = t < blitzBis;
-    flattern(meineV, s, [[-0.68 * schmal, 0.32, -1.3], [0.7 * schmal, 0.43, -1.4], [-0.74 * schmal, -0.1, -1.25]]); meineV.forEach((q, i) => { q.visible = !tot && (S.z < 0.3 || !i && k !== null); if (!i && k !== null) q.position.lerp(HOLT, Math.sin(k * Math.PI)); }); // ein Vogel hilft beim Nachladen
+    meinTier?.folge(s, dt, { position: p, rotation: { y: S.yaw } }, !tot && S.z < 0.3, null, EGO(cam.aspect > 1)); flattern(meineV, s, [[-0.68 * schmal, 0.32, -1.3], [0.7 * schmal, 0.43, -1.4], [-0.74 * schmal, -0.1, -1.25]]); meineV.forEach((q, i) => { q.visible = !tot && (S.z < 0.3 || !i && k !== null); if (!i && k !== null) q.position.lerp(HOLT, Math.sin(k * Math.PI)); }); // ein Vogel hilft beim Nachladen
     andere.forEach((g, i) => { if (g) zeichne(g, i, t, s, dt); }); if (B) boss(t, s, dt); else ringeZeichnen(dt);
     herzen.forEach((h, i) => { h.visible = v.herz[i]; h.rotation.y = s * 1.6; }); park.beweg(s, cam); fx.schritt(dt, cam);
     if (meldBis && t > meldBis) { meldBis = 0; $('.meldung').textContent = ''; }

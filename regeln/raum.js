@@ -10,12 +10,12 @@ const ZEIT = 60000, FEHLT = 8000, SAMMELN = 12000;
 export const sauber = (t, n) => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
 
 export class Raum {
-  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {}, rekord = () => {}, muenzen = () => {} }) {
-    Object.assign(this, { code, spiel, offen, leer, geaendert, rekord, muenzen }); // rekord(platz, spiel, karte, wert): Ergebnis für die Bestenliste; muenzen(platz, spiel, anzahl, dauer, sieg): Gesammeltes
+  constructor({ code, spiel, karte, offen = false, leer = () => {}, geaendert = () => {}, rekord = () => {}, muenzen = () => {}, kleid = () => '' }) {
+    Object.assign(this, { code, spiel, offen, leer, geaendert, rekord, muenzen, kleid }); // rekord(platz, spiel, karte, wert): Ergebnis für die Bestenliste; muenzen(platz, spiel, anzahl, dauer, sieg): Gesammeltes; kleid(key, fig): geprüftes Aussehen aus dem Shop, kommt nie vom Mitspieler selbst
     this.regeln = SPIELE[spiel];
     const k = this.regeln.karten; this.karte = k?.includes(karte) ? karte : k?.[0];
     this.status = 'warten'; // warten | spiel | ende
-    this.plaetze = [];      // { key, name, fig, bot, da, senden, siege, bereit }
+    this.plaetze = [];      // { key, name, fig, aus, bot, da, senden, siege, bereit }
     this.tv = null;         // Fernseher: { key, da, senden }, zeigt das Spiel und belegt keinen Platz
     this.s = null; this.runde = 0; this.uhren = new Map();
   }
@@ -34,7 +34,7 @@ export class Raum {
   rein(key, { name, fig, ep }, senden) {
     if (this.tv?.key === key) return this.fernseher(key, senden);
     let i = this.platz(key);
-    if (i >= 0) { Object.assign(this.plaetze[i], { da: true, senden }); this.uhrWeg(i); }
+    if (i >= 0) { Object.assign(this.plaetze[i], { da: true, senden }); this.uhrWeg(i); if (this.status !== 'spiel') this.anziehen(this.plaetze[i]); }
     else {
       if (this.status !== 'warten') nein('Dieses Spiel läuft schon.');
       if (this.plaetze.length >= this.regeln.max) {
@@ -45,13 +45,16 @@ export class Raum {
       const basis = sauber(name, 14) || 'Gast';
       let n = basis;
       for (let k = 2; this.plaetze.some(p => p.name === n); k++) n = `${basis} ${k}`;
-      this.plaetze.push({ key, name: n, fig: FIGUREN[fig] ? fig : 'emre', bot: false, da: true, senden, siege: 0, ep: epGut(ep) });
+      this.plaetze.push({ key, name: n, fig: FIGUREN[fig] ? fig : 'emre', bot: false, da: true, senden, siege: 0, ep: epGut(ep) }); this.anziehen(this.plaetze.at(-1));
       this.sage(`${n} ist dabei.`);
     }
     clearTimeout(this.ende);
     this.allen();
     this.sammeln();
   }
+  /* Aussehen aus dem Shop: während einer Runde bleibt es, wie es war */
+  anziehen(p) { p.aus = p.bot ? '' : this.kleid(p.key, p.fig) || ''; }
+  umgezogen(key) { const p = this.plaetze[this.platz(key)], alt = p?.aus; if (!p || this.status === 'spiel') return; this.anziehen(p); if (p.aus !== alt) this.allen(); }
   /* Verbindung verloren: Platz bleibt eine Weile frei gehalten. */
   getrennt(key) {
     if (this.zu) return;
@@ -135,7 +138,7 @@ export class Raum {
     if (this.status === 'spiel') return;
     clearTimeout(this.los); this.losUm = 0;
     while (this.plaetze.length < this.regeln.min) this.botDazu();
-    this.plaetze.forEach(p => { p.bereit = false; });
+    this.plaetze.forEach(p => { p.bereit = false; if (!p.bot) this.anziehen(p); });
     this.status = 'spiel'; this.runde++; this.seit = Date.now();
     this.s = this.regeln.neu(this.plaetze.length, Math.random, this.plaetze.map(p => p.name), this.plaetze.map(p => p.fig), this.karte, this.plaetze.map(p => (p.bot ? 0 : p.ep || 0)));
     if (this.regeln.takt) {
@@ -205,7 +208,7 @@ export class Raum {
         return this.allen();
       case 'fig':
         if (this.status === 'spiel' || !FIGUREN[m.fig]) return;
-        p.fig = m.fig; if (m.ep !== undefined) p.ep = epGut(m.ep); // Erfahrung in „Hasen retten“, geprüft und begrenzt
+        p.fig = m.fig; if (m.ep !== undefined) p.ep = epGut(m.ep); this.anziehen(p); // Erfahrung in „Hasen retten“, geprüft und begrenzt
         return this.allen();
       case 'nochmal':
         if (this.status !== 'ende') return;
@@ -217,7 +220,7 @@ export class Raum {
         return;
       case 'chat': {
         const text = sauber(m.text, 120);
-        if (text) this.an({ t: 'chat', i, name: p.name, fig: p.fig, text });
+        if (text) this.an({ t: 'chat', i, name: p.name, fig: p.fig, ...(p.aus ? { aus: p.aus } : {}), text });
         return;
       }
       case 'emo':
@@ -279,7 +282,7 @@ export class Raum {
   }
   allen() {
     if (this.zu) return;
-    const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit, ...(this.spiel === 'hasen' && !p.bot ? { st: stufeVon(p.ep) } : {}) }));
+    const liste = this.plaetze.map(p => ({ name: p.name, fig: p.fig, bot: p.bot, da: p.da, siege: p.siege, bereit: !!p.bereit, ...(p.aus ? { aus: p.aus } : {}), ...(this.spiel === 'hasen' && !p.bot ? { st: stufeVon(p.ep) } : {}) }));
     const an = (p, i) => {
       if (p.da && p.senden) p.senden({
         t: 'raum', tv: !!this.tv, tvDa: !!this.tv?.da, code: this.code, spiel: this.spiel, karte: this.karte, offen: this.offen, status: this.status, runde: this.runde, plaetze: liste, ich: i, chef: this.chef(),

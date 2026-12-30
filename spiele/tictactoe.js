@@ -7,7 +7,7 @@ export default function (feld, api) {
     neu(v) {
       v.f.forEach((f, x) => {
         const z = b.children[x];
-        if (z.dataset.f !== String(f)) { z.dataset.f = f; z.innerHTML = f === null ? '' : `<span class="chip" style="--sf:${api.farbe(f)}">${api.kopf(api.raum().plaetze[f].fig)}</span>`; }
+        if (z.dataset.f !== String(f)) { z.dataset.f = f; z.innerHTML = f === null ? '' : `<span class="chip" style="--sf:${api.farbe(f)}">${api.kopf(api.raum().plaetze[f].fig, api.raum().plaetze[f].aus)}</span>`; }
         z.classList.toggle('sieg', !!v.linie?.includes(x));
       });
       const m = v.f.filter(f => f !== null).length; if (m > n) api.ton('legen'); n = m;

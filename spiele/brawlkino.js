@@ -32,7 +32,7 @@ const dilek = [
 const emre = [
   [0.21, (k, q) => { // lässig an der Zigarette ziehen
     const { x, W, h, E, cx, cy, zeit } = k, zug = klemm(1 - Math.abs(q - 0.45) * 5), aus = klemm((q - 0.62) * 3); flaeche(k, '#0b0a1c', '#2a1430'); x.save(); x.globalAlpha = 0.35; for (let i = 0; i < 6; i++) vieleck(x, '#ffb52e', [W * 0.62, -10, W * 0.62 + 30 * E, -10, W * (0.1 + i * 0.16), h + 10, W * (0.02 + i * 0.16), h + 10]); x.restore(); for (let i = 0; i < 9; i++) { x.fillStyle = '#ffffff14'; x.fillRect(0, h * 0.1 + i * h * 0.1, W, 3); }
-    schein(x, cx + 260 * E, cy + 70 * E, (170 + zug * 300) * E, '#ff5a1e', 0.35 + zug * 0.5); const s = 8.4 * E * (1 + q * 0.1), hx = cx - 60 * E, hy = cy - 6 * E; x.save(); x.translate(hx, hy); x.scale(s, s); kopf(x, 'emre', { wut: 0.75, wehen: 2, glut: q > 0.75 ? '#ff7a1ecc' : null }); x.restore();
+    schein(x, cx + 260 * E, cy + 70 * E, (170 + zug * 300) * E, '#ff5a1e', 0.35 + zug * 0.5); const s = 8.4 * E * (1 + q * 0.1), hx = cx - 60 * E, hy = cy - 6 * E; x.save(); x.translate(hx, hy); x.scale(s, s); kopf(x, 'emre', { kleid: k.vonKleid, wut: 0.75, wehen: 2, glut: q > 0.75 ? '#ff7a1ecc' : null }); x.restore();
     const mx = hx + 13 * s, my = hy + 9 * s; zigarette(x, mx + 82 * E, my + 4 * E - zug * 5 * E, 2.7 * E, -0.05 - zug * 0.05, zeit * 9, 2.4); glut(x, mx + 172 * E, my, (26 + zug * 120) * E, '#ff7a1e', 0.9); rauch(k, mx + 176 * E, my - 8 * E, 12, 20, '#cfd2e0', 330, 60);
     if (aus) { x.fillStyle = '#e6e8f2'; for (let i = 0; i < 15; i++) { const t = klemm(aus * 1.5 - i * 0.03); x.globalAlpha = 0.75 * t; x.beginPath(); x.arc(mx + (40 + t * (90 + i * 34)) * E, my + S(i * 2.4 + zeit * 3) * (12 + i * 7) * E, (12 + i * 7) * t * E, 0, 7); x.fill(); } x.globalAlpha = 1; }
     if (q > 0.3) schrift(x, 'EINE NOCH ...', cx, h * 0.9 - 50 * E, 54 * E, '#ffffff', '#ff4a2e', -0.04, W * 0.8); weiss(k, (q - 0.93) * 14);
@@ -49,7 +49,7 @@ const emre = [
   }],
   [0.85, (k, q) => { // Einschlag im Gesicht
     const { x, W, E, cx, cy, zeit } = k, u = rein(q * 1.5), t = q > 0.62; flaeche(k, t ? '#fff' : '#ff3a1e', t ? '#ffd33d' : '#ffb52e'); wackeln(k, t ? 60 : 24); streifen(k, t ? '#ff4a2e' : '#ffffffcc', 0, 50, 12); const a = -W * 0.2 + u * (cx + W * 0.2 - 40 * E); if (t) zacken(x, cx + 170 * E, cy, 390 * E, 16, '#ffe56b', 8 * E, zeit * 3);
-    x.save(); x.translate(cx + (250 + (t ? (q - 0.62) * 300 : 0)) * E, cy - 10 * E); x.scale(-(t ? 5 : 7.2) * E, (t ? 9.5 : 7.2) * E); kopf(x, k.an, { weh: t ? 1 : 0 }); x.restore(); feuerfaust(k, a, cy + 10 * E, 10 * E, 0, 1.3); if (t) schrift(x, 'KAWUMM!', cx - 60 * E, k.h * 0.22, 120 * E, '#ff3b30', '#fff', -0.1, W * 0.8); weiss(k, (q - 0.85) * 7);
+    x.save(); x.translate(cx + (250 + (t ? (q - 0.62) * 300 : 0)) * E, cy - 10 * E); x.scale(-(t ? 5 : 7.2) * E, (t ? 9.5 : 7.2) * E); kopf(x, k.an, { kleid: k.anKleid, weh: t ? 1 : 0 }); x.restore(); feuerfaust(k, a, cy + 10 * E, 10 * E, 0, 1.3); if (t) schrift(x, 'KAWUMM!', cx - 60 * E, k.h * 0.22, 120 * E, '#ff3b30', '#fff', -0.1, W * 0.8); weiss(k, (q - 0.85) * 7);
   }],
   [1, (k, q) => { // bis zum Mond, dazu zählt der Ringrichter
     const { x, W, h, E, cx, cy, zeit } = k, r = raus(q * 1.9), mx = cx + 250 * E, my = cy - 60 * E, da = q > 0.42; flaeche(k, '#04021a', '#1a1040'); sterne(k, 120, 5); if (da) wackeln(k, 26 * (1 - q)); erde(k, W * 0.08, h * 1.05, 250 * E); kreis(x, '#f2ecd8', mx, my, 170 * E, 6 * E); for (const [a, b, s] of [[-70, -60, 30], [60, 70, 36], [40, -90, 20], [-60, 80, 22]]) kreis(x, '#d8cfae', mx + a * E, my + b * E, s * E);
@@ -150,9 +150,9 @@ const kaan = [
 const FOLGEN = Object.fromEntries(Object.entries({ dilek, emre, mira, leon, aylin, kaan }).map(([id, szenen]) => [id, [{ szenen }, ...(EINS[id] || ZWEI[id])]]));
 /* Szenengrenzen aller Finisher je Figur, damit der Ton dazu passt (Anteile von 5,5 Sekunden) */
 export const SCHNITTE = Object.fromEntries(Object.entries(FOLGEN).map(([id, l]) => [id, l.map(f => f.szenen.map(s => s[0]))]));
-export function kinoBild(x, W, h, p, von, an, zeit, nr = 0) {
+export function kinoBild(x, W, h, p, von, an, zeit, nr = 0, [vonKleid, anKleid] = []) {
   const { szenen, ...eigen } = FOLGEN[von][nr] || FOLGEN[von][0], E = Math.min(W, h * 1.5) / 900, cx = W / 2, cy = h / 2;
-  const k = { x, W, h, E, cx, cy, X: u => cx + u * E, Y: v => cy + v * E, F: v => h * 0.9 + (v - 240) * E, z: zufall(1 + Math.floor(zeit * 24)), zeit, G: { ...GEIST[von], ...eigen }, von, an }; let ab = 0;
+  const k = { x, W, h, E, cx, cy, X: u => cx + u * E, Y: v => cy + v * E, F: v => h * 0.9 + (v - 240) * E, z: zufall(1 + Math.floor(zeit * 24)), zeit, G: { ...GEIST[von], ...eigen }, von, an, vonKleid, anKleid }; let ab = 0;
   for (const [bis, mal] of szenen) { if (p < bis || bis === 1) { x.save(); x.lineJoin = x.lineCap = 'round'; mal(k, klemm((p - ab) / (bis - ab))); x.restore(); break; } ab = bis; }
   const o = Math.min(1, p * 14, (1 - p) * 20 + 0.001) * h * 0.1; x.fillStyle = '#000'; x.fillRect(0, 0, W, o); x.fillRect(0, h - o, W, o);
 }

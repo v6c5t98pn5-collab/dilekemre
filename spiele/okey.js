@@ -107,7 +107,7 @@ export default function (feld, api) {
   function plate(box, i) {
     const s = v.seats[i], p = api.raum().plaetze[i];
     box.className = 'pl ' + (i === v.turn ? 'on ' : '') + (p.da ? '' : 'away');
-    box.innerHTML = `<span class="ava">${api.kopf(p.fig)}</span><span><em>${api.esc(api.name(i))}</em><strong>${s.score}</strong></span>`;
+    box.innerHTML = `<span class="ava">${api.kopf(p.fig, p.aus)}</span><span><em>${api.esc(api.name(i))}</em><strong>${s.score}</strong></span>`;
   }
   function ergebnis() {
     const r = v.result, box = el('div', 'runde');

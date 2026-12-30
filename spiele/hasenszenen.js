@@ -27,7 +27,7 @@ export function gundiPose(G, g, { s, dt, l, seit, wurf }) {
 
 /* Sterbeszene: packen, schütteln, ein Bein ausreißen, den Rest hochwerfen und auffangen */
 export class Fressen {
-  constructor(sz, fx, i, fig, p, ton, fertig) { Object.assign(this, { sz, fx, i, ton, fertig, t: 0, war: 0 }); this.f = FIG[fig]; this.m = mensch(fig, false); this.m.v.forEach(q => { q.visible = false; }); this.m.g.position.set(p[0], p[1], p[2]); this.bein = this.m.b[0]; sz.add(this.m.g); this.v = null; this.von = [...p]; this.blick = 0; }
+  constructor(sz, fx, i, fig, p, ton, fertig, aus) { Object.assign(this, { sz, fx, i, ton, fertig, t: 0, war: 0 }); this.f = FIG[fig]; this.m = mensch(fig, false, aus); this.m.v.forEach(q => { q.visible = false; }); this.m.g.position.set(p[0], p[1], p[2]); this.bein = this.m.b[0]; sz.add(this.m.g); this.v = null; this.von = [...p]; this.blick = 0; }
   weg() { this.sz.remove(this.m.g, this.bein); }
   schritt(dt, s, G) {
     const t = this.t += dt, g = this.m.g, a = G.g.rotation.y, v = [-Math.sin(a), -Math.cos(a)], o = G.g.position, griff = V.set(o.x + v[0] * 1.35, 1.35, o.z + v[1] * 1.35), einmal = (n, z, f) => { if (t >= z && this.war < n) { this.war = n; f(); } }; this.G = G; this.r = v;
@@ -41,8 +41,8 @@ export class Fressen {
 
 /* Ende: Ein Hase läuft zu der Figur, die den Boss besiegt hat (fig), und springt ihr in die Arme. Bei Dilek landen ihre drei Vögel auf ihm */
 export class Gluecklich {
-  constructor(sz, fx, K, lied, fig) {
-    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch(fig); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(0); this.h.g.scale.setScalar(1.2); this.v = fig === 'dilek' ? VOEGEL.map(vogel) : []; g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
+  constructor(sz, fx, K, lied, fig, aus) {
+    Object.assign(this, { sz, fx, t: 0, an: true, herzen: [], hz: 0, war: 0 }); this.o = [0, 0, 8.6]; const g = this.g = new T.Group(); g.position.set(...this.o); this.d = mensch(fig, true, aus); this.d.hand.visible = false; this.d.v.forEach(q => { q.visible = false; }); this.d.g.rotation.y = 0.12; this.h = hase(0); this.h.g.scale.setScalar(1.2); this.v = fig === 'dilek' ? VOEGEL.map(vogel) : []; g.add(this.d.g, this.h.g, ...this.v); sz.add(g); lied();
     const l = this.licht = new T.PointLight('#ffd9a0', 14, 11, 1.4); l.position.set(-1.6, 3, -2.6); g.add(l);
   }
   schritt(dt, s, froh = true) {

@@ -2,6 +2,7 @@
    Ein Film besteht aus Einstellungen: this.akte = [[Beginn, (k, dt, s) => …], …]; k = Sekunden seit dem Schnitt, dt läuft bei Zeitlupe (this.lupe) langsamer. */
 import * as T from '../vendor/three.js';
 import { FIG } from '../figuren.js';
+import { form } from './kleider.js';
 import { Bau, STOFF, lobbymensch, zufall } from './modelle.js';
 import { krieger, kriegerPose, rabe, rabePose } from './sirtofigur.js';
 import { glut, sterne, weich } from './sirtoszene.js';
@@ -30,17 +31,17 @@ export class Publikum {
 export function seile(n = 4, r = 0.37, y0 = 0.75, ab = 0.16, tief = 0.6) { const b = new Bau(); for (let i = 0; i < n; i++) b.ring(r, 0.032, i % 2 ? '#c9a06a' : '#b58a52', 0, 0, 0, Math.PI / 2, 0, 0); const g = b.t; g.forEach((q, i) => { q.scale(1, 1, tief); q.rotateX(((i * 7) % 5 - 2) * 0.05); q.translate(0, y0 + i * ab, 0); }); return b.netz(); }
 
 export class Film {
-  constructor({ handy, ton, text, fig = 'emre', schwerter = false }, himmel = '#0a0c18') {
-    Object.assign(this, { handy, ton: (...a) => { if (!this.stumm) ton(...a); }, text: (t, unter = '', art = '') => text(t, unter, `${art === 6 ? 'titel' : art === 3 ? 'riesig' : art} film`), fig, t: 0, uhr: 0, laeuft: false, stumm: false, akt: -1, eins: 0, lupe: 1, ruck: 0, laenge: 14 });
+  constructor({ handy, ton, text, fig = 'emre', aus = '', schwerter = false }, himmel = '#0a0c18') {
+    Object.assign(this, { handy, aus, ton: (...a) => { if (!this.stumm) ton(...a); }, text: (t, unter = '', art = '') => text(t, unter, `${art === 6 ? 'titel' : art === 3 ? 'riesig' : art} film`), fig, t: 0, uhr: 0, laeuft: false, stumm: false, akt: -1, eins: 0, lupe: 1, ruck: 0, laenge: 14 });
     const sz = this.sz = new T.Scene(); this.cam = new T.PerspectiveCamera(42, 1, 0.1, 500); sz.background = new T.Color(himmel); this.fx = new Effekte(sz, { boxen: [] }, handy); this.fx.krumen.m.material.emissive.set('#221816');
     this.hell = new T.HemisphereLight('#c4d2f4', '#4a4252', 1.5); const l = this.sonne = new T.DirectionalLight('#ffeedd', 2.4); l.position.set(-6, 10, 8); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -7, right: 7, top: 8, bottom: -5, near: 1, far: 34 }); l.shadow.bias = -0.002; this.punkt = new T.PointLight('#ff8a3c', 0, 16, 1.2); sz.add(this.hell, l, l.target, this.punkt);
     this.S = krieger(); this.S.lauf = 0; this.S.kaefig.visible = false; this.S.arme.forEach(a => { a.schwert.visible = schwerter; }); this.rn = [rabe(1.5), rabe(1.5)]; sz.add(this.S.g, ...this.rn);
     if (fig) { this.m = this.figur(fig); sz.add(this.m.g); }
   }
   /* Figur ohne eigene Vögel; auf = Gruppe mit dem Drehpunkt auf Hüfthöhe, für Würfe und Saltos */
-  figur(fig) { const m = lobbymensch(fig); m.v.forEach(q => m.g.remove(q)); m.v = []; m.k0 = m.k.position.clone(); m.g.rotation.order = 'YXZ'; return m; }
+  figur(fig, aus = this.aus) { const m = lobbymensch(fig, aus); m.v.forEach(q => m.g.remove(q)); m.v = []; m.k0 = m.k.position.clone(); m.g.rotation.order = 'YXZ'; return m; }
   /* Trauriges Gesicht: schräge Brauen, offener Mund */
-  bange(m, fig = this.fig) { const f = FIG[fig], b = new Bau(), v = f.brille ? -0.37 : -0.308; for (const s of [-1, 1]) b.b(0.16, 0.042, 0.04, f.brau, s * 0.13, 0.125, v, 0, 0, s * -0.42); if (!f.bart) b.b(0.25, 0.13, 0.03, f.haut, 0, -0.155, -0.298); b.b(0.13, 0.1, 0.035, '#5c0f1a', 0, f.bart ? -0.17 : -0.165, f.bart ? -0.36 : -0.302).b(0.08, 0.035, 0.036, '#e0607a', 0, f.bart ? -0.195 : -0.19, f.bart ? -0.361 : -0.303); m.k.add(b.netz()); return m; }
+  bange(m, fig = this.fig, aus = this.aus) { const f = form(FIG[fig], fig, aus), b = new Bau(), v = f.brille || f.brillen ? -0.37 : -0.308; for (const s of [-1, 1]) b.b(0.16, 0.042, 0.04, f.brau, s * 0.13, 0.125, v, 0, 0, s * -0.42); if (!f.bart) b.b(0.25, 0.13, 0.03, f.haut, 0, -0.155, -0.298); b.b(0.13, 0.1, 0.035, '#5c0f1a', 0, f.bart ? -0.17 : -0.165, f.bart ? -0.36 : -0.302).b(0.08, 0.035, 0.036, '#e0607a', 0, f.bart ? -0.195 : -0.19, f.bart ? -0.361 : -0.303); m.k.add(b.netz()); return m; }
   vorab(r) { const aus = []; this.sz.traverse(o => { if (!o.visible) { aus.push(o); o.visible = true; } }); r.compile(this.sz, this.cam); aus.forEach(o => { o.visible = false; }); }
   weg() { this.sz.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material?.map?.isCanvasTexture && o.userData.eigen) o.material.map.dispose(); }); this.sz.clear(); this.laeuft = false; }
   /* ab = Sekunden, die schon vorbei sind (Seite neu geladen): wird stumm vorgespult */

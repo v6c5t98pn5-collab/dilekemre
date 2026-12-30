@@ -48,6 +48,8 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
   unter derselben Kennung zeichnen (`FRISUR`, `BART`, `HUT`, `OBER` …). Farben brauchen nur die Zeile. Kennungen nie ändern, sie stehen in den Konten. Die Seltenheit ergibt sich aus dem Preis (`STUFEN`).
 - **Begleiter** (`be`) stehen in `spiele/begleiter.js`, jeder mit höchstens neun Netzen. **Outfits** (`an`, `OUTFIT` in `spiele/kleider.js`) liegen über Oberteil, Jacke, Hose und Schuhen. Alles ab 15.000 Münzen ist legendär und funkelt in Shop und Startseite (`glanz` in `spiele/lobbyfigur.js`).
 - **Aussehen** ist ein kurzer Text je Figur, zum Beispiel `fr:iro,hf:pink`. Leer heißt Original, dann entsteht genau das Modell von früher. `mensch`, `lobbymensch` und `haende` in `spiele/modelle.js` nehmen ihn als letzten Wert.
+- **In den Spielen:** Der Server prüft das Aussehen und gibt es im Raum als `aus` je Platz weiter, mehr erfahren Mitspieler nicht. Während einer Runde bleibt es gleich. Laidas Wald, Hotel Nachtruh und Hüpf rüber zeigen immer die Originale, Computergegner auch. Im geteilten Bild am Fernseher laufen keine Begleiter mit (`AM_TV` in `spiele/begleiter.js`), das spart Rechenzeit.
+  Köpfe und ganze Figuren für Listen, Lobby und Endbild malt `spiele/bildnis.js` nebenbei aus dem 3D-Modell und merkt sie sich. Im Federkampf sind die Figuren gezeichnet: Dort hat jede Kennung aus dem Shop eine vereinfachte Form in `spiele/brawlkleid.js`, neue Teile also auch dort eintragen.
 - **Münzen:** Wert, Höchstzahl je Runde und Tagesgrenze stehen in `regeln/muenzen.js`. Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
 - **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.
 - **Speicher:** `~/.local/share/spielserver/konten.json` (nur beim echten Dienst, sonst `KONTEN_DATEI` oder nur im Speicher), daneben die Sicherungskopie `konten.json.sicher`. Passwörter liegen dort nur als argon2id-Hash,
@@ -85,7 +87,9 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `regeln/shop.js`, `spiele/kleider.js`, `spiele/shop.js` | Shop: Teile und Preise, ihre Klötzchen, die Ansicht zum Anprobieren und Kaufen |
 | `server/konten.js`, `spiele/konto.js` | Konten, Guthaben und Besitz auf dem Server; Fenster zum Anmelden |
 | `regeln/muenzen.js`, `spiele/muenzen.js` | Wie viele Münzen es wofür gibt; Nachmelden und Anzeige am Spielende |
-| `spiele/portrait.js` | Malt einzelne Bilder aus den 3D-Modellen (Kacheln im Shop, eigenes Standbild) |
+| `spiele/portrait.js` | Malt einzelne Bilder aus den 3D-Modellen (Kacheln im Shop, eigenes Standbild, Köpfe und Figuren für `spiele/bildnis.js`) |
+| `spiele/begleiter.js` | Begleiter und wie sie in 3D-Spielen mitlaufen (`mitlaeufer`) |
+| `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |

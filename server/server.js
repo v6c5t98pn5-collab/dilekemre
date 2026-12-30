@@ -24,10 +24,13 @@ function neuerCode() {
 }
 const figurVon = f => (Object.hasOwn(FIGUREN, f) ? f : 'emre');
 function eintragen(key, name, fig, spiel, karte, w) {
-  const ws = leute.get(key), m = rekorde.trage(wer(key), ws?.data.name || name, figurVon(fig), spiel, karte, w);
+  const ws = leute.get(key), m = rekorde.trage(wer(key), ws?.data.name || name, figurVon(fig), spiel, karte, w, konten.aussehen(key, figurVon(fig)));
   if (m) ws?.send(JSON.stringify(m));
 }
-const stand = ws => ws.send(JSON.stringify(konten.stand(ws.data.key)));
+/* Name, Figur und Aussehen für die Bestenlisten */
+const zeigen = d => rekorde.profil(wer(d.key), d.name, figurVon(d.fig), konten.aussehen(d.key, figurVon(d.fig)));
+/* Was sich am Aussehen geändert hat, sehen auch die Leute im selben Raum */
+const stand = ws => { ws.send(JSON.stringify(konten.stand(ws.data.key))); ws.data.raum?.umgezogen(ws.data.key); };
 /* Neuer Stand für alle Geräte desselben Kontos */
 function standAlle(ws) { const id = konten.konto(ws.data.key); if (!id) return stand(ws); for (const [k, w] of leute) if (konten.konto(k) === id) stand(w); }
 function muenzen(key, spiel, n, dauer, sieg, computer) {
@@ -51,14 +54,14 @@ async function kontoTun(ws, m) {
     const e = m.tu === 'neu' ? await konten.anlegen(d.key, m, figurVon(d.fig), noch) : m.tu === 'an' ? await konten.anmelden(d.key, m, noch) : m.tu === 'code' ? await konten.retten(d.key, m, noch) : await konten.aendern(d.key, m);
     if (!e) return; d.bremse.gut('x');
     if (m.tu !== 'neu' && m.tu !== 'an') for (const [k, w] of leute) if (w !== ws && w.data.id === e.id) { w.data.id = null; w.send('{"t":"angemeldet","marke":null,"neu":true}'); stand(w); } // die anderen Geräte sind jetzt abgemeldet
-    d.id = e.id; const k = konten.konten[e.id]; rekorde.zusammen(d.key, 'konto:' + e.id, k.name, k.fig); d.name = k.name; d.fig = k.fig;
+    d.id = e.id; const k = konten.konten[e.id]; rekorde.zusammen(d.key, 'konto:' + e.id, k.name, k.fig); d.name = k.name; d.fig = k.fig; zeigen(d);
     ws.send(JSON.stringify({ t: 'angemeldet', tu: m.tu, marke: e.marke, ...(e.code ? { code: e.code } : {}) })); stand(ws);
   } catch (e) { if (e instanceof Regel) ws.send(JSON.stringify({ t: 'fehler', bei: 'konto', text: e.message })); else console.error('Konto:', e?.name); }
   finally { d.rechnet = false; }
 }
 function oeffnen(spiel, offen, karte) {
   if (raeume.size >= 400) throw new Regel('Gerade ist zu viel los. Versuch es gleich noch einmal.');
-  const r = new Raum({ code: neuerCode(), spiel, karte, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden, rekord: (p, ...e) => eintragen(p.key, p.name, p.fig, ...e), muenzen: (p, ...e) => raumMuenzen(r, p, ...e) });
+  const r = new Raum({ code: neuerCode(), spiel, karte, offen, leer: x => { raeume.delete(x.code); melden(); }, geaendert: melden, rekord: (p, ...e) => eintragen(p.key, p.name, p.fig, ...e), muenzen: (p, ...e) => raumMuenzen(r, p, ...e), kleid: (key, fig) => konten.aussehen(key, fig) });
   raeume.set(r.code, r);
   return r;
 }
@@ -91,18 +94,18 @@ function bearbeiten(ws, m) {
     if (alt) { d.raum = alt.data.raum; alt.data.raum = null; alt.data.ersetzt = true; alt.close(4001, 'ersetzt'); }
     konten.merke(d.key, null); d.id = konten.weiter(d.key, m.marke); if (m.marke && !d.id) ws.send('{"t":"angemeldet","marke":null,"neu":true}');
     if (d.id) { const k = konten.konten[d.id]; d.name = k.name; d.fig = k.fig; } // Name und Figur kommen aus dem Konto
-    rekorde.profil(wer(d.key), d.name, figurVon(d.fig)); leute.set(d.key, ws); stand(ws); ws.subscribe('alle'); melden();
+    zeigen(d); leute.set(d.key, ws); stand(ws); ws.subscribe('alle'); melden();
     // Nach einer Unterbrechung zurück in den laufenden Raum
     const r = d.raum || [...raeume.values()].find(x => x.platz(d.key) >= 0 || x.tv?.key === d.key);
     if (r && !r.zu) betreten(ws, r); else { d.raum = null; ws.send('{"t":"frei"}'); }
     return;
   }
   if (!d.key) return;
-  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); d.ep = m.ep; konten.profil(d.key, d.name, figurVon(d.fig)); rekorde.profil(wer(d.key), d.name, figurVon(d.fig)); if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig, ep: d.ep }); return; }
+  if (m.t === 'profil') { d.name = sauber(m.name, 14); d.fig = String(m.fig); d.ep = m.ep; konten.profil(d.key, d.name, figurVon(d.fig)); zeigen(d); if (d.raum) d.raum.nachricht(d.key, { t: 'fig', fig: d.fig, ep: d.ep }); return; }
   if (m.t === 'rekorde') { const a = m.spiel ? rekorde.liste(wer(d.key), String(m.spiel), m.karte) : rekorde.alle(wer(d.key)); if (a) ws.send(JSON.stringify(a)); return; }
   if (m.t === 'konto') { kontoTun(ws, m); return; }
-  if (m.t === 'kauf') { const neu = konten.kaufe(d.key, m.id); if (m.fig !== undefined) konten.zieh(d.key, m.fig, m.a); if (neu) ws.send(JSON.stringify({ t: 'gekauft', id: m.id })); return standAlle(ws); }
-  if (m.t === 'zieh') { konten.zieh(d.key, m.fig, m.a); return standAlle(ws); }
+  if (m.t === 'kauf') { const neu = konten.kaufe(d.key, m.id); if (m.fig !== undefined) konten.zieh(d.key, m.fig, m.a); if (neu) ws.send(JSON.stringify({ t: 'gekauft', id: m.id })); zeigen(d); return standAlle(ws); }
+  if (m.t === 'zieh') { konten.zieh(d.key, m.fig, m.a); zeigen(d); return standAlle(ws); }
   if (m.t === 'runde') { // Münzen aus einem Spiel gegen den Computer, das im Browser lief
     if (typeof m.nr !== 'string' || !/^[0-9a-z]{6,20}$/.test(m.nr) || !gibtMuenzen(m.spiel) || !Number.isInteger(m.n) || !Number.isFinite(m.dauer)) return;
     ws.send(JSON.stringify({ t: 'gebucht', nr: m.nr })); if (!konten.schonDa(d.key, m.nr)) muenzen(d.key, m.spiel, m.n, m.dauer, m.sieg === true ? SIEG.computer : 0, true);

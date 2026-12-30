@@ -35,7 +35,7 @@ const hoppel = (h, w, l) => { const sp = l ? Math.abs(Math.sin(w * 4.4)) : 0; h.
 
 /* Nach Gundi: Der Hase springt dem in die Arme, der den letzten Treffer hatte (fig). Dann erlischt das Licht, und Sirto holt sich den Hasen */
 export class Raub extends Gluecklich {
-  constructor(sz, fx, K, ton, ansage, fig) { super(sz, fx, K, () => ton('lied'), fig); Object.assign(this, { ton, ansage, froh: true, st: 0, bis: 7.2 }); this.S = Object.assign(sirto(), { lauf: 0 }); this.S.kaefig.visible = false; this.S.g.visible = false; this.S.g.rotation.order = 'YXZ'; this.g.add(this.S.g); this.blau = new T.PointLight('#6fc4ff', 0, 14, 1.3); this.g.add(this.blau); }
+  constructor(sz, fx, K, ton, ansage, fig, aus) { super(sz, fx, K, () => ton('lied'), fig, aus); Object.assign(this, { ton, ansage, froh: true, st: 0, bis: 7.2 }); this.S = Object.assign(sirto(), { lauf: 0 }); this.S.kaefig.visible = false; this.S.g.visible = false; this.S.g.rotation.order = 'YXZ'; this.g.add(this.S.g); this.blau = new T.PointLight('#6fc4ff', 0, 14, 1.3); this.g.add(this.blau); }
   weg() { this.sz.remove(this.g); this.an = false; }
   schritt(dt, s) {
     const t = this.t + dt, S = this.S, h = this.h, d = this.d, einmal = (n, z, f) => { if (t >= z && this.st < n) { this.st = n; f(); } }, welt = (x, y, z) => [x + this.o[0], y, z + this.o[2]];
@@ -63,8 +63,8 @@ export class Raub extends Gluecklich {
 
 /* Großes Ende: Der befreite Hase springt dem in die Arme, der Sirto besiegt hat (fig), und der ganze Wald kommt: Rehe, Bambis, Hasen, ein Schwarm Vögel und viele Herzen */
 export class Finale extends Gluecklich {
-  constructor(sz, fx, K, ton, handy, fig) {
-    super(sz, fx, K, () => ton('festlied'), fig); this.froh = true; this.licht.intensity = 20; this.licht.distance = 16; this.handy = handy; this.schar = []; this.viele = []; this.hz2 = 0;
+  constructor(sz, fx, K, ton, handy, fig, aus) {
+    super(sz, fx, K, () => ton('festlied'), fig, aus); this.froh = true; this.licht.intensity = 20; this.licht.distance = 16; this.handy = handy; this.schar = []; this.viele = []; this.hz2 = 0;
     const frei = (x, z, r) => !K.boxen.some(b => b.y0 < 1.2 && x + this.o[0] > b.x0 - r && x + this.o[0] < b.x1 + r && z + this.o[2] > b.z0 - r && z + this.o[2] < b.z1 + r), belegt = [];
     // Winkel 0 = hinter der Figur; vor der Kamera bleibt Platz, dort sitzen nur kleine Tiere
     const stell = (art, w0, R0, r) => { for (let v = 0; v < 46; v++) { const w = w0 + (v % 2 ? 1 : -1) * Math.floor(v / 2) * 0.13, R = R0 + (v % 5) * 0.22, x = Math.sin(w) * R, z = Math.cos(w) * R - 0.2; if (!frei(x, z, r) || belegt.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r)) continue; belegt.push([x, z, r]); let u = w, L = 6.5; for (let k = 0; k < 14; k++) { const a = w + (k % 2 ? 1 : -1) * k * 0.08; if ([0.3, 0.55, 0.8, 1].every(f => frei(x + Math.sin(a) * L * f, z + Math.cos(a) * L * f, r * 0.8))) { u = a; break; } if (k === 13) L = 3; } this.schar.push({ art, m: art === 'hase' ? hase(this.schar.length % 4) : reh(art), x, z, u, L, t0: 5.2 + this.schar.length * 0.17, w: 0 }); return; } };
