@@ -292,7 +292,7 @@ function denke(s, i) {
 function tasten(f, k) { f.neu |= k & ~f.k; f.k = k; }
 
 export default {
-  id: 'brawl', min: 2, max: 4, takt: 16, jede: 2, tv: true, karten: Object.keys(BUEHNEN), kartenNamen: Object.fromEntries(Object.entries(BUEHNEN).map(([k, b]) => [k, b.name])),
+  id: 'brawl', min: 2, max: 4, takt: 16, jede: 2, karten: Object.keys(BUEHNEN), kartenNamen: Object.fromEntries(Object.entries(BUEHNEN).map(([k, b]) => [k, b.name])),
   neu(n, rnd, namen, figs, karte = 'schloss') {
     const K = BUEHNEN[karte];
     return { karte, zeit: DAUER * 60, warte: 200, rest: 0, nr: 0, ev: [], wurf: [], waffen: [], nachschub: 240, kino: null, schluss: 0, sieger: null, aus: null, sp: Array.from({ length: n }, (_, i) => neuer(KAEMPFER[figs?.[i]] ? figs[i] : ['dilek', 'emre', 'mira', 'kaan'][i], K.start[i])) };

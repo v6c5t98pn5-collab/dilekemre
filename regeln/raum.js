@@ -20,6 +20,8 @@ export class Raum {
   platz(key) { return this.plaetze.findIndex(p => p.key === key && !p.bot); }
   menschen() { return this.plaetze.filter(p => !p.bot); }
   chef() { return this.plaetze.findIndex(p => !p.bot && p.da); }
+  /* Geteiltes Bild: Der Fernseher rechnet für jeden Spieler ein eigenes Bild, die Handys schicken nur ihre Finger. */
+  geteilt() { return !!this.tv && !!this.regeln.geteilt; }
   platzFrei() { return this.status === 'warten' && this.plaetze.length < this.regeln.max; }
 
   /* Der Fernseher öffnet den Raum oder kommt nach einer Unterbrechung zurück. */
@@ -118,6 +120,7 @@ export class Raum {
   }
   botDazu() {
     if (this.plaetze.length >= this.regeln.max) nein('Der Raum ist voll.');
+    if (this.tv && this.regeln.ohneHelfer) return;
     const da = this.plaetze.map(p => p.fig), namen = this.plaetze.map(p => p.name);
     const frei = mischen(Object.keys(FIGUREN), Math.random).filter(f => !da.includes(f) && !namen.includes(FIGUREN[f]));
     const fig = frei[0] || 'leon';
@@ -145,14 +148,38 @@ export class Raum {
 
   nachricht(key, m) {
     const i = this.platz(key), p = this.plaetze[i], tv = this.tv?.key === key, chef = tv || i === this.chef();
-    if (tv ? !['start', 'bot', 'karte', 'nochmal', 'lobby'].includes(m.t) : !p) return;
+    if (tv ? !['start', 'bot', 'karte', 'nochmal', 'lobby', 'spiel', 'zug', 'pad'].includes(m.t) : !p) return;
     switch (m.t) {
       case 'zug':
         if (this.status !== 'spiel' || !m.z || typeof m.z !== 'object') return;
+        if (tv) { // zieht für den Spieler, dessen Bild er zeigt
+          const q = this.plaetze[m.i];
+          if (!this.geteilt() || !q || q.bot || !q.da) return;
+          this.regeln.zug(this.s, m.i, m.z);
+          if (this.regeln.takt) return;
+          this.uhrWeg(m.i);
+          return this.danach();
+        }
         this.regeln.zug(this.s, i, m.z);
         if (this.regeln.takt) return;
         this.uhrWeg(i);
         return this.danach();
+      case 'fern': // Finger vom Handy zum Fernseher
+        if (!tv && this.geteilt() && this.tv.da && this.status === 'spiel' && Array.isArray(m.d)) this.tv.senden({ t: 'fern', i, d: m.d });
+        return;
+      case 'pad': { // Zustand der Knöpfe vom Fernseher zum Handy
+        const q = this.plaetze[m.i];
+        if (tv && this.geteilt() && q?.da && q.senden) q.senden({ t: 'pad', d: m.d });
+        return;
+      }
+      case 'spiel': { // am Fernseher ein anderes Spiel wählen, alle Handys bleiben dabei
+        if (!tv || this.status !== 'warten' || !Object.hasOwn(SPIELE, m.spiel) || m.spiel === this.spiel) return;
+        const neu = SPIELE[m.spiel], leute = this.menschen();
+        if (leute.length > neu.max) nein(`Dieses Spiel geht nur mit ${neu.max} Leuten.`);
+        this.plaetze = neu.ohneHelfer ? leute : [...leute, ...this.plaetze.filter(x => x.bot)].slice(0, neu.max);
+        Object.assign(this, { spiel: m.spiel, regeln: neu, karte: neu.karten?.[0] });
+        return this.allen();
+      }
       case 'start':
         if (!chef) nein('Nur wer den Raum geöffnet hat, kann starten.');
         if (tv && !this.menschen().length) nein('Erst muss ein Handy beitreten.');
@@ -231,8 +258,9 @@ export class Raum {
   an(m) { if (this.tv?.da) this.tv.senden(m); for (const p of this.plaetze) if (p.da && p.senden) p.senden(m); }
   sage(text) { this.an({ t: 'chat', text }); }
   stand() {
-    this.plaetze.forEach((p, i) => { if (p.da && p.senden) p.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, i) }); });
-    if (this.tv?.da) this.tv.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, -1) });
+    const teilt = this.geteilt(), knapp = teilt && this.status === 'spiel' && !this.regeln.ende(this.s) && (this.nr = (this.nr || 0) + 1) % 20; // Handys brauchen dann nur ab und zu den Stand
+    if (!knapp) this.plaetze.forEach((p, i) => { if (p.da && p.senden) p.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, i) }); });
+    if (this.tv?.da) this.tv.senden({ t: 'stand', runde: this.runde, v: this.regeln.sicht(this.s, -1), ...(teilt && this.regeln.sicht.length > 1 ? { vs: this.plaetze.map((p, i) => (p.bot ? null : this.regeln.sicht(this.s, i))) } : {}) });
     if (this.regeln.takt) this.s.ev = []; // jedes Ereignis geht genau einmal hinaus
   }
   allen() {

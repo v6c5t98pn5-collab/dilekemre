@@ -223,7 +223,7 @@ function zweiterAkt(s) { s.zwischen = 0; s.akt = 2; s.gundi = null; s.stein = []
 const HILFEN = { verletzt: (s, i, menge, von) => verletzt(s, i, Math.round(menge * [1, 0.8, 1, 1.22, 1.32][s.sp.length]), von), meld, lauf, kreise, weite, zu, lebt, leer, platz, freiBei, wolf: neuerWolf };
 
 export default {
-  id: 'hasen', min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),
+  id: 'hasen', geteilt: true, min: 1, max: 4, takt: 50, karten: ['lager', 'feld', 'spielplatz'], kartenNamen: Object.fromEntries(Object.values(HASENKARTEN).map(k => [k.id, k.name])),
   neu(n, rnd, namen, figs = [], id = 'lager', eps = []) {
     const K = HASENKARTEN[id], s = { karte: id, zeit: DAUER, ev: [], aus: null, ende: 0, nr: 0, weg: [], hase: [], vorrat: VORRAT + n * 6, hneu: 0, weggefressen: 0, wolf: [], kommt: [], wneu: 0, welle: 0, akt: 1, zwischen: 0, sieg: 0, pause: 14, gundi: null, stein: [], zonen: [], wellen: [], schnitte: [], raben: [], weiter: [], film: 0, planet: -1, gabe: [], kraft: { sofort: 0, doppelt: 0 }, herz: K.herzen.map(() => 0), waffen: Array.from({ length: n }, (_, i) => [...(ARSENAL[figs[i]] || ARSENAL.emre), null, null]),
       boden: K.waffen.map(([x, z], i) => ({ p: [x, 0, z], w: i % 3, weg: 0 })), sp: Array.from({ length: n }, (_, i) => ({ p: [...K.start[i], 0], l: 1, hp: LEBEN, tot: 0, rest: ROLLEN, schutz: 3, h: 0, k: 0, d: 0, w: 3, mun: [0, 0, 0, 0, 0], mag: [0, 0, 0, 0, 0], extra: -1, max: LEBEN, pkt: 0, perks: [], pap: 0, ruhe: 0, lad: null, hal: 0, schuss: 0, fluch: null, v: [0, 0], alt: null })) };

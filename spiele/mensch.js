@@ -22,7 +22,8 @@ export default function (feld, api) {
   for (let f = 0; f < 4; f++) { for (const h of HAUS) b += kreis(dreh(h, f), F[f] + '55', 0.43, F[f]); for (let k = 1; k < 5; k++) b += kreis(dreh([k, 5], f), F[f] + '66', 0.38, F[f]); }
   feld.innerHTML = `<div class="brettspiel mensch"><div class="ansage"></div><svg class="brett" viewBox="-.6 -.6 11.2 11.2">${b}<g id="fig"></g></svg><button class="wuerfel" aria-label="Würfeln">${'<i></i>'.repeat(9)}</button></div>`;
   const ansage = feld.querySelector('.ansage'), g = feld.querySelector('#fig'), w = feld.querySelector('.wuerfel'), svg = feld.querySelector('.brett');
-  w.onclick = () => { if (v.dran !== api.ich) return api.hinweis('Du bist noch nicht dran.'); api.zug({ tu: 'wurf' }); };
+  if (api.tv) w.setAttribute('tabindex', -1);
+  w.onclick = () => { if (api.tv) return; if (v.dran !== api.ich) return api.hinweis('Du bist noch nicht dran.'); api.zug({ tu: 'wurf' }); };
   // Großzügig tippen: Es zählt die nächste Figur, die ziehen darf, außer eine andere steht näher am Finger.
   const orte = new Map();
   svg.onclick = e => {

@@ -56,7 +56,6 @@ function bearbeiten(ws, m) {
   if (m.t === 'neu' || m.t === 'schnell') {
     if (!Object.hasOwn(SPIELE, m.spiel)) return;
     if (m.tv === true) { // Fernseher: nur Bildschirm, kein Platz
-      if (!SPIELE[m.spiel].tv) return;
       verlassen(ws);
       d.raum = oeffnen(m.spiel, false, m.karte);
       return d.raum.fernseher(d.key, x => ws.send(JSON.stringify(x)));
@@ -85,7 +84,8 @@ const server = Bun.serve({
     maxPayloadLength: 4096, idleTimeout: 60, sendPings: true, backpressureLimit: 256 * 1024,
     message(ws, roh) {
       const d = ws.data, jetzt = Date.now();
-      d.marken = Math.min(90, d.marken + (jetzt - d.zuletzt) * 0.06); d.zuletzt = jetzt; // höchstens 60 pro Sekunde
+      const viel = d.raum?.tv?.key === d.key ? 5 : 1; // ein Fernseher spricht für bis zu vier Leute
+      d.marken = Math.min(90 * viel, d.marken + (jetzt - d.zuletzt) * 0.06 * viel); d.zuletzt = jetzt; // höchstens 60 pro Sekunde
       if (--d.marken < 0) return;
       try { const m = JSON.parse(roh); if (m && typeof m === 'object') bearbeiten(ws, m); }
       catch (e) {

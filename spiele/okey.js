@@ -16,9 +16,10 @@ export default function (feld, api) {
   <div id="mid"><div><button id="pile" class="spot" aria-label="Vom Stapel ziehen"></button><small>Stapel</small></div><div><div id="ind" class="spot"></div><small>Gösterge</small></div></div></div>
   <div id="line"><div id="me"></div><p id="msg" role="status"></p></div><div id="rack"></div>
   <div id="acts"><button id="sort">Ordnen</button><button id="pairs">Paare</button><button id="show" hidden>Gösterge zeigen</button><button id="done" class="go">Fertig!</button></div></div>`;
-  const wurzel = feld.firstElementChild, $ = id => wurzel.querySelector('#' + id), ich = api.ich;
+  const wurzel = feld.firstElementChild, $ = id => wurzel.querySelector('#' + id), tv = !!api.tv, ich = tv ? 0 : api.ich; // am Fernseher nur der Tisch, die Steine sind auf den Handys
+  if (tv) wurzel.classList.add('schau');
   let v = null, slots = Array(SLOTS).fill(null), sel = null, fresh = null, dealt = 0, gewarnt = null, warDran = false, d = null;
-  const tile = id => v.hand.find(t => t.id === id), mine = () => v.turn === ich;
+  const tile = id => v.hand.find(t => t.id === id), mine = () => !tv && v.turn === ich;
   const cols = () => getComputedStyle($('rack')).gridTemplateColumns.split(' ').length;
   const bySuit = (a, b) => { const x = value(a, v.okey), y = value(b, v.okey); return x.c - y.c || x.n - y.n; };
   function place(groups, rest) {
@@ -41,6 +42,7 @@ export default function (feld, api) {
     rack();
   }
   function sync() {
+    if (tv) return;
     const ids = new Set(v.hand.map(t => t.id));
     if (dealt !== v.round) { dealt = v.round; sel = fresh = null; place([], v.hand.slice().sort(bySuit)); return; }
     slots = slots.map(x => (ids.has(x) ? x : null));
@@ -52,6 +54,7 @@ export default function (feld, api) {
     if (!ids.has(sel)) sel = null;
   }
   function rack() {
+    if (tv) return;
     $('rack').replaceChildren(...slots.map((id, i) => {
       const s = el('div', 'slot'); s.dataset.i = i;
       if (id !== null) { s.append(tileEl(tile(id), v.okey)); s.classList.toggle('sel', id === sel); s.classList.toggle('new', id === fresh); }
@@ -112,8 +115,8 @@ export default function (feld, api) {
     const m = el('div', 'melds');
     for (const g of r.melds) { const x = el('div', 'm'); for (const t of g) x.append(tileEl(t, v.okey)); m.append(x); }
     const b = el('button', 'knopf haupt', 'Nächste Runde'); b.onclick = () => api.zug({ do: 'next' });
-    box.append(el('h2', '', r.winner === null ? 'Unentschieden' : r.winner === ich ? 'Du gewinnst die Runde!' : `${v.seats[r.winner].name} gewinnt die Runde`), el('p', '', text), m);
-    if (v.phase === 'over') box.append(b);
+    box.append(el('h2', '', r.winner === null ? 'Unentschieden' : r.winner === ich && !tv ? 'Du gewinnst die Runde!' : `${v.seats[r.winner].name} gewinnt die Runde`), el('p', '', text), m);
+    if (v.phase === 'over' && !tv) box.append(b);
     return box;
   }
   $('left').onclick = () => { api.ton('zieh'); api.zug({ do: 'draw', from: 'left' }); };
@@ -130,6 +133,7 @@ export default function (feld, api) {
       $('left').setAttribute('aria-label', `Stein von ${v.seats[seat(3)].name} nehmen`);
       const back = el('div', 'tile back'); back.append(el('b', '', v.pile)); $('pile').replaceChildren(back); $('ind').replaceChildren(tileEl(v.indicator));
       if (!d) rack(); else buttons();
+      if (tv) $('drop').after($('me'));
       $('msg').textContent = mine() && v.phase === 'draw' ? 'Du bist dran: Zieh vom Stapel oder nimm den linken Stein.' : mine() && v.phase === 'discard' ? 'Wähle einen Stein und leg ihn ab.' : v.log;
       const jetzt = mine() && v.phase === 'draw'; if (jetzt && !warDran) { navigator.vibrate?.(60); api.ton('dran'); } warDran = jetzt;
       wurzel.querySelector('.runde')?.remove(); if (v.phase === 'over' || v.phase === 'end') wurzel.append(ergebnis());

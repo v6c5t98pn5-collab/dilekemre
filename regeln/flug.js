@@ -1,7 +1,7 @@
 /* Wellensittich-Flug: alle fliegen gleichzeitig dieselbe Strecke */
 import { nein, ganz } from './hilfe.js';
 export default {
-  id: 'flug', min: 1, max: 4,
+  id: 'flug', geteilt: true, min: 1, max: 4,
   neu: (n, rnd) => ({ seed: Math.floor(rnd() * 1e9), start: Date.now(), pkt: Array(n).fill(0), weg: Array(n).fill(false), ziel: Array.from({ length: n }, () => 3 + Math.floor(rnd() * rnd() * 30)) }),
   dran: s => s.weg.flatMap((w, i) => (w ? [] : [i])),
   pause: s => (s.pkt.some(p => p) ? 1500 : 5200),

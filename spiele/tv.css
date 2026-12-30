@@ -1,0 +1,24 @@
+/* Geteiltes Bild am Fernseher und Handy-Controller dazu */
+.tvteile{flex:1;min-height:0;display:grid;gap:4px;background:#000}.tvteile.n2{grid-template-columns:1fr 1fr}.tvteile.n3,.tvteile.n4{grid-template:1fr 1fr/1fr 1fr}
+.tvteil{position:relative;overflow:hidden;background:#0a0a10;min-width:0;min-height:0}.tvteil iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;display:block}
+.tvteil::after{content:"";position:absolute;inset:0;pointer-events:none;border-top:calc(var(--e)*.35) solid var(--sf)}.n1 .tvteil::after,.n1 .tvname{display:none}
+.tvname{position:absolute;right:calc(var(--e)*.8);top:calc(var(--e)*1.1);display:flex;align-items:center;gap:calc(var(--e)*.6);padding:calc(var(--e)*.3) calc(var(--e)*1.1) calc(var(--e)*.3) calc(var(--e)*.3);border-radius:99px;background:#0a0a10c0;border:calc(var(--e)*.2) solid var(--sf);font-size:calc(var(--e)*1.6);line-height:1;pointer-events:none}.tvname .kopf{width:calc(var(--e)*2.6)}
+.tvweg{position:absolute;inset:0;display:grid;place-items:center;background:#0a0a10c0;font-size:calc(var(--e)*3);font-weight:700}
+/* Im Rahmen: Knöpfe gibt es nur auf dem Handy */
+.fernbild{cursor:none}.fernbild .arena :is(.stick,.tast:not(.nimm),.heft,.rad,.regler){visibility:hidden!important}.fernbild .hasen .weiter{pointer-events:none}
+.fernbild .arena{--u:6px}.fernbild .arena .waffen button{pointer-events:none}
+/* Handy */
+.tvpad{background:radial-gradient(circle at 50% 18%,color-mix(in srgb,var(--sf) 42%,#0a0a10),#0a0a10 74%)!important}.tvpad [hidden]{display:none!important}
+.padkopf{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 16px 5px 6px;border-radius:99px;background:#0a0a1090;border:2px solid var(--sf);font-size:14px;line-height:1.2;white-space:nowrap;pointer-events:none}.padkopf .kopf{width:38px}.padkopf b{display:block;font-size:17px}
+.tvpad .drueckt{filter:brightness(1.5)}.tvpad .waffen button img{left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:32px}.tvpad .waffen button svg{left:50%;top:50%;transform:translate(-50%,-50%)}.tvpad .sonder{font-size:12px;line-height:1.1;font-weight:700;padding:2px!important}
+.tvpad .waffen [aria-pressed=true]{background:#ffd33d30}.tvpad .kauf{font-weight:700;font-size:17px;padding:8px 18px!important;text-align:center}
+.padliste{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;overflow:auto;padding:calc(66px + env(safe-area-inset-top,0px)) 24px 20px;background:#0a0a10f0;touch-action:pan-y}
+.padliste button{width:min(100%,420px);min-height:54px;flex:none;border-radius:14px;background:#2c2c3c;color:#fff;font-size:18px;font-weight:600;padding:8px 16px}.padliste button:active{transform:scale(.97)}.padliste button:disabled{opacity:.5}.padliste .an{background:#b98a3e}
+.padliste.zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,110px));justify-content:center;align-content:safe center}.padliste.zahlen button{width:auto;font-size:24px}.padliste.zahlen button:not(.zahl){grid-column:1/-1;font-size:18px}
+.padliste button:only-child{background:#f0183f;min-height:72px;font-size:22px}
+.flatter{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:44px;font-weight:700;pointer-events:none}.flatter small{display:block;font-size:17px;font-weight:500;opacity:.8}
+@media(orientation:landscape) and (max-height:520px){.padliste{padding-top:12px;gap:7px}.padliste button{min-height:46px}.padliste.zahlen button{min-height:42px}.padkopf{font-size:12px}.padkopf .kopf{width:30px}}
+.fernbild .arena:not(.maus) .leben{bottom:60px}.fernbild .arena.hasen:not(.maus) .leben{bottom:62px}
+.n3 .tvname,.n4 .tvname{top:auto;bottom:calc(var(--e)*.8)}
+.n3::after{content:"dilek ♥ emre";display:grid;place-items:center;font-size:calc(var(--e)*3.4);font-weight:700;color:#f0183f;background:radial-gradient(circle,#2a0a16,#0a0a10 70%)}
+@media(orientation:portrait){.padkopf{top:calc(62px + env(safe-area-inset-top,0px))}}

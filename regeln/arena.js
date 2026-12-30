@@ -150,7 +150,7 @@ function schaden(s, von, an, menge, kopf, gran = false) {
 }
 
 export default {
-  id: 'arena', min: 2, max: 2, takt: 50, karten: ['charlottenburg', 'muenchen', 'berlin', 'park'],
+  id: 'arena', geteilt: true, min: 2, max: 2, takt: 50, karten: ['charlottenburg', 'muenchen', 'berlin', 'park'],
   neu(n, rnd, namen, figs = ['dilek', 'emre'], karte = 'charlottenburg') {
     const K = KARTEN[karte], waffen = figs.map(f => ARSENAL[f] || ARSENAL.emre);
     return { karte, waffen, zeit: DAUER, sp: [0, 1].map(i => ({ ...spielfigur(K.start[i], waffen[i]), gran: 3, schild: 0, kraft: null })), gran: [], kraft: null, kraftT: 12, kn: Math.floor(rnd() * 3), nr: 0, ev: [], herz: K.herzen.map(() => 0), aus: null };

@@ -191,6 +191,7 @@ function weiter() { // plant immer ein kurzes Stück voraus
 }
 /* Startet das Stück der Bühne, wechselt es oder stoppt mit null. Ohne Fingertipp wartet es, bis der Browser Ton erlaubt */
 export function musik(id) {
+  if (globalThis.FERNBILD > 1) return; // geteiltes Bild am Fernseher: Musik kommt nur aus dem ersten
   const neu = STUECKE[id] ? id : null; if (neu === stueck) return; clearInterval(uhr); uhr = 0; stueck = neu; stelle = 0; naechste = 0; leise = false;
   if (spur) { const g = spur, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.1); spur = hall = null; const o = ctx.createOscillator(); o.onended = () => g.disconnect(); o.start(t); o.stop(t + 0.8); }
   if (stueck) { uhr = setInterval(weiter, 90); weiter(); }

@@ -213,7 +213,7 @@ function fliegen(s, dt) {
 }
 
 export default {
-  id: 'boss', min: 1, max: 4, takt: 50, karten: ['charlottenburg', 'berlin', 'muenchen'], kartenNamen: { charlottenburg: 'Level 1: Laida', berlin: 'Level 2: Clown', muenchen: 'Level 3: Löwe' },
+  id: 'boss', geteilt: true, min: 1, max: 4, takt: 50, karten: ['charlottenburg', 'berlin', 'muenchen'], kartenNamen: { charlottenburg: 'Level 1: Laida', berlin: 'Level 2: Clown', muenchen: 'Level 3: Löwe' },
   neu(n, rnd, namen, figs, karte = 'charlottenburg') {
     if (!BOSSE[karte]) karte = 'charlottenburg'; const B = BOSSE[karte], p = [B.ort[0], 0, B.ort[1], 3.14, 0];
     const waffen = Array.from({ length: n }, (_, i) => ARSENAL[figs?.[i]] || ARSENAL.emre);

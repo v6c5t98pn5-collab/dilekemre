@@ -23,8 +23,13 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Am Fernseher spielen:** Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen
-und den QR-Code mit den Handys scannen. Die Handys sind dann die Controller.
+**Am Fernseher spielen:** Alle Spiele gehen am Fernseher. Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen,
+das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spiel“ wechselt man, ohne neu zu scannen.
+
+- Geteiltes Bild (`geteilt: true` in den Regeln: Arena, Endboss, Hasen retten, Laidas Wald, Hotel, Wellensittich-Flug): Jeder Spieler hat am
+  Fernseher einen eigenen Rahmen (`tvbild.html`), in dem das Spiel wie auf einem Handy läuft. `spiele/tvgeteilt.js` ordnet die Rahmen und
+  macht aus den Fingern vom Handy Berührungen, `spiele/tvpad.js` ist der Controller auf dem Handy. Neue Knöpfe dort in `SPIELKNOEPFE` eintragen.
+- Federkampf zeigt alle in einem Bild. Bei Brett- und Kartenspielen steht der Tisch am Fernseher (`api.tv`), gespielt wird auf dem Handy.
 
 ## Aufbau
 

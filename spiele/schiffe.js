@@ -1,7 +1,8 @@
 import { N, felder, gueltig, zufall } from '../regeln/schiffe.js';
 export default function (feld, api) {
   let fl = zufall(), v = null, gebaut = '', altLetzt = '', gesendet = false;
-  const ich = api.ich, er = 1 - ich;
+  const tv = !!api.tv, ich = tv ? 0 : api.ich, er = 1 - ich;
+  function warten() { feld.innerHTML = '<div class="brettspiel"><div class="ansage"></div></div>'; }
   function aufstellen() {
     feld.innerHTML = `<div class="brettspiel"><div class="ansage"></div><div class="see gross" id="meer"></div><div class="reihe" style="width:min(94cqw,440px)"><button class="knopf" id="misch">Neu mischen</button><button class="knopf haupt" id="fertig">Fertig</button></div></div>`;
     const m = feld.querySelector('#meer');
@@ -35,6 +36,7 @@ export default function (feld, api) {
   }
   function kampf() {
     const f = t => [...Array(N * N)].map((_, x) => `<${t} data-x="${x}"></${t}>`).join('');
+    if (tv) { feld.innerHTML = `<div class="brettspiel"><div class="ansage"></div><div class="seentv">${[['ich', 0], ['er', 1]].map(([id, i]) => `<div><b style="--sf:${api.farbe(i)}">Meer von ${api.esc(api.name(i))}</b><div class="see" id="${id}">${f('i')}</div></div>`).join('')}</div></div>`; return; }
     feld.innerHTML = `<div class="brettspiel"><div class="ansage"></div><div class="seen"><div class="see gross" id="er">${f('button')}</div><div class="neben"><div class="see klein-see" id="ich">${f('i')}</div><p>Oben schießt du. Hier siehst du deine Schiffe.</p></div></div></div>`;
     feld.querySelector('#er').onclick = e => { const b = e.target.closest('button'); if (b) api.zug({ x: +b.dataset.x }); };
   }
@@ -49,16 +51,17 @@ export default function (feld, api) {
     neu(n) {
       v = n;
       const phase = v.bereit.includes(false) ? 'auf' : 'kampf';
-      if (phase !== gebaut) { gebaut = phase; if (v.ich) fl = v.ich; (phase === 'auf' ? aufstellen : kampf)(); }
+      if (phase !== gebaut) { gebaut = phase; if (v.ich) fl = v.ich; (phase === 'auf' ? tv ? warten : aufstellen : kampf)(); }
       const a = feld.querySelector('.ansage');
+      if (phase === 'auf' && tv) { a.textContent = `${[0, 1].filter(i => !v.bereit[i]).map(api.name).join(' und ')}: Stellt eure Schiffe auf dem Handy auf`; return; }
       if (phase === 'auf') {
         a.textContent = v.bereit[ich] ? `${api.name(er)} stellt noch auf …` : 'Schiffe ziehen, Antippen dreht';
         feld.querySelectorAll('.knopf').forEach(b => { b.disabled = v.bereit[ich]; }); gesendet = v.bereit[ich];
         return;
       }
-      male('#er', er, v.rest?.[er]); male('#ich', ich, v.ich);
+      male('#er', er, v.rest?.[er]); male('#ich', ich, tv ? v.rest?.[ich] : v.ich);
       const l = JSON.stringify(v.letzt); if (l !== altLetzt && v.letzt) api.ton(v.letzt.t ? 'boom' : 'wasser'); altLetzt = l;
-      a.textContent = v.dran === ich ? (v.letzt?.i === ich && v.letzt.t ? 'Treffer! Noch ein Schuss' : 'Du bist dran: Schieß!') : `${api.name(er)} zielt …`;
+      a.textContent = tv ? `${api.name(v.dran)} ${v.letzt?.i === v.dran && v.letzt.t ? 'hat getroffen und schießt noch einmal' : 'zielt …'}` : v.dran === ich ? (v.letzt?.i === ich && v.letzt.t ? 'Treffer! Noch ein Schuss' : 'Du bist dran: Schieß!') : `${api.name(er)} zielt …`;
     },
     leiste: v => [0, 1].map(i => ({ text: v.bereit.includes(false) ? (v.bereit[i] ? 'bereit' : 'stellt auf') : `${5 - v.versenkt[i].length} Schiffe übrig`, an: v.bereit.includes(false) ? !v.bereit[i] : v.dran === i }))
   };

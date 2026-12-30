@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>dilekemre – Bild am Fernseher</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="spiele/tv.css">
+</head><body class="fernbild">
+<main id="raum" class="dunkel"><div id="koerper" style="display:contents"><div id="feld"></div></div></main>
+<dialog id="blatt"></dialog>
+<script>
+/* Ein Teil des geteilten Bildes. Die Spiele laufen hier unverändert wie auf einem Handy; bedient wird aus der Ferne (spiele/tvgeteilt.js). */
+(() => {
+  const rahmen = window.frameElement, wert = (o, k, get) => { try { Object.defineProperty(o, k, { configurable: true, get }); } catch (e) { /* dann bleibt es beim Alten */ } };
+  if (!rahmen) return;
+  window.FERNBILD = +rahmen.dataset.nr;
+  const echt = window.matchMedia.bind(window);
+  window.matchMedia = q => (/pointer:\s*coarse/.test(q) ? { matches: true, addEventListener() {}, removeEventListener() {} } : echt(q));
+  wert(window, 'devicePixelRatio', () => +rahmen.dataset.schaerfe || 1);
+  wert(navigator, 'vibrate', () => m => { rahmen.brumm && rahmen.brumm(m); return true; });
+  if (rahmen.klang) window.AudioContext = function () { return rahmen.klang; }; // ein gemeinsamer Ton für alle Bilder
+  if (window.FERNBILD > 1) wert(window, 'speechSynthesis', () => undefined);
+  const DATEI = { arena: 'arena', boss: 'arena', wald: 'wald', hotel: 'hotel', hasen: 'hasen', flug: 'flug' };
+  window.starte = async (spiel, api) => {
+    const schrift = Promise.all([500, 600, 700].map(g => document.fonts.load(g + ' 20px Fredoka'))).catch(() => {}); // Namensschilder werden gemalt, da muss die Schrift schon da sein
+    const [modul] = await Promise.all([import('./spiele/' + DATEI[spiel] + '.js'), Promise.race([schrift, new Promise(r => setTimeout(r, 4000))])]);
+    return modul.default(document.getElementById('feld'), api);
+  };
+})();
+</script>
+</body></html>

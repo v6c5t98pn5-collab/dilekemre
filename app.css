@@ -281,3 +281,18 @@ dialog::backdrop{background:#000000b8}
 @media (orientation:landscape) and (max-height:520px){#ende .stufenkasten{padding:7px 12px;gap:4px}#ende.over .sieger{display:none}#ende .stufenkasten small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.stufenkasten.ende .epbalken i,.stufenkasten.auf{animation:none}}
 .schonda :is(.stufenkasten.auf,.epbalken i){animation:none!important}
+/* Brett- und Kartenspiele am Fernseher: groß, ohne Knöpfe zum Tippen */
+.tvwahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.tvwahl button{border-radius:14px;overflow:hidden;background:var(--hoch);display:grid;text-align:left;border:3px solid transparent}.tvwahl button>*{padding:0 10px}.tvwahl button>:first-child{padding:0;width:100%;height:92px;object-fit:cover;background:var(--f);margin-bottom:7px}.tvwahl b{line-height:1.15}.tvwahl small{color:var(--leise);padding-bottom:9px}.tvwahl button:focus{border-color:#fff}.tvwahl button:disabled{opacity:.4}
+.breitblatt{max-width:min(1060px,94vw);margin:auto;border-radius:26px;max-height:94dvh}
+#raum.tv:has(.leiste:not([hidden])){display:grid;grid-template:minmax(0,1fr)/calc(var(--e)*25) minmax(0,1fr)}#raum.tv:has(.leiste:not([hidden])) #feld{grid-area:1/2}
+#raum.tv .leiste:not([hidden]){grid-area:1/1;flex-direction:column;justify-content:center;gap:calc(var(--e)*1.6);padding:calc(var(--e)*2);overflow:visible}
+#raum.tv .leiste>div{flex:0 0 auto;max-width:none;flex-direction:row;text-align:left;gap:calc(var(--e)*1.2);padding:calc(var(--e)*.9);border-radius:calc(var(--e)*1.6);font-size:calc(var(--e)*2)}#raum.tv .leiste .kopf{width:calc(var(--e)*5)}#raum.tv .leiste i{font-size:calc(var(--e)*1.7)}
+#raum.tv .ansage{font-size:calc(var(--e)*2.6);padding:calc(var(--e)*.8) calc(var(--e)*2.4)}#raum.tv .uno .ansage em{font-size:calc(var(--e)*3.4)}
+#raum.tv .uno :is(.hand,.tasten){display:none}#raum.tv .uno .mitte{gap:calc(var(--e)*8)}#raum.tv .uno .mitte .karte{--b:calc(var(--e)*15)}#raum.tv .uno :is(.stapel,.farbe){font-size:calc(var(--e)*2)}#raum.tv .uno .summe{font-size:calc(var(--e)*6);right:calc(var(--e)*-7);padding:calc(var(--e)*.4) calc(var(--e)*2)}#raum.tv .uno.offen .mitte{padding:0}#raum.tv .uno.offen .farbe{max-width:none}
+#raum.tv .wuerfel{width:calc(var(--e)*8);height:calc(var(--e)*8);padding:calc(var(--e)*1.2)}#raum.tv .wuerfel i{width:calc(var(--e)*1.4);height:calc(var(--e)*1.4)}
+#raum.tv .brettspiel.mensch{grid-template:"b a" 1fr "b w" 1fr/auto minmax(150px,calc(var(--e)*22));gap:calc(var(--e)*2)}#raum.tv .mensch svg.brett{width:min(100cqh - 8px,100cqw - var(--e)*25)}#raum.tv .mensch>.ansage{font-size:calc(var(--e)*2.2)}
+#raum.tv .ttt{--z:calc(var(--e)*13)}#raum.tv .mem{--z:calc(var(--e)*11);grid-template-columns:repeat(6,var(--z))}
+#raum.tv .ssp{flex:none}#raum.tv .ssp>div{width:calc(var(--e)*14)}#raum.tv .brettspiel{gap:calc(var(--e)*2)}
+.seentv{display:flex;gap:calc(var(--e)*5)}.seentv b{display:block;text-align:center;font-size:calc(var(--e)*2);margin-bottom:calc(var(--e)*.8);color:var(--sf)}.seentv .see{width:calc(var(--e)*32)}
+#raum.tv .okeytisch.schau{grid-template:minmax(0,1fr)/minmax(0,1fr);max-width:calc(var(--e)*92);padding:calc(var(--e)*2);--mw:calc(var(--e)*4)}.schau :is(#line,#rack,#acts){display:none!important}.schau #me{position:absolute;bottom:4%;left:50%;transform:translateX(-50%)}
+#raum.tv .schau #table>*{--t:min(9cqw,17cqh)}#raum.tv .schau .pl{font-size:calc(var(--e)*5)}#raum.tv .schau .pl em{font-size:calc(var(--e)*2);max-width:none}#raum.tv .schau .pl strong{font-size:calc(var(--e)*2.4)}#raum.tv .schau #mid small{font-size:calc(var(--e)*1.6)}

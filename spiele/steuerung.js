@@ -24,7 +24,8 @@ export const FERNROHR = `<div class="hud rohr" hidden><svg viewBox="-100 -100 20
 
 // ---- Einstellungen, auf dem Handy gemerkt ----
 const ORT = 'dilekemre.steuerung', E = { blick: 5, ziel: 5, kennt: false };
-try { const alt = JSON.parse(localStorage[ORT] || '{}'); for (const k in E) if (k in alt) E[k] = alt[k]; if ('links' in alt) localStorage[ORT] = JSON.stringify(E); /* Rest einer alten Einstellung */ } catch { /* unlesbar: Standard */ }
+if (globalThis.FERNBILD) E.kennt = true; // am Fernseher stellt jeder die Empfindlichkeit an seinem Handy ein
+else try { const alt = JSON.parse(localStorage[ORT] || '{}'); for (const k in E) if (k in alt) E[k] = alt[k]; if ('links' in alt) localStorage[ORT] = JSON.stringify(E); /* Rest einer alten Einstellung */ } catch { /* unlesbar: Standard */ }
 const merke = () => { try { localStorage[ORT] = JSON.stringify(E); } catch { /* privater Modus */ } }, mal = n => 2 ** ((n - 5) / 3.5);
 
 /* zoom() = Vergrößerung der Waffe, aufZiel() = Fadenkreuz liegt auf einem Gegner, starr() = Umschauen gesperrt, kannZielen() = Waffe hat ein Visier,

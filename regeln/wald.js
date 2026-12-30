@@ -91,7 +91,7 @@ function lauf(s, i, dt, menschen) {
 }
 
 export default {
-  id: 'wald', min: 1, max: 4, takt: 50, karten: Object.keys(MAPS), kartenNamen: { wald: 'Wald', krankenhaus: 'Krankenhaus', friedhof: 'Friedhof' },
+  id: 'wald', geteilt: true, min: 1, max: 4, takt: 50, karten: Object.keys(MAPS), kartenNamen: { wald: 'Wald', krankenhaus: 'Krankenhaus', friedhof: 'Friedhof' },
   neu(n, rnd, namen, figs, id = 'wald') {
     const K = MAPS[id] || MAPS.wald, orte = mischen(K.orte.map((_, i) => i), rnd).slice(0, SEITEN);
     return {

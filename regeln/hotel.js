@@ -159,7 +159,7 @@ function verstecke(s, i, k) {
 }
 
 export default {
-  id: 'hotel', min: 1, max: 4, takt: 50, ohneHelfer: true, karten: Object.keys(STUFEN), kartenNamen: { normal: 'Normal', leicht: 'Leicht', albtraum: 'Albtraum' }, wahlName: 'Schwierigkeit',
+  id: 'hotel', geteilt: true, min: 1, max: 4, takt: 50, ohneHelfer: true, karten: Object.keys(STUFEN), kartenNamen: { normal: 'Normal', leicht: 'Leicht', albtraum: 'Albtraum' }, wahlName: 'Schwierigkeit',
   neu(n, rnd, namen, figs, id = 'normal') {
     const karte = STUFEN[id] ? id : 'normal', { fach, keller, karte: kk } = verteile(rnd), g = STUFEN[karte], frei = mischen(fach.map((f, k) => k).filter(k => !fach[k].a), rnd); for (const k of frei.slice(0, g.batterien)) { fach[k].a = 'batterie'; }
     const tag = 1 + Math.floor(rnd() * 28), monat = 1 + Math.floor(rnd() * 12), std = 1 + Math.floor(rnd() * 11), min = 5 * Math.floor(rnd() * 12), folge = mischen([0, 1, 2, 3], rnd), raum = k => IN[K.faecher[k].raum];
