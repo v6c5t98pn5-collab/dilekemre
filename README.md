@@ -13,7 +13,11 @@ Leertaste springen, 1 bis 3 oder Mausrad Waffen, linke Maustaste schießen, rech
 
 In den 3D-Spielen hat jede Figur drei eigene Waffen (`ARSENAL` in `regeln/arena.js`). Die Maps
 „Charlottenburg“, „Park“, „München“ und „Berlin“ stehen in `regeln/karten.js`, der Endboss in `regeln/boss.js`.
-3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle. Ausnahmen sind Laidas Wald und Hotel Nachtruh: Diese Spiele sind realistisch und nutzen freie Modelle aus `welt/` (Herkunft: `welt/LIZENZ.txt`).
+3D ist im Pixel-Look und entsteht im Code, ohne fremde Bilder oder Modelle. Ausnahmen sind Laidas Wald und Hotel Nachtruh: Diese Spiele sind realistisch und nutzen freie Modelle und Schreie aus `welt/` (Herkunft: `welt/LIZENZ.txt`).
+
+**Schrecken in Laidas Wald und Hotel Nachtruh:** Alle Schrecken sind Einbildung und ändern nichts an den Regeln. Ablauf: Ruhe, Vorboten, ein Augenblick ohne jeden Ton, dann der Schreck (`regie` im jeweiligen Spiel).
+Laida schreit wie eine Frau in Todesangst (fünf Varianten), Herr Schweig brüllt erst dumpf hinter seinem Gips, bis der aufreißt (drei Varianten). Neue Klänge kommen in die Liste `KLANG` in `spiele/schreckton.js`;
+dort sind `LAUT` und `GRENZE` die Regler für die Lautstärke. Bitte nie mehr als drei helle Blitze pro Sekunde einbauen und kein rotes Flackern (Epilepsie).
 
 **Federkampf** steht in `regeln/brawl.js` (Kampf, Computergegner) und `spiele/brawl*.js` (Ansicht,
 gezeichnete Figuren, Bühnen, Finisher). Tastatur: WASD oder Pfeile, Leertaste springen, J leicht,
@@ -52,6 +56,7 @@ das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spi
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche (`waldton.js`) und alle Schreckmomente (`waldschreck.js`, neue einfach in die Liste eintragen) |
 | `regeln/hotelkarte.js`, `regeln/hoteltexte.js`, `regeln/hotel.js` | Hotel Nachtruh: Grundriss mit Möbeln und Wegen, Fundstücke und Tipps, Ablauf der Rätsel (Codes und Fundorte jedes Mal neu) und der Verfolger |
 | `spiele/hotel*.js` | Hotel Nachtruh: Ansicht, Haus (`hotelwelt.js`), Blut (`hotelblut.js`), Figuren (`hotelfigur.js`), Geräusche (`hotelton.js`) und alle Schreckmomente (`hotelschreck.js`, neue einfach in die Liste eintragen) |
+| `spiele/schreckton.js`, `spiele/schreckbild.js` | Für beide Horrorspiele: Schreie und Schreckklänge (Schichten aus freien Aufnahmen `welt/t-*.bin` und eigenen Klängen, beim Laden auf gleiche Lautheit gebracht), blutige Gesichter, Weg des Gesichts in die Kamera, Blut auf dem Glas, Ruck durchs Bild |
 | `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald und Hotel Nachtruh |
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |
 | `spiele/finger.js` | Sorgt dafür, dass beim Steuern kein Finger hängen bleibt |

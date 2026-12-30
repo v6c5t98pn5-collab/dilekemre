@@ -1,6 +1,6 @@
 /* Was beide Horrorspiele für ihre Schreckbilder brauchen: blutige Gesichter, der Weg des Gesichts in die Kamera, Blut auf dem Glas und der Ruck durchs ganze Bild */
 import * as T from '../vendor/three.js';
-const PI = Math.PI, zf = (a, b) => a + Math.random() * (b - a), klemm = (a, b, x) => Math.max(a, Math.min(b, x)), weich = k => k * k * (3 - 2 * k);
+const PI = Math.PI, zf = (a, b) => a + Math.random() * (b - a), klemm = (a, b, x) => Math.max(a, Math.min(b, x)), eins = l => l[Math.floor(Math.random() * l.length)], weich = k => k * k * (3 - 2 * k);
 
 /* Haut bemalen: Kopie des Bildes, gemalt wird an Stellen des Kopfes [x, y, z] in Metern. fig = Figuren, die die neue Haut bekommen */
 export function blutig(fig, teil, male) {
@@ -18,26 +18,28 @@ export function blutig(fig, teil, male) {
    Alles ruckartig in 14 Stufen je Sekunde. a = Breite zu Höhe des Bildes. Liefert Ort, Drehung, Mund 0 bis 1 und Zittern r(1 bis 5) */
 export const WEGE = { sprung: [0, -0.4], seite: [1.1, 0], unten: [0, -1.4], oben: [0, 1.3], kopfueber: [0, 1.2], quer: [1.2, 0.1], greift: [0, -0.95] };
 export function kopfweg(q, a) {
-  const n = Math.floor(q.t * 14) + q.zufall * 97, r = i => { const x = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }, greift = q.wie === 'greift', los = greift ? 0.34 : 0, k = weich(klemm(0, 1, (q.t - los) / 0.09)), stoss = weich(klemm(0, 1, (q.t - los - Math.max(0.16, (q.dauer - los) * 0.42)) / 0.07)), wo = WEGE[q.wie] || WEGE.sprung, weit = a < 1 ? 0.33 : 0.31, nah = a < 1 ? 0.235 : 0.215, rest = 1 - k;
-  let y = wo[1] * rest, z = -(weit - (weit - nah) * stoss) - (q.wie === 'sprung' ? 1.9 * rest : 0.18 * rest); if (greift) { const g = weich(klemm(0, 1, q.t / 0.1)); y = (-1.3 + 0.62 * g) * rest; z = -0.62 * rest + z * k; }
-  return { k, stoss, r, x: (wo[0] * q.s) * rest + r(1) * 0.012, y: y + r(2) * 0.012, z, rz: (q.wie === 'kopfueber' ? PI : q.wie === 'quer' ? q.s * 1.25 : q.schief) + r(3) * 0.1 * k, mund: klemm(0, 1, (q.t - los) / 0.16) };
+  const n = Math.floor(q.t * 14) + q.zufall * 97, r = i => { const x = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }, greift = q.wie === 'greift', los = greift ? 0.34 : 0, k = weich(klemm(0, 1, (q.t - los) / 0.09)), stoss = weich(klemm(0, 1, (q.t - los - Math.max(0.16, (q.dauer - los) * 0.42)) / 0.07)), wo = WEGE[q.wie] || WEGE.sprung, liegt = q.wie === 'quer' && a < 1 ? 0.09 : 0, weit = (a < 1 ? 0.33 : 0.31) + liegt, nah = (a < 1 ? 0.235 : 0.215) + liegt, rest = 1 - k;
+  let y = wo[1] * rest, z = -(weit - (weit - nah) * stoss) - (q.wie === 'sprung' ? 1.9 * rest : 0.18 * rest); if (greift) { const g = weich(klemm(0, 1, q.t / 0.1)); y = (-1.25 + 0.8 * g + Math.sin(q.t * 40) * 0.012) * rest; z = -0.8 * rest + z * k; }
+  const rz = (q.wie === 'kopfueber' ? PI : q.wie === 'quer' ? q.s * 1.25 : q.schief) + r(3) * 0.1 * k; // gedreht wird um die Mitte des Gesichts, nicht um die Augen
+  return { k, stoss, r, x: (wo[0] * q.s) * rest + r(1) * 0.012 - 0.045 * Math.sin(rz), y: y + r(2) * 0.012 + 0.045 * Math.cos(rz), z, rz, mund: klemm(0, 1, (q.t - los) / 0.16) };
 }
 export const neuerKopf = (wie, dauer, x) => ({ t: 0, start: performance.now(), dauer, wie, s: Math.random() < 0.5 ? -1 : 1, schief: zf(-0.25, 0.25), zufall: Math.random(), ...x });
 
 /* Blutige Hand auf dem Glas, rutscht langsam ab. blut = false: Schokolade */
 export function hand(blut = true) {
-  const c = document.createElement('canvas'); c.width = 440; c.height = 560; const x = c.getContext('2d'), w = Math.random; x.lineCap = 'round'; const [R, G, B] = blut ? [88, 2, 3] : [44, 18, 6];
+  const c = document.createElement('canvas'); c.width = 440; c.height = 560; const x = c.getContext('2d'), w = Math.random; x.lineCap = 'round'; const [R, G, B] = blut ? [62, 1, 2] : [44, 18, 6];
   const druck = (a, b, d, e, br) => { for (let i = 0; i < 26; i++) { const t = i / 25, r = br * (0.85 + Math.sin(t * 9) * 0.12); x.fillStyle = `rgba(${R + w() * 34},${G + w() * 9},${B + w() * 6},${0.3 + w() * 0.35})`; x.beginPath(); x.ellipse(a + (d - a) * t + (w() - 0.5) * 5, b + (e - b) * t, r, r * 1.15, 0, 0, 7); x.fill(); } };
   druck(150, 330, 285, 350, 66); druck(160, 400, 260, 410, 58); druck(120, 270, 96, 110, 22); druck(182, 250, 176, 52, 24); druck(240, 250, 252, 64, 23); druck(295, 275, 326, 128, 19); druck(112, 385, 42, 285, 25);
   for (let i = 0; i < 9; i++) { const a = 110 + w() * 210, l = 40 + w() * 120, g = x.createLinearGradient(0, 430, 0, 430 + l); g.addColorStop(0, `rgba(${R},${G},${B},.8)`); g.addColorStop(1, `rgba(${R},${G},${B},0)`); x.strokeStyle = g; x.lineWidth = 4 + w() * 12; x.beginPath(); x.moveTo(a, 420); x.lineTo(a + (w() - 0.5) * 10, 430 + l); x.stroke(); }
-  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(0,0,0,${w() * 0.4})`; x.fillRect(w() * 440, w() * 560, 1 + w() * 22, 1); } return c;
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${w() * 0.5})`; x.fillRect(w() * 440, w() * 560, 1 + w() * 5, 1 + w() * 26); } return c;
 }
 
 /* Blut am Bildrand, Spritzer auf dem Glas und der Ruck durchs Bild. Alles hängt nur an der Uhr und hört von selbst wieder auf.
    Es wird einmal schnell dunkelrot und klingt langsam ab: kein Flackern */
 export function schock(box, cam) {
-  const c = document.createElement('canvas'); c.className = 'blutrand'; c.width = 480; c.height = 320; const x = c.getContext('2d'), v = x.createRadialGradient(240, 160, 90, 240, 160, 300); v.addColorStop(0, '#2a000000'); v.addColorStop(0.45, '#2a000066'); v.addColorStop(1, '#0c0000f5'); x.fillStyle = v; x.fillRect(0, 0, 480, 320);
-  for (let i = 0; i < 230; i++) { const w = zf(0, 7), d = zf(0.82, 1.15), a = 240 + Math.cos(w) * 262 * d, b = 160 + Math.sin(w) * 178 * d, r = zf(1.5, 15) * (d - 0.55); x.fillStyle = `rgba(${zf(60, 110) | 0},${zf(0, 6) | 0},${zf(2, 8) | 0},${zf(0.35, 0.85)})`; x.beginPath(); x.ellipse(a, b, r, r * zf(0.7, 1.4), w, 0, 7); x.fill(); if (i % 4) continue; x.lineWidth = zf(1, 4); x.strokeStyle = x.fillStyle; x.beginPath(); x.moveTo(a, b); x.lineTo(a + zf(-2, 2), b + zf(8, 46)); x.stroke(); }
+  const c = document.createElement('canvas'), q = box.getBoundingClientRect(), a = klemm(0.45, 2.3, (q.width || 1) / (q.height || 1)), B = c.width = a > 1 ? 560 : 340, H = c.height = Math.round(B / a), x = c.getContext('2d'), v = x.createRadialGradient(B / 2, H / 2, Math.min(B, H) * 0.24, B / 2, H / 2, Math.hypot(B, H) / 2); c.className = 'blutrand'; v.addColorStop(0, '#2a000000'); v.addColorStop(0.5, '#2a000058'); v.addColorStop(1, '#0a0000f8'); x.fillStyle = v; x.fillRect(0, 0, B, H);
+  /* Spritzer und Rinnsale vom selben Blutbild wie im Hotel (4 x 4 Felder), nur am Rand, frisch rot eingefärbt */
+  const b = new Image(); b.onload = () => { const k = document.createElement('canvas'), y = k.getContext('2d'), F = b.width / 4, g = Math.min(B, H), mal = (feld, mx, my, gr, w = 0) => { y.save(); y.translate(mx, my); y.rotate(w); y.drawImage(b, feld % 4 * F + 1, Math.floor(feld / 4) * F + 1, F - 2, F - 2, -gr / 2, -gr / 2, gr, gr); y.restore(); }; k.width = B; k.height = H; for (let i = 0; i * g * 0.45 < B; i++) mal(3, i * g * 0.45 + zf(0, g * 0.2), g * zf(0.08, 0.2), g * zf(0.45, 0.62)); for (const [mx, my, w] of [[0, 0.35, 0], [1, 0.3, PI], [0, 0.8, -0.6], [1, 0.85, PI + 0.6], [0.3, 1, -1.5], [0.75, 1, -1.8]]) { mal(eins([0, 1, 1]), mx * B, my * H, g * zf(0.45, 0.75), w + zf(-0.3, 0.3)); mal(15, mx * B, my * H, g * 0.6, zf(0, 6)); } y.globalCompositeOperation = 'source-atop'; y.fillStyle = '#7a060640'; y.fillRect(0, 0, B, H); x.drawImage(k, 0, 0); }; b.src = 'welt/blut.webp';
   c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:4'; box.append(c); const haende = [hand(), hand(), hand()]; let nr = 0, t0 = -1e9, st = 0, zoom = 0, hin = 1, schief = false;
   return {
     /* stark 0 bis 1,2; z = Ruck nach vorn (0 bis 1) */

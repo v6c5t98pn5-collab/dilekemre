@@ -1,7 +1,7 @@
 /* Schreckklänge für Laidas Wald und Hotel Nachtruh. Jeder besteht aus Schichten: harter Schlag, Schrei, kreischende Streicher, Nachhall.
    Die Stimmen sind freie Aufnahmen (welt/t-*.bin, Herkunft in welt/LIZENZ.txt), der Rest entsteht hier. Beim Laden wird jeder Klang einmal fertig gerechnet
    und auf dieselbe Lautheit gebracht. Im Spiel wird nur noch abgespielt: Das ruckelt nicht und übersteuert nie. */
-const RATE = 44100, LAUT = 0.5, GRENZE = 0.94, Z = (a, b) => a + Math.random() * (b - a), fertig = new Map(), stimmen = new Map();
+const RATE = 44100, LAUT = 0.55, GRENZE = 0.94, Z = (a, b) => a + Math.random() * (b - a), fertig = new Map(), stimmen = new Map();
 
 /* Aufnahme laden: Anzahl, Rate, dann je Wert 4 Bit Unterschied zum vorigen (klein und in jedem Browser lesbar) */
 const SCHRITT = Array.from({ length: 89 }, (_, i) => Math.round(7 * 1.1 ** i)), GEH = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -36,7 +36,7 @@ function werk(c, da) {
 /* Laida: Angstschrei einer Frau. Die Stimme steht vorn, Schlag und Streicher geben nur den Anschlag */
 const angst = (n, tempo, x) => [[n], 2.6, w => { w.schlag(0, 0.7); w.stimme(n, 0.008, { l: 2, tempo, ...x }); w.streicher(0, 1, 0.22); }];
 /* Herr Schweig: erst dumpf hinter dem Gips, dann reißt er auf und das Brüllen kippt in ein Kreischen (tief abgespielte Menschenstimme) */
-const bricht = (tier, a, frau, b, wann) => [[tier, frau, 'nass'], 2.8, w => { w.schlag(0, 1); w.riss(0, wann + 0.12, 16, 1.5); w.stimme(tier, 0.004, { l: 1.7, tempo: a, gips: wann, zerr: 2.2, rauh: 31 }); w.schlag(wann, 0.5); w.stimme(frau, wann + 0.04, { l: 1.35, tempo: b, zerr: 2, rauh: 44, hell: 7 }); w.stimme('nass', wann + 0.5, { l: 0.7, tempo: 0.75 }); w.streicher(0, 1, 0.25, 0.2, 0.5); }];
+const bricht = (tier, a, frau, b, wann) => [[tier, frau, 'nass'], 2.8, w => { w.schlag(0, 1); w.riss(0, wann + 0.12, 16, 1.5); w.stimme(tier, 0.004, { l: 1.7, tempo: a, gips: wann, zerr: 2.2, rauh: 31 }); w.schlag(wann, 0.5); w.stimme(frau, wann + 0.04, { l: 1.35, tempo: b, zerr: 2, rauh: 44, hell: 7 }); w.stimme(frau, wann + 0.5, { l: 1.1, tempo: b * 1.75, zerr: 3, rauh: 57, hell: 7 }); w.stimme('nass', wann + 0.5, { l: 0.7, tempo: 0.75 }); w.streicher(0, 1, 0.25, 0.2, 0.5); }];
 /* Name → [Aufnahmen, Dauer, Bauplan]. Gleicher Name mit anderer Zahl = Varianten */
 const KLANG = {
   angst0: angst('frau1', 1.02), angst1: angst('frau2', 0.92), angst2: angst('frau3', 1), angst3: angst('frau4', 0.95), angst4: [['frau1', 'frau4'], 2.6, w => { w.schlag(0, 0.7); w.stimme('frau1', 0.008, { l: 2, tempo: 1.13, d: 0.42 }); w.stimme('frau4', 0.36, { l: 1.7, tempo: 1.06 }); w.streicher(0, 1, 0.22); }],
@@ -48,8 +48,8 @@ const KLANG = {
   // Klara schreit nur in Gedanken: hell und kurz
   kind0: [['frau2'], 2.2, w => { w.schlag(0, 0.6); w.stimme('frau2', 0.006, { l: 1.8, tempo: 1.32, rauh: 78 }); w.streicher(0, 2, 0.35, 0.24, 1.2); }],
   // Beide: etwas steht plötzlich da, etwas packt zu
-  stich0: [[], 2, w => { w.schlag(0, 1.1); w.streicher(0, 4, 1.1, 0.19); w.rausche(0, 0.5, 5200, 1400, 0.7, { q: 0.5 }); }],
-  packt0: [[], 1.6, w => { w.schlag(0, 1.3); w.riss(0.01, 0.3, 9, 1.3); w.rausche(0.02, 0.4, 700, 1900, 1.1, { q: 0.6 }); w.streicher(0.02, 1, 0.8, 0.2, 1.12); }]
+  stich0: [[], 2, w => { w.schlag(0, 0.6); w.streicher(0, 4, 1.5, 0.19); w.rausche(0, 0.5, 5200, 1400, 0.9, { q: 0.5 }); }],
+  packt0: [[], 1.6, w => { w.schlag(0, 0.8); w.riss(0.01, 0.3, 12, 1.9); w.rausche(0.005, 0.4, 900, 2300, 1.8, { q: 0.6 }); w.streicher(0.02, 1, 1.3, 0.2, 1.12); }]
 };
 /* Auf gleiche Lautheit bringen: weich verdichten, bis die lautesten 300 ms sitzen; die Spitze bleibt sicher unter Vollpegel */
 function dichte(b) {
@@ -62,3 +62,4 @@ export async function rechne(...namen) {
 }
 /* Eine Variante, nicht zweimal hintereinander dieselbe */
 const zuletzt = {}; export function variante(fam) { const l = [...fertig.keys()].filter(q => q.replace(/\d$/, '') === fam), f = l.length > 1 ? l.filter(q => q !== zuletzt[fam]) : l; return fertig.get(zuletzt[fam] = f[Math.floor(Math.random() * f.length)]); }
+export const klangVon = q => fertig.get(q); // zum Messen

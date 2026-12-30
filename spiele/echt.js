@@ -80,7 +80,7 @@ export function laidaPose(f, art, s, lauf) {
   const arm = (x, zz, b, g = 0) => { for (const [q, v] of SEITEN) { k['upperarm01.' + q].rotation.set(x + Math.sin(lauf) * -v * g, 0, v * zz); beuge(k['lowerarm01.' + q], v, b + Math.max(0, Math.cos(lauf) * -v) * g); } };
   if (art === 'verdreht') { k.neck01.rotation.y = 1.25; k.head.rotation.y = 1.5 + z; k.spine01.rotation.y += 0.35; k.head.rotation.z = 0.5 + zu * ruck(5) * 0.4; k.jaw.rotation.x = -0.18; }
   else if (art === 'lausch') { k.spine01.rotation.x = k.spine03.rotation.x = k.neck01.rotation.x = 0; k.head.rotation.set(0.04, Math.sin(s * 0.8) * 0.06, 0.12); k.jaw.rotation.x = -0.03; }
-  else if (art === 'greift') arm(2.05, 0.02, 0.45);
+  else if (art === 'greift') arm(2.4 + Math.sin(s * 9) * 0.08, -0.02, 0.3);
   else if (art === 'schreit') { k.spine01.rotation.x = 0.12; k.spine03.rotation.x = 0.1; k.neck01.rotation.x = -0.1; k.head.rotation.set(0.1 + Math.sin(s * 41) * 0.05, Math.sin(s * 33) * 0.08, 0.22 + ruck(6) * 0.12); arm(0.75, 0.1, 1.15); bein(0.1, -0.15); }
   else if (krabbelt) { r.rotation.x = -1.42; r.rotation.z = Math.sin(lauf) * 0.09; r.position.y = 0.58; bein(1.25, -1.75, 0.55, 0.5); arm(1.25, 0.28, 0.35, 0.45); k.spine01.rotation.set(0.12, 0, Math.sin(lauf) * 0.16); k.spine03.rotation.x = 0.1; k.neck01.rotation.x = 0.65; k.head.rotation.set(0.62 + z, Math.sin(s * 7) * 0.12, 0.45 + ruck(7, 5) * 0.25); }
   else if (art === 'kauert' || art === 'zerrt') { r.position.y = 0.5; bein(1.85, -2.1, 0.28, art === 'zerrt' ? 0.25 : 0); r.rotation.x = -0.25; k.spine01.rotation.x = -0.35; k.neck01.rotation.x = 0.25; k.head.rotation.x = 0.35 + z * 0.4; arm(art === 'zerrt' ? 1.1 : 0.8, -0.1, 0.35); if (art === 'zerrt') k.jaw.rotation.x = -0.3; }

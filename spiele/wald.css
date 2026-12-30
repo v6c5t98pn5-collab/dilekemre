@@ -23,7 +23,7 @@
 .arena.wald .ansage{top:22%}
 @keyframes lock{to{box-shadow:0 0 0 8px #f0183f30}}@keyframes seite{from{transform:rotate(9deg) scale(.4);opacity:0}}
 @media(orientation:landscape) and (max-height:520px){.wald .anfang{gap:9px;padding-top:14px}.wald .anfang p{max-width:600px;font-size:15px}.arena .rennen{bottom:calc(50px + var(--b0))}.arena .lampe{bottom:calc(42px + var(--b0))}.arena .nimm{bottom:calc(18px + var(--b0))}.arena.wald .meldung{bottom:calc(80px + var(--b0))}}
-.arena.wald.schreck .tast,.arena.wald.schreck .stick,.arena.wald.schreck .oben,.arena.wald.schreck .werte{opacity:0}
+.arena.wald.schreck .tast,.arena.wald.schreck .stick,.arena.wald.schreck .oben,.arena.wald.schreck .werte,.arena.wald.schreck .freunde,.arena.wald.schreck .meldung,.arena.wald.schreck .ansage{opacity:0}
 #feld:has(#ende) .wald .schwarz *{visibility:hidden}
 .wald .anfang .knopf:disabled{opacity:.6}
 .wald .lp{width:20px;height:18px;clip-path:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C5 15 1 11.500 1 7a5.800 5.800 0 0 1 11-2.500A5.800 5.800 0 0 1 23 7c0 4.500-4 8-11 14z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C5 15 1 11.500 1 7a5.800 5.800 0 0 1 11-2.500A5.800 5.800 0 0 1 23 7c0 4.500-4 8-11 14z'/%3E%3C/svg%3E") center/contain no-repeat;background:#c8283c}
