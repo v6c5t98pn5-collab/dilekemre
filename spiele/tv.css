@@ -16,7 +16,7 @@
 .padliste button{width:min(100%,420px);min-height:54px;flex:none;border-radius:14px;background:#2c2c3c;color:#fff;font-size:18px;font-weight:600;padding:8px 16px}.padliste button:active{transform:scale(.97)}.padliste button:disabled{opacity:.5}.padliste .an{background:#b98a3e}
 .padliste.zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,110px));justify-content:center;align-content:safe center}.padliste.zahlen button{width:auto;font-size:24px}.padliste.zahlen button:not(.zahl){grid-column:1/-1;font-size:18px}
 .padliste button:only-child{background:#f0183f;min-height:72px;font-size:22px}
-.flatter{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:44px;font-weight:700;pointer-events:none}.flatter small{display:block;font-size:17px;font-weight:500;opacity:.8}
+.flatter{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:44px;font-weight:700;pointer-events:none}.flatter svg{width:190px;margin:20px auto 4px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.flatter small{display:block;font-size:17px;font-weight:500;opacity:.8}
 @media(orientation:landscape) and (max-height:520px){.padliste{padding-top:12px;gap:7px}.padliste button{min-height:46px}.padliste.zahlen button{min-height:42px}.padkopf{font-size:12px}.padkopf .kopf{width:30px}}
 .fernbild .arena:not(.maus) .leben{bottom:60px}.fernbild .arena.hasen:not(.maus) .leben{bottom:62px}
 .n3 .tvname,.n4 .tvname{top:auto;bottom:calc(var(--e)*.8)}

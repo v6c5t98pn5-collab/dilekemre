@@ -16,7 +16,7 @@
   wert(navigator, 'vibrate', () => m => { rahmen.brumm && rahmen.brumm(m); return true; });
   if (rahmen.klang) window.AudioContext = function () { return rahmen.klang; }; // ein gemeinsamer Ton für alle Bilder
   if (window.FERNBILD > 1) wert(window, 'speechSynthesis', () => undefined);
-  const DATEI = { arena: 'arena', boss: 'arena', wald: 'wald', hotel: 'hotel', hasen: 'hasen', flug: 'flug' };
+  const DATEI = { arena: 'arena', boss: 'arena', wald: 'wald', hotel: 'hotel', hasen: 'hasen', flug: 'flug', huepf: 'huepf' };
   window.starte = async (spiel, api) => {
     const schrift = Promise.all([500, 600, 700].map(g => document.fonts.load(g + ' 20px Fredoka'))).catch(() => {}); // Namensschilder werden gemalt, da muss die Schrift schon da sein
     const [modul] = await Promise.all([import('./spiele/' + DATEI[spiel] + '.js'), Promise.race([schrift, new Promise(r => setTimeout(r, 4000))])]);

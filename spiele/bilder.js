@@ -14,6 +14,7 @@ export const BILD = {
   wald: '<img src="bilder/wald.webp" width="900" height="430" alt="">',
   hotel: '<img src="bilder/hotel.webp" width="900" height="430" alt="">',
   hasen: '<img src="bilder/hasen.webp" width="900" height="430" alt="">',
+  huepf: '<img src="bilder/huepf.webp" width="900" height="430" alt="">',
   boss: '<img src="bilder/boss.webp" width="900" height="430" alt="">',
   brawl: '<img src="bilder/brawl.webp" width="900" height="430" alt="">',
   tictactoe: svg('<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M65 12v78M95 12v78M38 37h84M38 65h84"/></g><g fill="none" stroke-width="6" stroke-linecap="round"><path stroke="#e5484d" d="M43 16l14 14M57 16L43 30M73 44l14 14M87 44L73 58M103 72l14 14M117 72l-14 14"/><circle cx="110" cy="23" r="8" stroke="#17324a"/><circle cx="50" cy="79" r="8" stroke="#17324a"/></g>'),

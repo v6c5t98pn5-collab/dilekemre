@@ -54,7 +54,7 @@ export function strecke(seed) {
       const [r, i, x] = zu, y = alle.filter(q => da.has(`${i},${q}`)).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0]; let q = x; while (!r.zu[q]) q += Math.sign(y - x); delete r.zu[q];
     }
   }
-  const hinten = { art: 'wiese', zu: Object.fromEntries(alle.map(x => [x, 1 + (x + 9) % 3])), mu: null };
+  const hinten = { art: 'wiese', zu: Object.fromEntries(alle.map(x => [x, 4 + (x + 8) % 2])), mu: null };
   return { seed, reihe(k) { if (k < 0) return hinten; while (R.length <= k) abschnitt(); return R[k]; } };
 }
 /* Mitte eines Autos oder Stamms */
@@ -158,8 +158,8 @@ export default {
   zug(s, i, z) {
     const p = s.sp[i];
     if (z.tu === 'fig') {
-      if (s.ph !== 'wahl') return; if (typeof z.f !== 'string' || !Object.hasOwn(HUEPFER, z.f)) nein('Diese Figur gibt es nicht.');
-      p.mensch = true; p.f = z.f; p.ok = z.ok === true; return;
+      if (s.ph !== 'wahl' && !(s.sp.length === 1 && !p.nr)) return; if (typeof z.f !== 'string' || !Object.hasOwn(HUEPFER, z.f)) nein('Diese Figur gibt es nicht.');
+      p.mensch = true; p.f = z.f; p.ok = z.ok === true; return; // allein darf man noch bis zum ersten Sprung wechseln
     }
     if (z.tu !== 'h' && z.tu !== 't' || !Number.isFinite(z.t)) nein('Das geht nicht.');
     if (s.ph !== 'los' || !lebt(p) || s.aus !== null) return; // kam zu spät an
@@ -176,5 +176,6 @@ export default {
     if (s.aus === null || s.t < s.aus + 1.9) return null;
     const m = Math.max(...s.sp.map(p => p.max * 1000 + p.mu)); return { sieger: s.sp.flatMap((p, i) => (p.max * 1000 + p.mu === m ? [i] : [])) };
   },
+  dran: () => [], pause: () => 0, bot: () => null,
   sicht: s => ({ seed: s.seed, ph: s.ph, t: +s.t.toFixed(3), rest: Math.ceil(s.rest), aus: s.aus !== null, sp: s.sp.map(({ f, ok, r, x, tl, v, d, nass, max, k0, tk, mu, geh, nr, tot, art, bot }) => ({ f, ok, r, x, tl, v, d, nass, max, k0, tk, mu, geh, nr, tot, art, bot })) })
 };

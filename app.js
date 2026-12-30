@@ -23,6 +23,7 @@ export const INFO = {
   okey: { name: 'Okey', f: '#2a7a5c', hilfe: 'Ziehen, ordnen, ablegen. Ziel sind Reihen und Gruppen aus 14 Steinen oder sieben Paare.' },
   viergewinnt: { name: '4 gewinnt', f: '#9cc6ff', hilfe: 'Vier in einer Reihe gewinnen: waagerecht, senkrecht oder schräg.' },
   schiffe: { name: 'Schiffe versenken', f: '#c4e6ff', hilfe: 'Verschiebe deine Schiffe mit dem Finger, Antippen dreht sie. Nach einem Treffer darfst du noch einmal schießen.' },
+  huepf: { name: 'Hüpf rüber', kurz: 'Straßen, Gleise, Flüsse: Such dir eine von zwölf Figuren aus und hüpf so weit du kannst', f: '#a9dc4d', hilfe: 'Tippen hüpft nach vorn, Wischen nach links, rechts oder zurück. Am Computer: Pfeiltasten oder WASD, Leertaste hüpft vor. Pass auf Autos und Züge auf: Wenn die Lampe am Gleis blinkt, kommt gleich einer. Über den Fluss geht es nur auf Baumstämmen und Seerosen. Bleib nicht zu lange stehen, sonst holt dich der Adler. Zwölf Figuren stehen zur Wahl, alle sind gleich gut. Zusammen hüpfen alle gleichzeitig über dieselbe Strecke: Wer am weitesten kommt, gewinnt, bei Gleichstand zählen die Münzen.', ende: () => (raum?.plaetze.length === 1 ? `${stand?.sp?.[0]?.max ?? 0} Reihen geschafft!` : null) },
   flug: { name: 'Wellensittich-Flug', f: '#a7dcf7', hilfe: 'Tippen lässt dich steigen. Flieg durch die Lücken. Wer am weitesten kommt, gewinnt.' },
   memory: { name: 'Memory', f: '#d6c8ff', hilfe: 'Finde die Paare. Wer eins findet, ist noch einmal dran.' },
   schere: { name: 'Schere, Stein, Papier', f: '#ffd98a', hilfe: 'Beide wählen gleichzeitig. Wer zuerst drei Runden gewinnt, ist Sieger.' },
@@ -133,7 +134,7 @@ function netz() {
   for (const b of blatt.querySelectorAll('[data-netz]')) b.disabled = !online;
 }
 const HERZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>';
-const HELDEN = ['hotel', 'hasen', 'wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald', 'hotel', 'hasen'];
+const HELDEN = ['hotel', 'huepf', 'hasen', 'wald', 'brawl', 'boss', 'arena'], ALLEIN = ['boss', 'wald', 'hotel', 'hasen', 'huepf'];
 const REGALE = [['Action', HELDEN], ['Karten und Brettspiele', ['uno', 'okey', 'mensch', 'viergewinnt']], ['Schnelle Runden', ['flug', 'schere', 'tictactoe', 'memory', 'schiffe']]];
 const WER = { uno: 'emre', okey: 'kaan', mensch: 'aylin', viergewinnt: 'mira', flug: 'dilek', schere: 'leon', tictactoe: 'emre', memory: 'dilek', schiffe: 'kaan' };
 const kachel = k => (HELDEN.includes(k) ? `<button class="kachel breit" data-s="${k}">${BILD[k]}<span>${INFO[k].name}<small>${INFO[k].kurz}</small></span></button>`
@@ -253,10 +254,10 @@ function spielWahl(k) {
   ${k === 'arena' || k === 'boss' ? `<div class="waffenreihe">${ARSENAL[profil.fig].map((w, i) => `<div><img src="bilder/waffe-${profil.fig}-${i}.webp" width="260" height="130" alt="">${w.name}</div>`).join('')}</div>` : ''}
   ${k === 'hasen' ? stufenkasten(profil.fig) : ''}
   ${kartenWahl(g, karte)}
-  <button class="knopf haupt" data-netz id="wZufall">${ALLEIN.includes(k) ? 'Online mit anderen' : 'Online gegen irgendwen'}</button>
+  <button class="knopf haupt" data-netz id="wZufall">${ALLEIN.includes(k) && k !== 'huepf' ? 'Online mit anderen' : 'Online gegen irgendwen'}</button>
   <button class="knopf gelb" data-netz id="wFreund">Raum für Freunde öffnen</button>
-  <button class="knopf" id="wPc">${k === 'wald' || k === 'hotel' || k === 'hasen' ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
-  ${wahl ? `<div class="anzahl"><span>${ALLEIN.includes(k) ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
+  <button class="knopf" id="wPc">${['wald', 'hotel', 'hasen', 'huepf'].includes(k) ? 'Allein spielen' : k === 'boss' ? 'Ohne Internet spielen' : 'Gegen den Computer'}</button>
+  ${wahl ? `<div class="anzahl"><span>${k === 'huepf' ? 'Du und Computergegner' : ALLEIN.includes(k) ? 'Du und Computer-Helfer' : 'Spieler am Tisch'}</span>${zahlen.map(z => `<button data-n="${z}" aria-pressed="${z === n}">${z}</button>`).join('')}</div>` : ''}
   <button class="knopf" id="wTv">Am Fernseher spielen</button>
   <button class="knopf" id="wFig">Figur wechseln: ${FIG[profil.fig].name}</button>`);
   for (const b of i.querySelectorAll('[data-n]')) b.onclick = () => { n = +b.dataset.n; for (const x of i.querySelectorAll('[data-n]')) x.setAttribute('aria-pressed', x === b); };
@@ -358,14 +359,14 @@ async function teilen() {
 }
 const LADEN = {
   uno: () => import('./spiele/uno.js'), mensch: () => import('./spiele/mensch.js'), okey: () => import('./spiele/okey.js'), viergewinnt: () => import('./spiele/viergewinnt.js'), arena: () => import('./spiele/arena.js'), boss: () => import('./spiele/arena.js'), wald: () => import('./spiele/wald.js'), hotel: () => import('./spiele/hotel.js'), hasen: () => import('./spiele/hasen.js'), brawl: () => import('./spiele/brawl.js'),
-  tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js')
+  tictactoe: () => import('./spiele/tictactoe.js'), memory: () => import('./spiele/memory.js'), schiffe: () => import('./spiele/schiffe.js'), schere: () => import('./spiele/schere.js'), flug: () => import('./spiele/flug.js'), huepf: () => import('./spiele/huepf.js')
 };
 async function spielStart() {
   ansicht?.weg?.();
   const meins = ansicht = { runde: raum.runde, bereit: false };
   if (!istTv()) merken(raum.spiel);
   $('koerper').innerHTML = '<div class="leiste"></div><div id="feld"></div>';
-  $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten || geteilt());
+  $('raum').classList.toggle('dunkel', !!SPIELE[raum.spiel].karten || raum.spiel === 'huepf' || geteilt());
   let modul;
   try { modul = await (!geteilt() ? LADEN[raum.spiel]() : istTv() ? import('./spiele/tvgeteilt.js') : import('./spiele/tvpad.js')); } catch { return hinweis('Das Spiel konnte nicht geladen werden. Lade die Seite neu.'); }
   if (ansicht !== meins) return;
@@ -401,11 +402,11 @@ function blase(i, text) {
   const b = el('<div class="blase"></div>'); b.textContent = text; z.append(b); setTimeout(() => b.remove(), 3200);
 }
 function ende(alt) {
-  const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && !ALLEIN.includes(raum.spiel);
+  const s = raum.sieger, schirm = istTv(), ich = s.includes(raum.ich), menschen = raum.plaetze.filter(p => !p.bot && p.da), allein = raum.plaetze.length === 1 && (!ALLEIN.includes(raum.spiel) || raum.spiel === 'huepf');
   if (alt?.status === 'spiel') { if (ich && !allein) lager.set('siege', +(lager.get('siege') || 0) + 1); ton(ich || schirm ? 'sieg' : 'verloren'); if (s.length && !allein && (ich || schirm)) konfetti($('raum'), 7); }
-  const text = raum.spiel === 'hasen' && !s.length && stand?.gundi?.art === 'sirto' ? 'Sirto hat gewonnen!' : INFO[raum.spiel].ende?.(s) ?? (allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`);
+  const text = raum.spiel === 'hasen' && !s.length && stand?.gundi?.art === 'sirto' ? 'Sirto hat gewonnen!' : ansicht?.endText?.() ?? INFO[raum.spiel].ende?.(s) ?? (allein ? `${stand?.pkt?.[0] ?? 0} Tore geschafft` : !s.length ? 'Unentschieden' : s.length > 1 ? 'Gleichstand!' : ich ? 'Du hast gewonnen!' : `${esc(raum.plaetze[s[0]].name)} gewinnt`);
   const bereit = !!raum.plaetze[raum.ich]?.bereit, kompakt = raum.tv && !schirm, over = raum.spiel === 'hasen' && (schirm ? !s.length : !ich); if (raum.spiel === 'hasen' && !schirm) merkeErfahrung(raum.plaetze[raum.ich]?.fig, stand?.sp?.[raum.ich]?.ep);
-  const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
+  const e = el(`<div id="ende" class="${schirm ? 'schirm' : kompakt ? 'klein' : over ? 'over' : ''}">${over ? '<div class="gameover"><b>GAME OVER</b><span>du Flüchtling</span></div>' : ''}<div class="sieger">${(s.length ? s : raum.plaetze.map((_, i) => i)).map(i => (raum.spiel === 'hotel' ? `<img class="echt" src="bilder/echt-${raum.plaetze[i].fig}.webp" alt="">` : ansicht?.bildVon?.(i) ? `<img class="echt huepfer" src="${ansicht.bildVon(i)}" alt="">` : figur(raum.plaetze[i].fig, s.length ? 'jubel' : ''))).join('')}</div><h2>${text}</h2>
   ${raum.spiel === 'hasen' && !schirm ? uebersicht(stand?.sp?.[raum.ich], raum.plaetze[raum.ich]?.fig) : ''}
   ${allein ? '' : `<p class="stand">Siege: ${raum.plaetze.map(p => `${esc(p.name)} ${p.siege}`).join(' · ')}</p>`}
   <div class="reihe"><button class="knopf" id="eHeim">${schirm ? 'Zur Lobby' : 'Andere Spiele'}</button><button class="knopf haupt" id="eNoch" ${bereit ? 'disabled' : ''}>${bereit ? 'Warte auf die anderen …' : 'Noch einmal'}</button></div>

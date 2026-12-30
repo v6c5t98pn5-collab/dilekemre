@@ -5,6 +5,7 @@ import * as N from './hotelton.js';
 import kinotoene from './kinotoene.js';
 import * as H from './hasenton.js';
 import bosstoene from './bosston.js';
+import huepftoene from './huepfton.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
@@ -82,7 +83,7 @@ const T = {
 };
 /* Waffen der Arena: was = 'schuss', 'nachladen', 'halt', 'wechsel', 'treffer', 'kopf', 'aus1', 'vorbei' */
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
-Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }));
+Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }), huepftoene({ pieps, rausch, vogel }));
 /* Geräusche im Hotel Nachtruh: eigene aus spiele/hotelton.js, den Rest aus dem Wald */
 export function haus(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return (N[was] || G[was])(ctx, ...a); }
 /* Töne von „Hasen retten“ */
@@ -113,6 +114,9 @@ const STUECKE = {
   arena: { du: 1, bpm: 140, ton: 37, akk: [0, 0, -4, -2, 0, 0, 1, -2] },
   boss: { ep: 1, bpm: 158, ton: 50, akk: [[0, 'm'], [1, 'd'], [0, 'm'], [10, 'd'], [8, 'd'], [1, 'd'], [7, 'd'], [7, 'd']],
     mel: [[0, _, 0, _, 1, _, 0, _], [8, _, _, _, 5, _, 1, _], [0, _, 0, _, 3, _, 7, _], [5, _, _, _, 2, _, -2, _], [12, _, _, 8, _, _, 3, _], [13, _, _, 8, _, _, 5, _], [11, _, _, _, 7, _, _, _], [14, _, 11, _, 7, _, 2, _]] },
+  // Hüpf rüber: fröhlich und leicht, damit man die Hupen noch hört
+  huepf: { bpm: 118, ton: 72, akk: [[48, 'd'], [45, 'm'], [41, 'd'], [43, 'd'], [48, 'd'], [40, 'm'], [41, 'd'], [43, 'd']], bass: [0, _, 7, _, 0, _, 7, _], trom: 'b.h.s.h.', off: 1, art: 'triangle', laut: 0.055, zupf: 'triangle',
+    mel: [[0, _, 4, _, 7, _, 4, _], [9, _, 7, _, 4, _, _, _], [5, _, 9, _, 12, _, 9, _], [7, _, _, 5, 2, _, _, _], [0, _, 4, _, 7, _, 12, _], [11, _, 7, _, 4, _, _, _], [5, 7, 9, _, 5, _, 2, _], [7, _, 11, _, 14, _, _, _]] },
   uebung: { bpm: 84, ton: 77, akk: [[41, 'd7'], [38, 'm7'], [43, 'm7'], [36, 'd']], bass: [0, _, _, 0, _, 7, _, _], trom: 'b.h.s.hb', art: 'sine', laut: 0.06, zupf: 'sine',
     mel: [[4, _, 7, _, _, 11, _, 9], [_, _, 4, _, 0, _, _, _], [5, _, 9, _, _, 5, 2, _], [_, -1, _, 2, _, 7, _, _]] }
 };

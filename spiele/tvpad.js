@@ -28,6 +28,7 @@ export default async function (feld, api) {
   const E = { blick: 5, ziel: 5 }; try { const a = JSON.parse(localStorage[ORT] || '{}'); for (const k in E) if (k in a) E[k] = +a[k] || 5; } catch { /* Standard */ }
   const waffen = schiesst ? `<div class="waffen">${ARSENAL[p.fig].map((w, i) => `<button data-w="${i}" aria-label="${w.name}"><img src="bilder/waffe-${p.fig}-${i}.webp" alt=""></button>`).join('')}${spiel === 'hasen' ? `<button data-w="4" class="sonder" hidden></button><button data-w="3" aria-label="Fäuste">${FAUST}</button>` : ''}</div>` : '';
   const innen = spiel === 'flug' ? '<div class="flatter">Tippen<small>Jeder Tipp lässt dich steigen</small></div>'
+    : spiel === 'huepf' ? '<div class="flatter">Tippen<small>Ein Hüpfer nach vorn</small><svg viewBox="0 0 120 44" aria-hidden="true"><path d="M26 22H6l9-9M6 22l9 9M46 32V12l-9 9M46 12l9 9M74 12v20l-9-9M74 32l9-9M94 22h20l-9-9M114 22l-9 9"/></svg><small>Wischen: in die Richtung hüpfen</small></div>'
     : schiesst ? knoepfe(spiel === 'arena') + waffen + (spiel === 'hasen' ? '<button class="kauf" style="--f:#ffd33d" hidden></button><button class="weiter" hidden>Überspringen</button>' : '')
       : `<div class="stick"><i></i></div><button class="tast rennen">Rennen</button>${spiel === 'hotel' ? '<button class="tast ducken">Ducken</button>' : ''}<button class="tast lampe an">Licht</button><button class="tast nimm" hidden></button>${spiel === 'hotel' ? `<button class="tast luft" hidden>Luft<br>anhalten</button><button class="tast raus" hidden>Raus</button>${HEFT}` : ''}`;
   feld.innerHTML = `<div class="arena ${spiel} tvpad" style="--sf:var(--s${ich})"><div class="padkopf">${api.kopf(p.fig)}<span><b>${api.esc(p.name)}</b>Schau auf den Fernseher</span></div>${innen}<div class="padliste" hidden></div></div>`;
@@ -41,7 +42,7 @@ export default async function (feld, api) {
     const q = box.getBoundingClientRect(), k = e.target.closest('button'), was = k && Object.keys(SPIELKNOEPFE).find(n => k.matches(SPIELKNOEPFE[n]));
     if (k?.matches('.rad')) return regler();
     const frei = e.clientX - q.left < q.width * 0.45 && stick && ![...finger.values()].some(f => f.was === 'lauf') && !box.classList.contains('drin'), art = was || (frei ? 'lauf' : 'blick');
-    finger.set(e.pointerId, { nr: ++nr, was: art, x: e.clientX, y: e.clientY, sx: 0, sy: 0, neu: false, k }); offen.push(['r', nr, art]); k?.classList.add('drueckt'); if (was || spiel === 'flug') navigator.vibrate?.(8);
+    finger.set(e.pointerId, { nr: ++nr, was: art, x: e.clientX, y: e.clientY, sx: 0, sy: 0, neu: false, k }); offen.push(['r', nr, art]); k?.classList.add('drueckt'); if (was || spiel === 'flug' || spiel === 'huepf') navigator.vibrate?.(8);
     if (art === 'lauf') { stick.classList.add('an'); Object.assign(stick.style, { left: e.clientX - q.left - 62 + 'px', top: e.clientY - q.top - 62 + 'px', bottom: 'auto' }); }
     raus();
   }
