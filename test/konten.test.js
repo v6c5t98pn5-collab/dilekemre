@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { SPIELE } from '../regeln/alle.js';
 import { muenzeBei } from '../regeln/flug.js';
-import { lohn, MUENZEN, TAG } from '../regeln/muenzen.js';
+import { lohn, MUENZEN } from '../regeln/muenzen.js';
 import { Raum } from '../regeln/raum.js';
 import { Streu } from '../regeln/streumuenzen.js';
 import { erlaubt, LAENGSTENS, lies, REITER, schreib, seltenheit, STELLEN, teil, VORRAT } from '../regeln/shop.js';
@@ -39,10 +39,9 @@ test('Kaufen: Preis vom Server, nie doppelt, nie ins Minus', () => {
   expect(() => k.zieh(a, '__proto__', 'ha:kakao')).toThrow(); expect(() => k.zieh(a, 'laida', 'ha:kakao')).toThrow(); expect(k.aussehen(a, 'constructor')).toBe('');
   k.zieh(a, 'emre', ''); expect(k.stand(a).a).toEqual({});
 });
-test('Tagesgrenze, auch gegen den Computer', () => {
+test('Münzen ohne Tagesgrenze, auch gegen den Computer', () => {
   const k = new Konten(null), a = K('a');
-  expect(k.verdient(a, 500, true)).toEqual({ plus: 500, voll: false }); expect(k.verdient(a, 500, true)).toEqual({ plus: TAG.computer - 500, voll: true });
-  expect(k.verdient(a, 5000).plus).toBe(TAG.alles - TAG.computer); expect(k.verdient(a, 5).plus).toBe(0);
+  expect(k.verdient(a, 5000, true)).toEqual({ plus: 5000, voll: false }); expect(k.verdient(a, 20000)).toEqual({ plus: 20000, voll: false }); expect(k.stand(a).m).toBe(25000);
   k.kasse(a).tag[0]--; expect(k.verdient(a, 5).plus).toBe(5); for (const x of [-5, 1.5, NaN, '7', null]) expect(k.verdient(a, x)).toBe(null);
 });
 test('Gast → Konto: alles kommt genau einmal an, auch von zwei Geräten', async () => {
@@ -55,9 +54,9 @@ test('Gast → Konto: alles kommt genau einmal an, auch von zwei Geräten', asyn
   expect(k.stand(b)).toMatchObject({ m: 1500, b: ['hu:cap', 'bi:rund'], a: { dilek: 'hu:cap', emre: 'bi:rund' } }); expect(k.stand(a).m).toBe(1500);
   k.abmelden(b); expect(k.stand(b)).toMatchObject({ name: null, m: 0, b: [] }); await k.anmelden(b, { name: 'mia', pw: 'geheim1' }, da); expect(k.stand(b).m).toBe(1500);
 });
-test('Tagesgrenze lässt sich mit neuen Gästen nicht umgehen', async () => {
+test('Beim Anmelden kommen alle Münzen vom Gast dazu', async () => {
   const k = new Konten(null); k.verdient(K(1), 1500); await k.anlegen(K(1), { name: 'Lea', pw: 'geheim1' }, 'emre', da);
-  k.verdient(K(2), 1500); await k.anmelden(K(2), { name: 'Lea', pw: 'geheim1' }, da); expect(k.stand(K(2)).m).toBe(1500);
+  k.verdient(K(2), 1500); await k.anmelden(K(2), { name: 'Lea', pw: 'geheim1' }, da); expect(k.stand(K(2)).m).toBe(3000);
 });
 test('Anmelden: gleiche Meldung, Bremse, Sitzungen, Passwort ändern, Code, löschen', async () => {
   const k = new Konten(null), a = K('a'), b = K('b'), c = K('c'), m = async p => { try { await p; } catch (e) { return e.message; } };

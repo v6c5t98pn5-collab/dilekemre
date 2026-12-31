@@ -27,7 +27,7 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Hüpf rüber:** Sechzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho und Wolf Kurt. Wenn Resho ausscheidet, fällt danach immer ein Klavier auf ihn; die Runde wartet dafür etwas länger auf das Ende.
+**Hüpf rüber:** Siebzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho, Wolf Kurt und Schokolade Dilek. Wenn Resho ausscheidet, fällt danach immer ein Klavier auf ihn; Schokolade Dilek frisst ein Bär. Die Runde wartet dafür etwas länger auf das Ende.
 Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
 von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
 
@@ -51,7 +51,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 - **Aussehen** ist ein kurzer Text je Figur, zum Beispiel `fr:iro,hf:pink`. Leer heißt Original, dann entsteht genau das Modell von früher. `mensch`, `lobbymensch` und `haende` in `spiele/modelle.js` nehmen ihn als letzten Wert.
 - **In den Spielen:** Der Server prüft das Aussehen und gibt es im Raum als `aus` je Platz weiter, mehr erfahren Mitspieler nicht. Während einer Runde bleibt es gleich. Laidas Wald, Hotel Nachtruh und Hüpf rüber zeigen immer die Originale, Computergegner auch. Im geteilten Bild am Fernseher laufen keine Begleiter mit (`AM_TV` in `spiele/begleiter.js`), das spart Rechenzeit.
   Köpfe und ganze Figuren für Listen, Lobby und Endbild malt `spiele/bildnis.js` nebenbei aus dem 3D-Modell und merkt sie sich. Im Federkampf sind die Figuren gezeichnet: Dort hat jede Kennung aus dem Shop eine vereinfachte Form in `spiele/brawlkleid.js`, neue Teile also auch dort eintragen.
-- **Münzen:** Wert, Höchstzahl je Runde und Tagesgrenze stehen in `regeln/muenzen.js`. Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
+- **Münzen:** Wert und Höchstzahl je Runde stehen in `regeln/muenzen.js`. Eine Tagesgrenze gibt es nicht (`TAG` könnte wieder eine setzen). Online zählt der Server selbst (`muenzen` in `regeln/raum.js`), gegen den Computer meldet der Browser das Ergebnis nach (`spiele/muenzen.js`, ohne Internet später).
 - **Sammeln in den Spielen:** `MUENZEN` nennt je Spiel die Quelle. In Arena, Endboss, Hasen retten und Federkampf liegen Münzen auf der Map (`regeln/streumuenzen.js`), bei Brett- und Kartenspielen gibt es sie für gute Züge (`vor` und `nach`), Flug und Hüpf rüber zählen selbst. Das alles liegt neben dem Spielstand und ändert weder Regeln noch Sieger.
   Computergegner sammeln nicht, wer nicht selbst zieht, bekommt nichts, die Übungs-Map hat keine. Der Raum meldet `mz` nur, wenn sich etwas geändert hat. Gezeichnet wird in `spiele/muenzstreu.js` (3D: ein einziges Instanz-Netz ohne Licht).
 - **Konto:** nur Name und Passwort, keine E-Mail. Beim Anlegen erscheint einmal ein Code für den Fall, dass man das Passwort vergisst. Ohne Konto hängen Münzen und Sachen am Gerät und gehen beim Anmelden genau einmal ins Konto über, die Rekorde auch.
@@ -98,7 +98,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `spiele/begleiter.js` | Begleiter und wie sie in 3D-Spielen mitlaufen (`mitlaeufer`) |
 | `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
-| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die sechzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die siebzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
 | `spiele/knete.js` | Weiche, runde 3D-Formen: Kugeln und Rohre verschmelzen zu einer glatten Haut, dazu Lichtkante, Glanz und gemalte Muster |
 | `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, unsere Figuren samt Shop-Kleidung (`burgenfiguren.js`), Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |

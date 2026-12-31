@@ -10,8 +10,10 @@ export const HUEPFER = { // Name und ein Satz zur Eigenheit; Modelle in spiele/h
   fips: ['Fips', 'Fuchs mit Puschelschwanz'], funkel: ['Funkel', 'Drache, hustet Feuer'],
   lilli: ['Lilli', 'Einhorn mit Regenbogenmähne'], watschel: ['Watschel', 'Pinguin, wackelt beim Warten'], bommel: ['Bommel', 'Yeti, macht dicke Hüpfer'], flamme: ['Flämmchen', 'Phönix mit Glutfedern'],
   blubbi: ['Blubbi', 'Axolotl, lächelt immer'], quax: ['Quax', 'Froschkönig, quakt laut'], knut: ['Knut', 'Capybara mit Orange'], mochi: ['Mochi', 'Panda, döst gern ein'],
-  resho: ['Resho', 'Rabe, ist ein Piç'], kurt: ['Kurt', 'Wolf, ganz entspannter Kerl']
+  resho: ['Resho', 'Rabe, ist ein Piç'], kurt: ['Kurt', 'Wolf, ganz entspannter Kerl'],
+  schoki: ['Dilek', 'Schokolade zum Verlieben']
 };
+const NACHSPIEL = { resho: 3.4, schoki: 4.4 }; // Sekunden: Auf Resho fällt noch ein Klavier, Schokolade Dilek frisst ein Bär
 export const HALB = 4, SPRUNG = 0.12, RUNDE = 36, RAND = HALB + 1.25, ABSTAND = 5;
 export const ZUG = { v: 34, l: 15, vor: 1.75 }; // Tempo, Länge, Warnung vorher
 const RAUS = 2.5, WAHLZEIT = 45, VORSPRUNG = 10;
@@ -177,7 +179,7 @@ export default {
     if (huepf(s.w, p, z.d, z.t)) p.zeit = z.t; // durch Bäume geht es nicht, dann bleibt er stehen
   },
   ende(s) {
-    if (s.aus === null || s.t < s.aus + (s.sp.some(p => p.f === 'resho' && p.tot > s.aus - 1.5) ? 3.4 : 1.9)) return null; // auf Resho fällt noch ein Klavier
+    if (s.aus === null || s.t < s.aus + Math.max(1.9, ...s.sp.filter(p => NACHSPIEL[p.f] && p.tot > s.aus - 1.5).map(p => NACHSPIEL[p.f]))) return null;
     const m = Math.max(...s.sp.map(p => p.max * 1000 + p.mu)); return { sieger: s.sp.flatMap((p, i) => (p.max * 1000 + p.mu === m ? [i] : [])) };
   },
   dran: () => [], pause: () => 0, bot: () => null,

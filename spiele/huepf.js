@@ -1,7 +1,7 @@
 /* Hüpf rüber: Ansicht und Steuerung. Tippen hüpft vor, Wischen in die Richtung. Gerechnet wird hier sofort und genauso auf dem Server (regeln/huepf.js). */
 import * as T from '../vendor/three.js';
 import { HALB, HUEPFER, RUNDE, SPRUNG, ZUG, huepf, kante, mitte, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
-import { figur, figurenWeg, klavier, pose } from './huepffiguren.js';
+import { baer, figur, figurenWeg, klavier, pose } from './huepffiguren.js';
 import { HOEHE, Kruemel, Welt, adler, reifen } from './huepfwelt.js';
 import { fingerWache } from './finger.js';
 import { musik } from './ton.js';
@@ -10,7 +10,7 @@ const css = document.getElementById('huepfcss') || Object.assign(document.create
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 const TV = globalThis.FERNBILD || 0, ALLE = Object.keys(HUEPFER), ORT = 'dilekemre.huepf-', FIGORT = 'figur' + (TV ? '-tv' + TV : ''); // am Fernseher hat jeder Rahmen seine eigene Figur
 const lies = k => { try { return localStorage.getItem(ORT + k); } catch { return null; } }, merke = (k, v) => { try { localStorage.setItem(ORT + k, v); } catch { /* privater Modus */ } };
-const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', pamuk: '#5b7fd6', yumus: '#ffb199', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c', resho: '#e9a3a3', kurt: '#a9c6b4' };
+const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', pamuk: '#5b7fd6', yumus: '#ffb199', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c', resho: '#e9a3a3', kurt: '#a9c6b4', schoki: '#ffc2d4' };
 const BILDER = {}; let gewaehlt = false; // Vorschaubilder der Figuren; gewaehlt = in diesem Besuch schon eine Figur ausgesucht
 const NACH = [0, -Math.PI / 2, Math.PI, Math.PI / 2], WINKEL = 0.27, NEIG = 0.9, TAN = Math.tan(11 * Math.PI / 180);
 const schoen = n => n.replace(/[Şş]/g, z => `<i class="h-s${z === 'ş' ? ' k' : ''}">${z}</i>`); // Fredoka hat kein Ş: Es wird aus S und Häkchen gebaut (app.css)
@@ -97,15 +97,16 @@ export default function (feld, api) {
     const x = studio.b.getContext('2d'); x.drawImage(cv, 0, cv.height - n, n, n, 0, 0, 200, 200); BILDER[id] = studio.b.toDataURL('image/png'); f.weg(); const i = start0.querySelector(`[data-f="${id}"] img`); if (i) i.src = BILDER[id]; return true;
   }
   /* Resho: Egal was passiert, danach fällt ein Klavier auf ihn. Kein Tusch, keine Warnung. AUFPRALL = Sekunden nach dem Unglück */
-  const AUFPRALL = { auto: 0.8, zug: 1.25, adler: 0.65 }, eigen = {};
+  const AUFPRALL = { auto: 0.8, zug: 1.25, adler: 0.65 }, LANDUNG = { auto: 1.35, zug: 1.6, adler: 1.3 }, eigen = {};
   /* Allein: Die Autos der Reihe machen Platz und bleiben dann vor dem Klavier stehen */
   function verkehr(q, s, x, wann) {
     const R = reihe(q.r); if (!solo || R.art !== 'strasse') return null; const frei = u => R.dinge.every(d => Math.abs(mitte(R, d, u) - x) > d.l / 2 + 1.25), such = (von, ja) => { let u = von; while (u < von + RUNDE && frei(u) !== ja) u += 0.02; return u; };
     let da = s.aus.t + wann; if (!frei(da)) da = such(s.aus.t, true) + 0.02; return { r: q.r, da, halt: such(da, false) - 0.02 };
   }
+  function lenke(V, i, s, a, wann) { if (!V) return; eigen[V.r] = a < wann ? s.aus.t + (V.da - s.aus.t) * a / wann : Math.min(V.halt, V.da + a - wann); if (a > wann && !V.hupt && eigen[V.r] >= V.halt) { V.hupt = true; if (i === ich) api.ton('hu_hupe'); } }
   function klavierFaellt(i, q, s, a) {
     const wann = AUFPRALL[q.art] || 1.5, G = s.f.g, R = reihe(q.r), nass = !AUFPRALL[q.art], A = s.klavier ||= klavier(); if (!s.aus.kl) { s.aus.kl = true; s.aus.v = verkehr(q, s, G.position.x, wann); sz.add(A.g, A.cay); A.g.visible = A.cay.visible = false; }
-    const V = s.aus.v; if (V) { eigen[V.r] = a < wann ? s.aus.t + (V.da - s.aus.t) * a / wann : Math.min(V.halt, V.da + a - wann); if (a > wann && !V.hupt && eigen[V.r] >= V.halt) { V.hupt = true; if (i === ich) api.ton('hu_hupe'); } }
+    lenke(s.aus.v, i, s, a, wann);
     const b = a - wann, x = s.aus.x, z = s.aus.z, y = nass ? -0.35 : HOEHE[R.art] + 0.03; if (b < -0.22) return; A.g.visible = true;
     if (b < 0) { const f = 1 + b / 0.22; A.g.position.set(nass ? G.position.x : x, y + 12 * (1 - f * f), z); A.g.rotation.set(0, 0, 0.05); A.beine.scale.y = 1; A.deckel.rotation.z = 0; return; }
     if (!s.aus.bums) { s.aus.bums = true; s.aus.kx = nass ? G.position.x : x; if (i === ich || Math.abs(s.z - S[ich].z) < 9) api.ton('hu_klavier'); if (nass) { krumen.los([s.aus.kx, -0.1, z], ['#ffffff', '#bdeeff', '#7fd8fb'], 34, 6, { g: 0.15, d: 0.9, hoch: 1.5 }); if (i === ich) api.ton('hu_platsch'); } else krumen.los([x, y + 0.1, z], ['#fdfbf4', '#101014', '#d9d2c0'], 9, 2.6, { g: 0.09, d: 0.7, breit: 1.2 }); if (i === ich) bebt = 0.45; }
@@ -113,6 +114,22 @@ export default function (feld, api) {
     A.g.position.set(X, y - 0.3 - weg - (nass ? b * b * 1.6 : 0), z); A.g.rotation.set(0, 0, nass ? 0.05 + b * 0.3 : 0.045); A.g.visible = weg < 1 && (!nass || b < 1.1);
     if (nass) { G.visible = false; if (s.reifen) { A.cay.visible = true; A.cay.position.copy(s.reifen.position); A.cay.position.y -= 0.12; } } // zurück bleiben der Schwimmreifen und der Çay
     else { G.visible = weg < 0.1; G.position.set(X, y, z); G.rotation.set(0, Math.PI, 0); const K = s.f.koerper; K.position.y = 0; K.rotation.set(0, 0, 0); K.scale.set(2.1, 0.05, 1.7); s.f.teile.forEach(o => { if (o.art === 'halt' || o.art === 'rauch') o.n.visible = false; }); A.cay.visible = weg < 0.1; A.cay.position.set(X + (X > 2.5 ? -1.02 : 1.02), y - 0.02, z + 0.12); }
+  }
+  /* Schokolade Dilek: Ein Bär hüpft herbei, hebt sie hoch, frisst sie in drei Bissen, reibt sich den Bauch und hüpft wieder davon */
+  function baerKommt(i, q, s, a, n) {
+    const wann = LANDUNG[q.art] || 1.75, G = s.f.g, K = s.f.koerper, R = reihe(q.r), nass = !LANDUNG[q.art], A = s.baer ||= baer(); if (!s.aus.b) { s.aus.b = { biss: 0, tapp: 0 }; s.aus.v = verkehr(q, s, G.position.x, wann); sz.add(A.g); A.g.visible = false; }
+    lenke(s.aus.v, i, s, a, wann); const M = s.aus.b, b = a - wann, ton = t => { if (i === ich || Math.abs(s.z - S[ich].z) < 9) api.ton(t); }; if (b < -0.9) return; A.g.visible = true;
+    if (M.x === undefined || b < 0) { M.gx = nass ? G.position.x : s.aus.x; M.x = Math.max(-3.6, Math.min(3.6, M.gx)); } const seite = M.x > 0 ? -1 : 1, y = nass ? -0.75 : HOEHE[R.art], hin = 1 - Math.max(0, -b) / 0.9, fort = Math.max(0, b - 2.15), weit = b < 0 ? 1 - hin : fort / 0.9, sprung = weit * 3 % 1, z = s.aus.z - 0.42;
+    A.g.position.set(M.x + seite * weit * 7.5, zwischen(y, 0, Math.min(1, weit * 3)) + (weit > 0 ? 4 * sprung * (1 - sprung) * 1.7 : 0), z + weit * 1.2); A.g.visible = weit < 1.5; if (b < 0) { const p = Math.floor(hin * 3); if (p > M.tapp) { M.tapp = p; ton('hu_tapps'); } }
+    const blick = b < 0 ? seite * Math.PI / 2 : fort ? -seite * Math.PI / 2 : Math.PI; let d = (blick - (M.dreh ?? blick)) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; M.dreh = (M.dreh ?? blick) + d * 0.25; A.g.rotation.set(0, M.dreh, 0);
+    if (b < 0) { for (const m of A.arme) m.rotation.x = Math.sin(hin * 19) * 0.5; return; }
+    if (!M.da) { M.da = true; ton('hu_tapps'); if (i === ich) bebt = 0.4; if (nass) { ton('hu_platsch'); krumen.los([M.x, -0.1, z], ['#ffffff', '#bdeeff', '#7fd8fb'], 30, 5, { g: 0.14, d: 0.9, hoch: 1.4 }); } if (s.reifen) M.ring = [s.reifen.position.x, s.reifen.position.z]; }
+    // hochheben und fressen: 0 bis 0.35 anheben, dann drei Bisse
+    const auf = weich(Math.min(1, b / 0.35)), bisse = b < 0.5 ? 0 : b < 0.85 ? 1 : b < 1.2 ? 2 : 3, satt = b > 1.3; if (bisse > M.biss) { M.biss = bisse; ton('hu_mampf'); krumen.los([M.x, y + 1.35, z + 0.75], ['#7a4424', '#94562f', '#5a2f17', '#ff6f9f'], 11, 2.4, { g: 0.09, d: 0.6 }); }
+    if (satt && !M.satt && b > 1.6) { M.satt = true; ton('hu_ruelps'); krumen.los([M.x, y + 1.7, z + 0.6], ['#ff4f7f', '#ff9cc0', '#ffd0de'], 12, 1.6, { g: 0.13, d: 1.1, schwer: -1.5 }); }
+    G.visible = bisse < 3; G.position.set(zwischen(M.gx, M.x, auf), zwischen(nass ? G.position.y : y, y + 0.85, auf), zwischen(s.aus.z, z + 0.82, auf)); G.rotation.set(0, Math.PI, 0); K.position.y = 0; K.rotation.set(0, 0, 0); const f = 0.85; K.scale.set(f, f * [1, 0.66, 0.34, 0.1][bisse] * (q.art === 'auto' ? Math.max(0.1, auf) : 1), f); s.f.teile.forEach(o => { if (o.art === 'herz') o.n.visible = false; });
+    const kaut = b > 0.45 && b < 1.5 ? Math.sin(n * 26) * 0.08 : 0; A.kopf.rotation.x = kaut + (satt && b < 2.1 ? -0.12 : 0); A.bauch.scale.set(1 + Math.min(1, M.biss / 3) * 0.12, 1, 1 + M.biss * 0.6);
+    A.arme.forEach((m, k) => { m.rotation.x = satt ? 0.85 + Math.sin(n * 9 + k * 3) * 0.12 : 1.5 * auf; m.rotation.z = (k ? -1 : 1) * (satt ? 0.55 : 0.35 * auf); });
   }
   /* Eine Figur zeichnen: Sprung, Drift, Drehung und die verschiedenen Enden */
   function zeichne(i, t, n, dt) {
@@ -123,12 +140,12 @@ export default function (feld, api) {
     if (k >= 1 && !s.gelandet && s.nr) { s.gelandet = true; if (!q.nass) { if (R.art === 'fluss' || R.art === 'rosen') { welt.tauche(q.r, zx, t); if (i === ich) api.ton(R.art === 'fluss' ? 'hu_holz' : 'hu_blatt'); } else krumen.los([s.x, s.y + 0.05, s.z], R.art === 'wiese' ? ['#c9ee7a', '#8cc63c'] : ['#aeb4c2', '#858b9b'], i === ich ? 5 : 3, 1.5, { g: 0.07, d: 0.35, breit: 0.5 }); } }
     let d = ((offen && i === ich ? Math.PI + WINKEL + Math.sin(n * 1.1) * 0.4 : s.soll) - s.dreh) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; s.dreh += d * Math.min(1, dt * (offen ? 7 : 26));
     G.visible = i === ich || !offen; G.position.set(s.x - Math.sin(s.soll) * B, s.y + h * 0.5, s.z - Math.cos(s.soll) * B); G.rotation.set(0, s.dreh, 0); G.scale.setScalar(1); pose(s.f, h, seit, n + i * 3.1); if (i === ich && druck && k >= 1 && spielt()) s.f.koerper.scale.set(1.12, 0.78, 1.12);
-    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, t: q.tot, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper, resho = q.f === 'resho';
+    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, t: q.tot, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper, resho = q.f === 'resho', extra = resho || q.f === 'schoki';
     if (q.art === 'auto') { G.position.set(s.aus.x, HOEHE.strasse + 0.01, s.aus.z); const f = Math.min(1, a / 0.07); K.scale.set(1 + f * 0.5, 1 - f * 0.93, 1 + f * 0.5); K.rotation.set(0, 0, 0); }
-    else if (q.art === 'zug' && resho) { const f = Math.min(1, a / 0.95); G.position.set(s.aus.x, HOEHE.gleis + 0.03 + 9 * f * (1 - f) * 1.6, s.aus.z); K.rotation.set(f * Math.PI * 6, 0, f * Math.PI * 4); if (f === 1) K.scale.set(1.5, 0.07, 1.5); } // hoch und wieder herunter
+    else if (q.art === 'zug' && extra) { const f = Math.min(1, a / 0.95); G.position.set(s.aus.x, HOEHE.gleis + 0.03 + 9 * f * (1 - f) * 1.6, s.aus.z); K.rotation.set(f * Math.PI * 6, 0, f * Math.PI * 4); if (f === 1) K.scale.set(1.5, 0.07, 1.5); } // hoch und wieder herunter
     else if (q.art === 'zug') { G.position.set(s.aus.x + R.ri * a * 4.2, 0.2 + a * 10.5 - a * a * 8.5, s.aus.z + a * 0.8); K.rotation.set(a * 7, 0, -R.ri * a * 13); G.visible = a < 1.3; /* in hohem Bogen davon */ }
-    else if (q.art === 'adler' && resho) { // der Adler kommt zu spät, schaut kurz und fliegt wieder
-      const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); const f = weich(Math.min(1, a / 0.6)), g = Math.max(0, a - 2.1); A.g.visible = g < 2; A.schlag(n, 1); A.g.position.set(s.aus.x + (1 - f) * -3 - 0.5 - g * 3, s.aus.y + 2.1 + (1 - f) * 7 + Math.sin(n * 5) * 0.06 + g * g * 4, s.aus.z - 1.9 - (1 - f) * 10 - g * 5); A.g.rotation.set(g ? 0 : 0.25 * f, Math.PI + (g ? 2.6 : 0), 0);
+    else if (q.art === 'adler' && extra) { // der Adler kommt zu spät, schaut kurz und fliegt wieder
+      const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); const f = weich(Math.min(1, a / 0.6)), g = Math.max(0, a - (resho ? 2.1 : 1.2)); A.g.visible = g < 2; A.schlag(n, 1); A.g.position.set(s.aus.x + (1 - f) * -3 - 0.5 - g * 3, s.aus.y + 2.1 + (1 - f) * 7 + Math.sin(n * 5) * 0.06 + g * g * 4, s.aus.z - 1.9 - (1 - f) * 10 - g * 5); A.g.rotation.set(g ? 0 : 0.25 * f, Math.PI + (g ? 2.6 : 0), 0);
     }
     else if (q.art === 'adler') {
       const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); A.g.visible = a < 3; A.schlag(n, a < 0.55 ? 0.35 : 1); const f = Math.min(1, a / 0.55), g = Math.max(0, a - 0.55); A.g.position.set(s.aus.x + (1 - f) * -3 + g * 1.2, s.aus.y + 1.32 + (1 - f) * (1 - f) * 9 + g * g * 5, s.aus.z - (1 - f) * 12 + g * 6.5); A.g.rotation.set(g ? 0.35 : -0.5 * (1 - f), Math.PI + (g ? -0.18 : 0), 0);
@@ -137,13 +154,13 @@ export default function (feld, api) {
       const f = Math.min(1, a / 0.3), auf = weich(Math.min(1, Math.max(0, (a - 0.62) / 0.35))), D = R.art === 'fluss' ? R.v * 0.6 : 0; G.position.set(s.aus.x + D * a, zwischen(s.aus.y - f * 1.15, -0.5 + Math.sin(n * 3) * 0.05, auf), s.aus.z); K.rotation.set(0, auf ? Math.sin(n * 1.4) * 0.5 : a * 7, auf * Math.sin(n * 2.6) * 0.12);
       const F = s.reifen ||= reifen(); if (!F.parent) sz.add(F); F.visible = auf > 0; F.position.set(G.position.x, G.position.y + 0.29, G.position.z); F.rotation.set(Math.sin(n * 2.6) * 0.08, n * 0.5, Math.sin(n * 3) * 0.08); if (auf && !s.aus.auf) { s.aus.auf = true; krumen.los([G.position.x, -0.1, s.aus.z], ['#ffffff', '#bdeeff'], 12, 2.4, { g: 0.1 }); }
     }
-    if (resho) klavierFaellt(i, q, s, a);
+    if (resho) klavierFaellt(i, q, s, a); else if (extra) baerKommt(i, q, s, a, n);
   }
   function ende(i, q, s, t) {
     const o = [s.x, 0.2, s.z], mein = i === ich, laut = (...l) => { if (mein) l.forEach(x => api.ton(x)); }; if (mein) bebt = q.art === 'zug' ? 0.6 : 0.35;
     if (q.art === 'auto') { laut('hu_hupe', 'hu_platt'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 16, 4.5, { g: 0.09, d: 0.8 }); }
     else if (q.art === 'zug') { laut('hu_platt', 'hu_zug'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 24, 7, { g: 0.11, d: 1 }); }
-    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); if (q.f !== 'resho') setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
+    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); if (q.f !== 'resho' && q.f !== 'schoki') setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
     else { laut('hu_platsch'); krumen.los([s.x, -0.15, s.z], ['#ffffff', '#bdeeff', '#7fd8fb'], 30, 5.2, { g: 0.14, d: 0.85, hoch: 1.5 }); }
   }
   function bild(ms) {
@@ -175,7 +192,7 @@ export default function (feld, api) {
   return {
     ohneLeiste: true,
     bildVon: i => BILDER[v?.sp[i]?.f],
-    endText: () => (solo ? (p.f === 'resho' && !neuerRekord ? `Klavier. ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
+    endText: () => (solo ? (['resho', 'schoki'].includes(p.f) && !neuerRekord ? `${p.f === 'resho' ? 'Klavier.' : 'Aufgefressen!'} ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
     neu(m) {
       const erst = !v, warWahl = v?.ph !== 'los'; v = m; const s = m.sp[ich];
       if (erst) {
@@ -193,7 +210,7 @@ export default function (feld, api) {
     raumNeu() { if (api.raum().status === 'ende') { musik(null); tipp(''); $('.h-wechsel').hidden = true; if (neuerRekord) merke('rekord', rekord); } },
     weg() {
       zu = true; cancelAnimationFrame(rf); musik(null); beob.disconnect(); wache(); H.forEach(([o, t, f]) => o.removeEventListener(t, f)); if (neuerRekord) merke('rekord', rekord);
-      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
+      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.baer?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
     }
   };
 }

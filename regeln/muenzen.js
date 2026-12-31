@@ -25,7 +25,7 @@ export const MUENZEN = {
   schere: { je: 4, hoechst: 3, sek: 4, text: 'Jede gewonnene Runde bringt eine Münze.', nach: s => (s.zeig && s.gew !== null ? [[s.gew, 1]] : []) }
 };
 export const SIEG = { menschen: 10, computer: 3 }; // kleiner Bonus für den Sieg
-export const TAG = { alles: 1500, computer: 800 }; // so viel zählt höchstens an einem Tag, davon gegen den Computer
+export const TAG = { alles: Infinity, computer: Infinity }; // so viel zählt höchstens an einem Tag, davon gegen den Computer. Seit 31.12.2026 auf Emres Wunsch ohne Grenze; je Runde gilt weiter hoechst
 export const gibtMuenzen = spiel => typeof spiel === 'string' && Object.hasOwn(MUENZEN, spiel);
 /* n gesammelte Münzen in dauer Sekunden: so viel kommt aufs Konto */
 export function lohn(spiel, n, dauer, sieg = 0) {
