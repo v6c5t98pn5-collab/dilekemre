@@ -10,19 +10,19 @@ const augen = (b, x, y, z, g = 0.09, f = S) => { for (const s of [-1, 1]) b.b(g,
 const paar = (b, w, h, d, f, x, y, z, rx = 0, ry = 0, rz = 0) => { for (const s of [-1, 1]) b.b(w, h, d, f, s * x, y, z, rx, s * ry, s * rz); return b; };
 const neu = () => new Bau();
 
-/* Wellensittich: Şeker, Pamuk und Yumuş haben denselben Bau. Farben: Kopf, Scheitel, Bauch, Brust, Wellen, Wachshaut, Backe, Punkte, Flügel, Flügelspitze, Schwanz oben und unten; ohne D keine Wellen */
+/* Wellensittich: Şeker, Pamuk und Yumuş haben denselben Bau. Farben: Kopf, Scheitel, Bauch, Brust, Wellen, Wachshaut, Backe, Punkte, Flügel, Flügelspitze, Schwanz oben und unten; ohne D keine Wellen, ohne P keine Punkte */
 function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr) {
   const k = neu().b(0.44, 0.46, 0.4, L, 0, 0.34, 0.02).b(0.4, 0.3, 0.06, B, 0, 0.32, -0.19);
   k.b(0.46, 0.36, 0.42, G, 0, 0.72, -0.02).b(0.38, 0.06, 0.34, H, 0, 0.92, -0.02).b(0.12, 0.09, 0.06, N, 0, 0.8, -0.24).b(0.12, 0.13, 0.1, '#f2a33a', 0, 0.7, -0.26).b(0.08, 0.06, 0.05, '#d9822a', 0, 0.63, -0.24); augen(k, 0.15, 0.77, -0.235);
   if (D) for (const [y, w] of [[0.86, 0.4], [0.78, 0.44], [0.7, 0.44], [0.62, 0.42]]) k.b(w, 0.026, 0.02, D, 0, y, 0.195).b(0.02, 0.026, 0.2, D, 0.232, y, 0.09).b(0.02, 0.026, 0.2, D, -0.232, y, 0.09); // Wellen am Hinterkopf
-  paar(k, 0.08, 0.06, 0.03, C, 0.17, 0.615, -0.225); for (const x of [-0.1, 0, 0.1]) k.b(0.04, 0.04, 0.03, P, x, 0.55, -0.22);
+  paar(k, 0.08, 0.06, 0.03, C, 0.17, 0.615, -0.225); if (P) for (const x of [-0.1, 0, 0.1]) k.b(0.04, 0.04, 0.03, P, x, 0.55, -0.22);
   paar(k, 0.12, 0.05, 0.18, '#e79aa0', 0.11, 0.03, -0.04).b(0.18, 0.08, 0.34, U, 0, 0.16, 0.34, 0.5).b(0.1, 0.05, 0.3, V, 0, 0.06, 0.52, 0.45);
   const fl = s => { const b = neu().b(0.08, 0.36, 0.36, F, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, E, s * 0.03, -0.34, 0.16); if (D) for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); return b; };
   mehr?.(k); return { k, t: [[fl(-1), [-0.24, 0.52, 0], 'fluegel', -1], [fl(1), [0.24, 0.52, 0], 'fluegel', 1]] };
 }
 /* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet), rauch, kette (pendelt), halt (in der Hand, r = schräg) */
 const PLAN = {
-  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', N: '#4f86ff', C: '#ffffff', P: S, F: '#fff0a0', E: '#7a8f3a', U: '#ffc91f', V: '#ffe04a' }),
+  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', N: '#4f86ff', C: '#ffffff', F: '#fff0a0', E: '#ffc91f', U: '#ffc91f', V: '#ffe04a' }),
   // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
   pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', P: '#3d92ea', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch
     k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05).b(0.47, 0.09, 0.43, '#8fd0f8', 0, 0.55, 0.0); }),
