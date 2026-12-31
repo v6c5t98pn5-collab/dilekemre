@@ -14,22 +14,32 @@ const neu = () => new Bau();
 const herzform = (b, f, x, y, z, g) => b.b(g * 1.7, g, g, f, x - g * 1.05, y + g, z).b(g * 1.7, g, g, f, x + g * 1.05, y + g, z).b(g * 5, g, g, f, x, y, z).b(g * 3, g, g, f, x, y - g, z).b(g, g, g, f, x, y - g * 2, z);
 
 /* Wellensittich: Şeker, Pamuk und Yumuş haben denselben Bau. Farben: Kopf, Scheitel, Bauch, Brust, Wellen, Wachshaut, Backe, Punkte, Flügel, Flügelspitze, Schwanz oben und unten; ohne D keine Wellen, ohne P keine Punkte */
-function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr) {
+function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr, aermel) {
   const k = neu().b(0.44, 0.46, 0.4, L, 0, 0.34, 0.02).b(0.4, 0.3, 0.06, B, 0, 0.32, -0.19);
   k.b(0.46, 0.36, 0.42, G, 0, 0.72, -0.02).b(0.38, 0.06, 0.34, H, 0, 0.92, -0.02).b(0.12, 0.09, 0.06, N, 0, 0.8, -0.24).b(0.12, 0.13, 0.1, '#f2a33a', 0, 0.7, -0.26).b(0.08, 0.06, 0.05, '#d9822a', 0, 0.63, -0.24); augen(k, 0.15, 0.77, -0.235);
   if (D) for (const [y, w] of [[0.86, 0.4], [0.78, 0.44], [0.7, 0.44], [0.62, 0.42]]) k.b(w, 0.026, 0.02, D, 0, y, 0.195).b(0.02, 0.026, 0.2, D, 0.232, y, 0.09).b(0.02, 0.026, 0.2, D, -0.232, y, 0.09); // Wellen am Hinterkopf
   paar(k, 0.08, 0.06, 0.03, C, 0.17, 0.615, -0.225); if (P) for (const x of [-0.1, 0, 0.1]) k.b(0.04, 0.04, 0.03, P, x, 0.55, -0.22);
   paar(k, 0.12, 0.05, 0.18, '#e79aa0', 0.11, 0.03, -0.04).b(0.18, 0.08, 0.34, U, 0, 0.16, 0.34, 0.5).b(0.1, 0.05, 0.3, V, 0, 0.06, 0.52, 0.45);
-  const fl = s => { const b = neu().b(0.08, 0.36, 0.36, F, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, E, s * 0.03, -0.34, 0.16); if (D) for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); return b; };
+  const fl = s => { const b = neu().b(0.08, 0.36, 0.36, F, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, E, s * 0.03, -0.34, 0.16); if (D && !aermel) for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); aermel?.(b, s); return b; };
   mehr?.(k); return { k, t: [[fl(-1), [-0.24, 0.52, 0], 'fluegel', -1], [fl(1), [0.24, 0.52, 0], 'fluegel', 1]] };
 }
+/* Strickpulli über dem Wellensittich: Farbe, Rippen, Bündchen; dazu passende Ärmel über den Flügeln */
+const pulli = (k, f, r, b) => { k.b(0.47, 0.36, 0.47, f, 0, 0.37, 0).b(0.485, 0.06, 0.485, b, 0, 0.19, 0); for (const s of [-1, 1]) for (let i = -3; i <= 3; i++) k.b(0.026, 0.3, 0.02, r, i * 0.066, 0.375, s * 0.236); };
+const strick = (f, r, b) => (q, s) => { q.b(0.1, 0.31, 0.39, f, s * 0.035, -0.12, 0.05).b(0.115, 0.055, 0.405, b, s * 0.035, -0.285, 0.05); for (let i = -2; i <= 2; i++) q.b(0.02, 0.26, 0.026, r, s * 0.083, -0.125, 0.05 + i * 0.075); };
 /* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet), rauch, kette (pendelt), halt (in der Hand, r = schräg), herz (schwebt herum) */
 const PLAN = {
-  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', N: '#ffab2e', C: '#ffffff', F: '#fff0a0', E: '#ffc91f', U: '#ffc91f', V: '#ffe04a' }),
+  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', N: '#ffab2e', C: '#ffffff', F: '#fff0a0', E: '#ffc91f', U: '#ffc91f', V: '#ffe04a' }, k => { // Partyhut: bunte Ringe, Punkte, Puschel und Gummiband
+    ['#ff4f9a', '#ffffff', '#3fb8ff', '#ffffff', '#ff4f9a', '#7a5cff'].forEach((f, i) => k.b(0.32 - i * 0.05, 0.07, 0.32 - i * 0.05, f, 0, 0.98 + i * 0.068, -0.02)); k.b(0.13, 0.1, 0.13, '#ffe14a', 0, 1.4, -0.02).b(0.08, 0.16, 0.08, '#ff9a2e', 0, 1.4, -0.02).b(0.18, 0.05, 0.05, '#ff9a2e', 0, 1.4, -0.02).b(0.05, 0.05, 0.18, '#ff9a2e', 0, 1.4, -0.02);
+    paar(k, 0.02, 0.4, 0.03, '#ff4f9a', 0.236, 0.75, -0.02); for (const [x, y, z] of [[-0.08, 0.98, -0.185], [0.08, 0.98, -0.185], [0, 1.117, -0.135]]) k.b(0.045, 0.045, 0.02, '#ffe14a', x, y, z); }),
   // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
-  pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', P: '#3d92ea', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch
-    k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05).b(0.47, 0.09, 0.43, '#8fd0f8', 0, 0.55, 0.0); }),
-  yumus: () => sittich({ G: '#fff5a3', H: '#fffbd2', L: '#86cffa', B: '#b4e3fd', D: '#4aa9e6', N: '#5aa9f0', C: '#ff9fb4', P: '#4aa9e6', F: '#fff5a3', E: '#86cffa', U: '#fff08a', V: '#5fb8ee' }),
+  pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch, dazu ein schwarzer Strickpulli mit Rollkragen
+    pulli(k, '#1e1d23', '#3a3943', '#131217'); k.b(0.5, 0.09, 0.48, '#26252c', 0, 0.545, -0.005); for (let i = -3; i <= 3; i++) k.b(0.026, 0.07, 0.02, '#42414c', i * 0.07, 0.545, -0.247).b(0.026, 0.07, 0.02, '#42414c', i * 0.07, 0.545, 0.237);
+    k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05); }, strick('#1e1d23', '#3a3943', '#131217')),
+  yumus: () => sittich({ G: '#fff5a3', H: '#fffbd2', L: '#86cffa', B: '#b4e3fd', D: '#4aa9e6', N: '#5aa9f0', C: '#ff9fb4', F: '#fff5a3', E: '#86cffa', U: '#fff08a', V: '#5fb8ee' }, k => { // Weihnachten: Zipfelmütze, roter Mantel mit Gürtel, grüner Schal
+    const R = '#d9202e', D = '#b01522'; k.b(0.47, 0.36, 0.47, R, 0, 0.37, 0).b(0.5, 0.07, 0.5, W, 0, 0.19, 0).b(0.07, 0.28, 0.02, W, 0, 0.37, -0.238).b(0.485, 0.065, 0.485, '#1c1a20', 0, 0.31, 0).b(0.12, 0.1, 0.03, '#ffd34a', 0, 0.31, -0.248).b(0.06, 0.045, 0.035, '#1c1a20', 0, 0.31, -0.25);
+    k.b(0.51, 0.085, 0.49, '#1f9a4c', 0, 0.54, -0.005).b(0.12, 0.2, 0.05, '#1f9a4c', 0.13, 0.43, -0.262).b(0.125, 0.03, 0.055, W, 0.13, 0.4, -0.262).b(0.125, 0.03, 0.055, W, 0.13, 0.345, -0.262);
+    k.b(0.52, 0.1, 0.48, W, 0, 0.94, -0.02).b(0.42, 0.12, 0.38, R, 0, 1.04, -0.02).b(0.32, 0.1, 0.3, R, 0.04, 1.14, 0).b(0.24, 0.09, 0.22, D, 0.12, 1.2, 0.02).b(0.18, 0.1, 0.16, R, 0.23, 1.17, 0.03).b(0.13, 0.13, 0.12, D, 0.31, 1.08, 0.03).b(0.14, 0.14, 0.14, W, 0.32, 0.98, 0.03); },
+  (q, s) => { q.b(0.1, 0.3, 0.39, '#d9202e', s * 0.035, -0.12, 0.05).b(0.125, 0.07, 0.41, W, s * 0.035, -0.28, 0.05); }),
   yusuf() {
     const R = '#ff8fc3', H = '#ffd3e6', D = '#f06aa8', k = neu().b(0.46, 0.4, 0.46, R, 0, 0.29, 0.04).b(0.32, 0.28, 0.05, H, 0, 0.28, -0.2).b(0.5, 0.42, 0.42, R, 0, 0.66, -0.06).b(0.26, 0.17, 0.08, H, 0, 0.56, -0.28).b(0.08, 0.055, 0.05, '#e0447f', 0, 0.635, -0.315).b(0.09, 0.07, 0.03, W, 0, 0.5, -0.31);
     augen(k, 0.165, 0.7, -0.275, 0.1); paar(k, 0.09, 0.05, 0.03, '#ff5f9f', 0.2, 0.585, -0.265); paar(k, 0.16, 0.1, 0.26, H, 0.14, 0.05, -0.1); paar(k, 0.12, 0.2, 0.12, D, 0.19, 0.32, -0.16); k.b(0.22, 0.2, 0.16, W, 0, 0.26, 0.32).b(0.14, 0.12, 0.08, '#fff4f9', 0, 0.28, 0.42);
