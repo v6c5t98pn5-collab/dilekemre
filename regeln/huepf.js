@@ -9,7 +9,8 @@ export const HUEPFER = { // Name und ein Satz zur Eigenheit; Modelle in spiele/h
   pamuk: ['Pamuk', 'Wellensittich, plustert sich auf'], yumus: ['Yumuş', 'Wellensittich, tanzt beim Warten'],
   fips: ['Fips', 'Fuchs mit Puschelschwanz'], funkel: ['Funkel', 'Drache, hustet Feuer'],
   lilli: ['Lilli', 'Einhorn mit Regenbogenmähne'], watschel: ['Watschel', 'Pinguin, wackelt beim Warten'], bommel: ['Bommel', 'Yeti, macht dicke Hüpfer'], flamme: ['Flämmchen', 'Phönix mit Glutfedern'],
-  blubbi: ['Blubbi', 'Axolotl, lächelt immer'], quax: ['Quax', 'Froschkönig, quakt laut'], knut: ['Knut', 'Capybara mit Orange'], mochi: ['Mochi', 'Panda, döst gern ein']
+  blubbi: ['Blubbi', 'Axolotl, lächelt immer'], quax: ['Quax', 'Froschkönig, quakt laut'], knut: ['Knut', 'Capybara mit Orange'], mochi: ['Mochi', 'Panda, döst gern ein'],
+  resho: ['Resho', 'Rabe, ist ein Piç'], kurt: ['Kurt', 'Wolf, ganz entspannter Kerl']
 };
 export const HALB = 4, SPRUNG = 0.12, RUNDE = 36, RAND = HALB + 1.25, ABSTAND = 5;
 export const ZUG = { v: 34, l: 15, vor: 1.75 }; // Tempo, Länge, Warnung vorher

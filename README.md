@@ -27,7 +27,7 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Hüpf rüber:** Vierzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut und Mochi.
+**Hüpf rüber:** Sechzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho und Wolf Kurt.
 Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
 von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
 
@@ -98,7 +98,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `spiele/begleiter.js` | Begleiter und wie sie in 3D-Spielen mitlaufen (`mitlaeufer`) |
 | `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
-| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die vierzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die sechzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
 | `spiele/knete.js` | Weiche, runde 3D-Formen: Kugeln und Rohre verschmelzen zu einer glatten Haut, dazu Lichtkante, Glanz und gemalte Muster |
 | `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, unsere Figuren samt Shop-Kleidung (`burgenfiguren.js`), Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |

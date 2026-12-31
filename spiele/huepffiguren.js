@@ -1,4 +1,4 @@
-/* Die vierzehn Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
+/* Die sechzehn Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
    Man sieht sie meist von hinten oben: Rücken, Ohren und Schwanz müssen sie verraten. */
 import * as T from '../vendor/three.js';
 import { Bau, STOFF } from './modelle.js';
@@ -20,7 +20,7 @@ function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr) {
   const fl = s => { const b = neu().b(0.08, 0.36, 0.36, F, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.26, E, s * 0.03, -0.34, 0.16); for (let i = 0; i < 4; i++) b.b(0.02, 0.03, 0.34, D, s * 0.075, -0.05 - i * 0.075, 0.05).b(0.07, 0.03, 0.02, D, s * 0.03, -0.05 - i * 0.075, 0.235); return b; };
   mehr?.(k); return { k, t: [[fl(-1), [-0.24, 0.52, 0], 'fluegel', -1], [fl(1), [0.24, 0.52, 0], 'fluegel', 1]] };
 }
-/* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet) */
+/* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet), rauch, kette (pendelt) */
 const PLAN = {
   seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', D: '#3b3524', N: '#4f86ff', C: '#6f7dff', P: S, F: '#fff0a0', E: '#7a8f3a', U: '#2f9fd8', V: '#2468c0' }),
   // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
@@ -95,6 +95,24 @@ const PLAN = {
     paar(k, 0.17, 0.15, 0.13, '#24232b', 0.23, 0.98, 0.0); paar(k, 0.2, 0.14, 0.26, '#24232b', 0.16, 0.07, -0.06); k.b(0.14, 0.12, 0.08, W, 0, 0.24, 0.28); paar(k, 0.07, 0.05, 0.02, '#ffb3c4', 0.22, 0.64, -0.255);
     const arm = s => { const b = neu().b(0.14, 0.32, 0.17, '#24232b', s * 0.04, -0.13, 0); if (s > 0) b.b(0.05, 0.5, 0.05, '#6fbf3a', 0.05, -0.12, -0.12, 0.25).b(0.055, 0.03, 0.055, '#4f9a26', 0.05, -0.1, -0.12, 0.25).b(0.14, 0.03, 0.08, '#4fae2c', 0.12, 0.12, -0.06, 0, 0.3, 0.4).b(0.12, 0.03, 0.07, '#63c23a', -0.03, 0.08, -0.07, 0, -0.3, -0.4); return b; };
     return { k, t: [[arm(-1), [-0.27, 0.5, -0.02], 'arm', -1], [arm(1), [0.27, 0.5, -0.02], 'arm', 1]] };
+  },
+  resho() { // Rabe mit Kappe verkehrt herum, Goldkette und frechem Blick
+    const N = '#23232f', D = '#15151d', B = '#3d4a86', L = '#5a4a92', R = '#d42f3c', G = '#ffc93a', k = neu().b(0.42, 0.46, 0.4, N, 0, 0.34, 0.02).b(0.34, 0.3, 0.05, '#30303f', 0, 0.32, -0.19).b(0.44, 0.34, 0.4, N, 0, 0.72, -0.02);
+    k.b(0.15, 0.12, 0.2, '#4a4a55', 0, 0.7, -0.3).b(0.12, 0.08, 0.12, '#3a3a45', 0, 0.68, -0.44).b(0.13, 0.05, 0.16, '#2c2c35', 0, 0.61, -0.28); paar(k, 0.13, 0.13, 0.03, '#ffe9a8', 0.13, 0.755, -0.225); paar(k, 0.06, 0.09, 0.03, S, 0.115, 0.745, -0.24); paar(k, 0.025, 0.03, 0.03, W, 0.135, 0.775, -0.247); paar(k, 0.17, 0.05, 0.05, D, 0.13, 0.825, -0.24, 0, 0, 0.3);
+    k.b(0.47, 0.13, 0.43, R, 0, 0.92, -0.01).b(0.36, 0.08, 0.34, '#e84a52', 0, 1.01, 0).b(0.06, 0.04, 0.06, W, 0, 1.06, 0).b(0.36, 0.05, 0.2, '#a81f2c', 0, 0.88, 0.29, 0.15).b(0.2, 0.06, 0.03, W, 0, 0.92, -0.23);
+    for (const [x, y] of [[-0.15, 0.54], [-0.09, 0.49], [0, 0.465], [0.09, 0.49], [0.15, 0.54]]) k.b(0.06, 0.06, 0.05, G, x, y, -0.215); k.b(0.11, 0.12, 0.04, '#ffdc6a', 0, 0.39, -0.23); for (const [x, y, z] of [[-0.12, 0.5, 0.2], [0.1, 0.44, 0.22], [-0.03, 0.36, 0.22], [0.13, 0.3, 0.21]]) k.b(0.12, 0.07, 0.03, y > 0.4 ? B : L, x, y, z);
+    paar(k, 0.13, 0.05, 0.2, '#4a4a55', 0.11, 0.03, -0.06); const sch = neu(); for (const x of [-1, 0, 1]) sch.b(0.14, 0.06, 0.38 - Math.abs(x) * 0.05, x ? N : D, x * 0.1, -Math.abs(x) * 0.02, 0.18, 0.25, x * 0.28).b(0.1, 0.03, 0.12, x ? B : L, x * 0.15, 0.01 - Math.abs(x) * 0.02, 0.28, 0.25, x * 0.28);
+    const fl = s => neu().b(0.08, 0.36, 0.36, N, s * 0.03, -0.16, 0.05).b(0.07, 0.12, 0.28, D, s * 0.03, -0.34, 0.16).b(0.03, 0.07, 0.3, B, s * 0.075, -0.1, 0.05).b(0.03, 0.06, 0.26, L, s * 0.075, -0.2, 0.08).b(0.03, 0.05, 0.22, B, s * 0.075, -0.29, 0.13);
+    return { k, t: [[fl(-1), [-0.24, 0.54, 0], 'fluegel', -1], [fl(1), [0.24, 0.54, 0], 'fluegel', 1], [sch, [0, 0.24, 0.18], 'schwanz', 1]] };
+  },
+  kurt() { // Wolf: rechts die Zigarette, links die Gebetskette (Tespih)
+    const G = '#7d8796', D = '#59616f', H = '#d9dee6', k = neu().b(0.46, 0.44, 0.42, G, 0, 0.34, 0.02).b(0.3, 0.36, 0.05, H, 0, 0.35, -0.2).b(0.5, 0.36, 0.4, G, 0, 0.74, -0.04).b(0.44, 0.07, 0.34, D, 0, 0.91, 0.0).b(0.26, 0.17, 0.2, H, 0, 0.64, -0.32).b(0.2, 0.05, 0.2, G, 0, 0.74, -0.32).b(0.1, 0.08, 0.06, S, 0, 0.72, -0.43).b(0.15, 0.025, 0.03, '#4a3038', 0.03, 0.6, -0.425);
+    augen(k, 0.155, 0.785, -0.25, 0.085, '#3a2a12'); paar(k, 0.13, 0.055, 0.045, D, 0.155, 0.835, -0.25); paar(k, 0.12, 0.2, 0.2, H, 0.25, 0.62, -0.08); k.b(0.54, 0.1, 0.46, D, 0, 0.54, 0.02); paar(k, 0.09, 0.4, 0.05, '#2f4a3c', 0.17, 0.34, -0.225); k.b(0.5, 0.36, 0.06, '#2f4a3c', 0, 0.34, 0.23).b(0.3, 0.05, 0.03, '#ffc93a', 0, 0.38, 0.265); paar(k, 0.19, 0.12, 0.26, D, 0.13, 0.06, -0.05);
+    const ohr = () => neu().b(0.16, 0.12, 0.1, G, 0, 0.05, 0).b(0.11, 0.09, 0.09, G, 0, 0.14, 0).b(0.06, 0.07, 0.08, D, 0, 0.21, 0).b(0.08, 0.1, 0.02, '#e7b9b9', 0, 0.07, -0.05), sch = neu().b(0.16, 0.16, 0.22, D, 0, 0, 0.08).b(0.24, 0.24, 0.26, G, 0, 0.02, 0.26).b(0.16, 0.16, 0.14, H, 0, 0.04, 0.43);
+    const arm = s => { const b = neu().b(0.15, 0.3, 0.18, G, s * 0.05, -0.12, 0).b(0.16, 0.13, 0.19, D, s * 0.06, -0.3, -0.02); if (s > 0) b.b(0.055, 0.055, 0.2, W, 0.09, -0.29, -0.2).b(0.057, 0.057, 0.07, '#e8963c', 0.09, -0.29, -0.12); return b; };
+    const kette = neu(), n = 13; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; kette.b(0.062, 0.062, 0.062, i % 4 === 0 ? '#ffd76a' : '#c2481f', Math.sin(a) * 0.03, -0.16 + Math.cos(a) * 0.16, Math.sin(a) * 0.12); } kette.b(0.05, 0.1, 0.05, '#ffd76a', 0, -0.38, 0).b(0.07, 0.11, 0.07, '#7a1f2a', 0, -0.47, 0);
+    const rauch = () => neu().b(0.09, 0.09, 0.09, '#f2f4f8', 0, 0, 0).b(0.06, 0.06, 0.06, '#dde2ea', 0.05, 0.05, 0.02);
+    return { k, t: [[ohr(), [-0.16, 0.9, -0.02], 'ohr', -1], [ohr(), [0.16, 0.9, -0.02], 'ohr', 1], [sch, [0, 0.26, 0.24], 'schwanz', 1], [arm(-1), [-0.26, 0.54, -0.02], 'arm', -1], [arm(1), [0.26, 0.54, -0.02], 'arm', 1], [neu().b(0.062, 0.062, 0.05, '#ff5a1e', 0.09, -0.29, -0.31), [0.26, 0.54, -0.02], 'arm', 1, 1], [kette, [-0.36, 0.28, -0.14], 'kette', -1], ...[0, 1, 2].map(i => [rauch(), [0.36, 0.5, -0.32], 'rauch', 1, i / 3])] };
   }
 };
 const lager = new Map();
@@ -107,19 +125,21 @@ function formen(id) {
 /* Figur: g steht auf dem Feld, koerper wird gestaucht und gedreht. geist = leicht durchsichtig für die Mitspieler */
 export function figur(id, geist = false) {
   const F = formen(id), stoff = geist ? new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62 }) : KLOTZ, glut = geist ? stoff : STOFF.licht, koerper = new T.Group(), g = new T.Group(), netz = (q, m) => { const n = new T.Mesh(q, m); n.castShadow = true; return n; };
-  koerper.add(netz(F.k, stoff)); const teile = F.t.map(({ g: q, o, art, s, q: r }) => { const n = netz(q, art === 'glut' ? glut : stoff); n.position.set(...o); koerper.add(n); return { n, art, s, r, y: o[1] }; });
+  koerper.add(netz(F.k, stoff)); const teile = F.t.map(({ g: q, o, art, s, q: r }) => { const n = netz(q, art === 'glut' || art === 'arm' && r ? glut : stoff); n.position.set(...o); koerper.add(n); return { n, art, s, r, y: o[1] }; });
   g.add(koerper); return { id, g, koerper, teile, geist, weg() { if (geist) stoff.dispose(); g.removeFromParent(); } };
 }
 /* Bewegung: h = Höhe im Sprung 0 bis 1, seit = Sekunden seit der Landung, t = Uhr. Jede Figur wartet auf ihre Art. */
 export function pose(f, h, seit, t) {
   const K = f.koerper, wart = Math.min(1, Math.max(0, seit - 0.4)), dick = f.id === 'bommel' ? 1.5 : 1, federt = seit < 0.26 ? Math.sin(seit / 0.26 * PI) * (1 - seit / 0.26) * 0.42 * dick : 0; let y = 1 + h * 0.14 - federt, rz = 0, rx = 0, hoch = 0, bausch = 1;
-  if (f.id === 'watschel') rz = Math.sin(t * 7) * 0.12 * wart; else if (f.id === 'bommel') y += Math.sin(t * 3) * 0.035 * wart; else if (f.id === 'mochi') rx = wart * Math.max(0, Math.sin(t * 0.9)) * -0.16; else if (f.id === 'seker') hoch = Math.abs(Math.sin(t * 6)) * 0.05 * wart * (Math.sin(t * 1.3) > 0 ? 1 : 0); else if (f.id === 'pamuk') { const b = Math.max(0, Math.sin(t * 1.5)) ** 3 * wart; bausch = 1 + b * 0.17 + b * Math.sin(t * 38) * 0.02; } else if (f.id === 'yumus') { rz = Math.sin(t * 4.2) * 0.15 * wart; hoch = Math.abs(Math.sin(t * 4.2)) * 0.05 * wart; } else if (f.id === 'quax') y += Math.max(0, Math.sin(t * 5)) * 0.07 * wart; else y += Math.sin(t * 4) * 0.018 * wart;
+  if (f.id === 'watschel') rz = Math.sin(t * 7) * 0.12 * wart; else if (f.id === 'bommel') y += Math.sin(t * 3) * 0.035 * wart; else if (f.id === 'mochi') rx = wart * Math.max(0, Math.sin(t * 0.9)) * -0.16; else if (f.id === 'seker') hoch = Math.abs(Math.sin(t * 6)) * 0.05 * wart * (Math.sin(t * 1.3) > 0 ? 1 : 0); else if (f.id === 'pamuk') { const b = Math.max(0, Math.sin(t * 1.5)) ** 3 * wart; bausch = 1 + b * 0.17 + b * Math.sin(t * 38) * 0.02; } else if (f.id === 'yumus') { rz = Math.sin(t * 4.2) * 0.15 * wart; hoch = Math.abs(Math.sin(t * 4.2)) * 0.05 * wart; } else if (f.id === 'kurt') { rx = -0.07 * wart; rz = Math.sin(t * 1.4) * 0.035 * wart; } else if (f.id === 'resho') { rz = Math.sin(t * 2.6) * 0.07 * wart; rx = Math.max(0, Math.sin(t * 5.2)) * -0.08 * wart; } else if (f.id === 'quax') y += Math.max(0, Math.sin(t * 5)) * 0.07 * wart; else y += Math.sin(t * 4) * 0.018 * wart;
   K.scale.set(bausch / Math.sqrt(y), y * (0.5 + bausch / 2), bausch / Math.sqrt(y)); K.rotation.set(rx, 0, rz); K.position.y = hoch;
   for (const q of f.teile) {
     const r = q.n.rotation;
     if (q.art === 'ohr') { r.x = -h * 0.9 + federt * 1.6 + (f.id === 'yusuf' ? Math.max(0, Math.sin(t * 2.3 + q.s)) * 0.32 * wart : 0); r.z = -q.s * (0.12 + h * 0.2) + (f.id === 'blubbi' ? Math.sin(t * 3) * 0.12 * q.s : 0); }
     else if (q.art === 'fluegel') r.z = q.s * ((q.r || 0) + (h > 0 ? 1.15 + Math.sin(t * 46) * 0.75 : f.id === 'watschel' ? 0.25 + Math.sin(t * 7) * 0.12 * wart : f.id === 'funkel' ? Math.sin(t * 4) * 0.14 : 0.06 + Math.max(0, Math.sin(t * 1.7)) * Math.abs(Math.sin(t * 24)) * 0.35 * wart));
-    else if (q.art === 'arm') { r.z = q.s * (0.08 + h * 1.5); r.x = f.id === 'mochi' && q.s > 0 ? -0.3 - wart * 0.25 : 0; }
+    else if (q.art === 'arm') { r.z = q.s * (0.08 + h * 1.5); r.x = f.id === 'mochi' && q.s > 0 ? -0.3 - wart * 0.25 : f.id === 'kurt' && q.s > 0 ? 0.55 : 0; }
+    else if (q.art === 'kette') { r.y = 0.95; r.x = Math.sin(t * 3.2) * 0.42 * (1 - h) - h * 0.9; r.z = -h * 0.5; q.n.position.y = q.y + h * 0.16; }
+    else if (q.art === 'rauch') { const u = (t * 0.45 + q.r) % 1, g = h ? 0 : Math.sin(u * PI) * (0.6 + u * 0.8); q.n.visible = g > 0.05; q.n.scale.setScalar(Math.max(0.05, g)); q.n.position.y = q.y + u * 0.6; r.y = u * 2; }
     else if (q.art === 'schwanz') { r.y = Math.sin(t * (h ? 20 : 5)) * 0.24; r.x = -h * 0.5; }
     else if (q.art === 'frucht') { q.n.position.y = q.y + h * 0.2 + federt * 0.12; r.y = t * 0.5; }
     else if (q.art === 'glut') { const s = 1 + Math.sin(t * 17) * 0.05 + Math.sin(t * 29) * 0.03; q.n.scale.set(1, s, s); if (q.r) r.x = Math.sin(t * 5) * 0.09 - h * 0.4; }
