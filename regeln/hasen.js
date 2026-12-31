@@ -12,12 +12,12 @@ import { EP, boni, epGut, stufeVon } from './hasenstufen.js';
 export const LEBEN = 100, ROLLEN = 3, FAUST = { takt: 0.42, weit: 2.9, schaden: 24 }, WOLF = { klein: { hp: 42, v: 5.1, biss: 8, m: 0.55 }, mittel: { hp: 85, v: 4.5, biss: 13, m: 0.8 }, gross: { hp: 170, v: 3.7, biss: 21, m: 1.15 },
   frost: { hp: 100, v: 5.5, biss: 11, m: 0.65 }, schatten: { hp: 190, v: 4.9, biss: 16, m: 0.9 }, alpha: { hp: 420, v: 4.1, biss: 26, m: 1.35 }, klon: { hp: 150, v: 5, biss: 13, m: 1.6 } }, ARTEN = Object.keys(WOLF), GUNDI = { mass: 2.15, r: 0.85 };
 export const FLUCH = ['blind', 'langsam', 'gift'], FLUCHZEIT = 7, VORLAUF = { kratzen: 0.6, beissen: 0.75, stein: 0.75, brocken: 1.35, ak: 0.9, fluch: 1.15, sprung: 0.7 };
-const RUHE = 0.6; // So schnell läuft Gundis Uhr zwischen zwei Angriffen. Früher stand er an Hindernissen die halbe Zeit starr; seit er durchläuft, hält das den Kampf gleich schwer
+const RUHE = 0.72; // So schnell läuft Gundis Uhr zwischen zwei Angriffen. Früher stand er an Hindernissen die halbe Zeit starr; seit er durchläuft, hält das den Kampf im Zaum. Am 31.12.2026 auf Emres Wunsch von 0.6 erhöht
 export const ZWISCHEN = 21.5; // so lange dauert die Szene zwischen Gundi und dem vierten Rudel
-const DAUER = 780, DAUER2 = 900, WELLEN = [[5, 2, 0], [5, 3, 1], [4, 5, 3], [6, 2, 0], [6, 4, 1], [6, 6, 2]], LOHN = { klein: 60, mittel: 90, gross: 150, frost: 90, schatten: 130, alpha: 250, klon: 40 }, HP = [0, 1650, 2950, 4500, 5800], VORRAT = 40;
-const GWUCHT = [0, 1.04, 1.08, 1.2, 1.25]; // Gundis Schaden je Spielerzahl: Faktor auf jeden seiner Angriffe
+const DAUER = 780, DAUER2 = 900, WELLEN = [[5, 2, 0], [5, 3, 1], [4, 5, 3], [6, 2, 0], [6, 4, 1], [6, 6, 2]], LOHN = { klein: 60, mittel: 90, gross: 150, frost: 90, schatten: 130, alpha: 250, klon: 40 }, HP = [0, 1850, 3300, 5050, 6500], VORRAT = 40;
+const GWUCHT = [0, 1.07, 1.1, 1.24, 1.29]; // Gundis Schaden je Spielerzahl: Faktor auf jeden seiner Angriffe
 /* Gundi und Sirto wachsen mit der Stufe der Spieler ein Stück mit: so viel mehr Leben und Schaden je Stufe über 1 (Durchschnitt der Mitspieler, gilt ab dem Erscheinen). 0 = aus */
-const STUFENWUCHS = { gundi: { leben: 0.02, schaden: 0.02 }, sirto: { leben: 0.008, schaden: 0.005 } };
+const STUFENWUCHS = { gundi: { leben: 0.022, schaden: 0.021 }, sirto: { leben: 0.01, schaden: 0.007 } };
 /* Je nach Spielerzahl: zusätzliche kleine, mittlere und große Wölfe je Rudel; so viele sind höchstens gleichzeitig da (der Rest kommt nach, sobald Platz ist) */
 const MEHR = [[0, 0, 0], [-1, -1, -1], [2, 1, 0], [4, 2, 1], [5, 3, 1]], GLEICHZEITIG = [0, 9, 14, 17, 19];
 const rund = v => Math.round(v * 100) / 100, R = p => p.map(rund), lebt = m => m.tot <= 0, weite = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), zu = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[2] - a[2]));
@@ -172,17 +172,18 @@ function gundi(s, dt, K) {
     if (T.art === 'wandel') { if (T.t <= 0) G.tut = null; return; }
     if (T.phase !== 'tut' && T.art !== 'sprung') { const soll = zu(G.p, z.p); G.p[3] += Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3])) * Math.min(1, dt * 6); }
     if (T.art === 'ak' && T.t <= 0) { // Feuerstoß
-      T.phase = 'tut'; T.n ??= 16 + s.sp.length * 2; T.cd = (T.cd ?? 0) - dt; const soll = zu(G.p, z.p); G.p[3] += Math.max(-1.9 * dt, Math.min(1.9 * dt, Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3]))));
+      T.phase = 'tut'; T.n ??= 18 + s.sp.length * 2; T.cd = (T.cd ?? 0) - dt; const soll = zu(G.p, z.p); G.p[3] += Math.max(-1.9 * dt, Math.min(1.9 * dt, Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3]))));
       while (T.cd <= 0 && T.n > 0) { T.cd += 0.105; T.n--; const o = [G.p[0] - Math.sin(G.p[3]) * 1.3, 2.7, G.p[2] - Math.cos(G.p[3]) * 1.3], d = weite(G.p, z.p) || 1, w = G.p[3] + (Math.random() - 0.5) * 0.11, h = (z.p[1] + 0.95 * hoch(z) - 2.7) / d + (Math.random() - 0.5) * 0.06, l = Math.hypot(1, h), r = [-Math.sin(w) / l, h / l, -Math.cos(w) / l], wand = strahl(o, r, K, 60); let t = wand, wen = -1;
         s.sp.forEach((m, i) => { if (!lebt(m)) return; const f = hoch(m), v = [m.p[0] - o[0], m.p[1] + 0.9 * f - o[1], m.p[2] - o[2]], a = v[0] * r[0] + v[1] * r[1] + v[2] * r[2]; if (a > 0 && a < t && Math.hypot(v[0] - r[0] * a, v[2] - r[2] * a) < 0.42 && Math.abs(v[1] - r[1] * a) < 0.95 * f) { t = a; wen = i; } });
         meld(s, 'ak', { o: R(o), z: R(o.map((q, k) => q + r[k] * t)), g: wen >= 0 ? 1 : 0 }); if (wen >= 0) gverletzt(s, wen, 7, 'ak'); if (G.tut !== T) return; }
       if (T.n <= 0) { G.tut = null; G.pause = 1.1; } return;
     }
-    if (T.art === 'sprung') { const x = T.nach[0] - T.von[0], q = T.nach[2] - T.von[2], k = Math.min(1, 1 - T.t / VORLAUF.sprung); G.k.x = T.von[0] + x * k; G.k.z = T.von[2] + q * k; G.p = [G.k.x, Math.sin(k * Math.PI) * 2.2, G.k.z, G.p[3]]; if (T.t <= 0) { G.p[1] = 0; G.tut = null; G.pause = 0.9; meld(s, 'landet', { p: R(G.p) }); s.sp.forEach((m, i) => { if (weite(m.p, G.p) < 2.7 && m.p[1] < 1.6) gverletzt(s, i, 30, 'biss'); }); } return; }
+    if (T.art === 'sprung') { const x = T.nach[0] - T.von[0], q = T.nach[2] - T.von[2], k = Math.min(1, 1 - T.t / VORLAUF.sprung); G.k.x = T.von[0] + x * k; G.k.z = T.von[2] + q * k; G.p = [G.k.x, Math.sin(k * Math.PI) * 2.2, G.k.z, G.p[3]]; if (T.t <= 0) { G.p[1] = 0; G.tut = null; G.pause = 0.9; meld(s, 'landet', { p: R(G.p) }); s.sp.forEach((m, i) => { if (weite(m.p, G.p) < 2.7 && m.p[1] < 1.6) gverletzt(s, i, 30, 'biss'); });
+      if (!G.tut && !T.zwei && lebt(z) && weite(z.p, G.p) < 10 && Math.random() < 0.35) { G.tut = { art: 'beissen', t: VORLAUF.beissen * 0.8, i: T.i, zwei: 1 }; meld(s, 'tut', { art: 'beissen', i: T.i }); } } return; } // setzt oft gleich noch einmal nach
     if (T.t > 0) return;
     G.tut = null; G.pause = [0.75, 0.8, 0.7][G.phase]; G.um *= Math.random() < 0.5 ? -1 : 1;
-    if (T.art === 'kratzen') { meld(s, 'hieb', { p: R(G.p) }); s.sp.forEach((m, i) => { const a = zu(G.p, m.p) - G.p[3]; if (weite(m.p, G.p) < 3.9 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.15) gverletzt(s, i, 24, 'kratzen'); }); }
-    if (T.art === 'beissen') { const d = weite(G.p, z.p), f = Math.max(0, d - 1) / (d || 1); let n = [G.p[0] + (z.p[0] - G.p[0]) * f, 0, G.p[2] + (z.p[2] - G.p[2]) * f]; const q = freiBei(K, n[0], n[2], GUNDI.r); n = q && Math.hypot(q[0] - n[0], q[1] - n[2]) < 1.6 ? [q[0], 0, q[1]] : [G.k.x, 0, G.k.z]; G.tut = { art: 'sprung', t: VORLAUF.sprung, von: [...G.p], nach: n, i: T.i }; }
+    if (T.art === 'kratzen') { meld(s, 'hieb', { p: R(G.p) }); s.sp.forEach((m, i) => { const a = zu(G.p, m.p) - G.p[3]; if (weite(m.p, G.p) < 3.9 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.15) gverletzt(s, i, 24, 'kratzen'); }); if (!G.tut && !T.zwei && Math.random() < 0.3) { G.tut = { art: 'kratzen', t: VORLAUF.kratzen * 0.8, i: T.i, zwei: 1 }; meld(s, 'tut', { art: 'kratzen', i: T.i }); } }
+    if (T.art === 'beissen') { const d = weite(G.p, z.p), f = Math.max(0, d - 1) / (d || 1); let n = [G.p[0] + (z.p[0] - G.p[0]) * f, 0, G.p[2] + (z.p[2] - G.p[2]) * f]; const q = freiBei(K, n[0], n[2], GUNDI.r); n = q && Math.hypot(q[0] - n[0], q[1] - n[2]) < 1.6 ? [q[0], 0, q[1]] : [G.k.x, 0, G.k.z]; G.tut = { art: 'sprung', t: VORLAUF.sprung, von: [...G.p], nach: n, i: T.i, zwei: T.zwei }; }
     if (T.art === 'stein') { wirfStein(s, G.p, z, false, 'stein'); if (s.sp.length > 1 && da.length > 1) wirfStein(s, G.p, s.sp[da.find(i => i !== T.i) ?? T.i], false, 'stein'); meld(s, 'wurf'); }
     if (T.art === 'brocken') { wirfStein(s, G.p, z, true, T.teil); meld(s, 'wurf', { gross: 1 }); G.pause = 1.2; }
     if (T.art === 'fluch') { const f = FLUCH[Math.floor(Math.random() * 3)]; for (const i of da) if (i === T.i || Math.random() < 0.45) { if (weite(s.sp[i].p, G.p) < 26 && s.sp[i].schutz <= 0) { s.sp[i].fluch = { art: f, t: FLUCHZEIT, tick: 1 }; meld(s, 'fluch', { i, art: f }); } } G.fluch = 15 + Math.random() * 5; }
@@ -190,7 +191,7 @@ function gundi(s, dt, K) {
   }
   if (!da.length) return;
   if ((G.wechsel -= dt) <= 0 || !lebt(s.sp[G.ziel])) { G.wechsel = 5; G.ziel = da[Math.floor(Math.random() * da.length)]; }
-  const z = s.sp[G.ziel], d = weite(G.p, z.p), sieht = frei([G.p[0], 2.9, G.p[2]], [z.p[0], z.p[1] + 1.3 * hoch(z), z.p[2]], K), wunsch = [2.2, 11, 12][G.phase], v = [4.3, 3.6, 3.3][G.phase]; G.fluch -= dt;
+  const z = s.sp[G.ziel], d = weite(G.p, z.p), sieht = frei([G.p[0], 2.9, G.p[2]], [z.p[0], z.p[1] + 1.3 * hoch(z), z.p[2]], K), wunsch = [2.2, 11, 12][G.phase], v = [4.7, 4, 3.7][G.phase]; G.fluch -= dt;
   // Wer das Ziel verloren hat, läuft ihm kurz nach, statt an der Baumkante zwischen Laufen und Kreisen zu wechseln
   if (d > wunsch || !sieht) G.nach = G.phase ? 0.6 : 0; else G.nach = Math.max(0, (G.nach || 0) - dt);
   if (d > wunsch || !sieht || G.nach > 0) lauf(s, G, z.p, v, dt, K, 2); else { if (G.phase) kreise(G, z.p, v * 0.7 * dt, d < 6 ? v * 0.6 * dt : 0, dt, K); const soll = zu(G.p, z.p); G.p = [G.k.x, G.k.y, G.k.z, G.p[3] + Math.atan2(Math.sin(soll - G.p[3]), Math.cos(soll - G.p[3])) * Math.min(1, dt * 7)]; }

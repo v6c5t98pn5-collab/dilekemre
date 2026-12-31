@@ -5,7 +5,7 @@
 import { bewege, frei } from './karten.js';
 import { hoch } from './magazin.js';
 import { neueRaben, schnitt } from './sirtowaffen.js';
-export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5300, 14700, 23500, 46000] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
+export const SIRTO = { mass: 1.75, r: 0.85, hp: [0, 5900, 15600, 25000, 48500] }, SPHASEN = ['Eisjäger', 'Schneesturm', 'Ruf des Rudels', 'Spiegelbilder', 'Rote Klingen'];
 /* Bei diesem Anteil seiner Leben endet die Phase; die letzte ist die längste */
 export const SGRENZE = [0.83, 0.66, 0.48, 0.31, 0];
 /* Szene beim Erscheinen (Sekunden), danach springt er herein. FINISHER = die kurze Szene „Kopf ab“, wenn man danach noch Leben hat; dabei zerteilt sein Schnitt einen der PLANETEN.
@@ -15,7 +15,7 @@ export const SZENE = 20, AUFTRITT = 1.5, VERWANDLUNG = 4.6, PAUSE_TOT = 7.6, FIN
 /* Vorlauf je Angriff */
 export const SVOR = { pranke: 0.5, satz: 0.65, sturm: 0.8, splitter: 0.9, heulen: 1.3, spiegel: 1.1, atem: 1, stampf: 0.7, kombo: 0.6, sprung: 0.7, steil: 0.75, tief: 0.8, hoch: 0.8, faecher: 0.95, kreuz: 0.9 };
 export const FLUG = 0.6, KOMBO = 0.42; // Sekunden in der Luft; Abstand der Schwerthiebe
-const ROT = ['steil', 'tief', 'hoch', 'faecher', 'kreuz'], dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), TEMPO = [5.2, 4.9, 4.4, 5.3, 5.5], PAUSE = [0.85, 0.8, 0.95, 0.65, 0.5], HAERTE = [0.9, 0.9, 0.95, 1.01, 1.17], NACH = [0.18, 0.2, 0.15, 0.28, 0.32];
+const ROT = ['steil', 'tief', 'hoch', 'faecher', 'kreuz'], dreh = w => Math.atan2(Math.sin(w), Math.cos(w)), TEMPO = [5.6, 5.3, 4.8, 5.7, 5.9], PAUSE = [0.72, 0.68, 0.82, 0.56, 0.45], HAERTE = [0.94, 0.94, 0.99, 1.05, 1.2], NACH = [0.28, 0.3, 0.25, 0.38, 0.42];
 export const istRot = art => ROT.includes(art);
 export const neuerSirto = (s, p, koerper) => { const hp = SIRTO.hp[s.sp.length]; s.raben = neueRaben(s.sp.length); s.raben.forEach(r => { r.p = [p[0], 6, p[2], 0]; }); s.rabpause = 7; return { art: 'sirto', p, hp, max: hp, phase: 0, k: koerper(p, SIRTO.r, 2.4), neu: SZENE + AUFTRITT, tut: null, pause: 0.6, ziel: 0, wechsel: 0, um: 1, tot: 0 }; };
 /* Ein Treffer: Manchmal weicht er mit einem Satz zur Seite aus */
@@ -104,7 +104,7 @@ export function sirto(s, dt, K, h) {
     const noch = nachsetzen ? 1 : 0; return r < 0.15 ? tu('steil', { noch: 1 }) : r < 0.29 ? tu('tief', { noch }) : r < 0.42 ? tu('hoch', { noch }) : r < 0.55 ? tu('faecher') : r < 0.66 ? tu('kreuz', { noch }) : r < 0.82 ? tu('sprung') : r < 0.93 ? tu('sturm', { noch: 1 }) : tu('splitter');
   }
   if (d < 3.9) return r < 0.62 ? tu('pranke') : r < 0.8 ? tu('stampf') : tu('satz'); if (!sieht) return;
-  if (G.phase === 0) return r < 0.42 ? tu('satz') : r < 0.8 ? tu('sturm') : tu('stampf');
+  if (G.phase === 0) return r < 0.42 ? tu('satz') : r < 0.8 ? tu('sturm', { noch: nachsetzen ? 1 : 0 }) : tu('stampf');
   if (G.phase === 1) return r < 0.28 ? tu('splitter') : r < 0.5 ? tu('atem') : r < 0.75 ? tu('satz') : tu('sturm', { noch: nachsetzen ? 1 : 0 });
   if (G.phase === 2) return r < 0.3 ? tu('splitter') : r < 0.58 ? tu('satz') : r < 0.84 ? tu('sturm', { noch: nachsetzen ? 1 : 0 }) : tu('stampf');
   return r < 0.24 ? tu('splitter') : r < 0.42 ? tu('atem') : r < 0.7 ? tu('satz') : tu('sturm', { noch: nachsetzen ? 2 : 1 });
