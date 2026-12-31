@@ -376,3 +376,6 @@ dialog::backdrop{background:#000000b8}
 @media (orientation:landscape) and (max-height:520px){#mzahl.mz-boss{top:calc(env(safe-area-inset-top) + 94px)}#mzahl.mz-hasen{left:calc(env(safe-area-inset-left) + 102px);top:calc(env(safe-area-inset-top) + 112px)}}
 #raum:is(:has(.arena.kino),:has(.brawl.kino),:has(#ende)) #mzahl{display:none}
 #mzahl.mz-okey{left:auto;right:calc(env(safe-area-inset-right) + 104px);top:calc(env(safe-area-inset-top) + 10px)}
+
+/* „Mein Vogel“ auf der Startseite */
+.vkarte{display:flex;align-items:center;gap:14px;width:calc(100% - 2*var(--rand));max-width:620px;margin:20px var(--rand) 4px;background:linear-gradient(100deg,#8fd4f8,#ffc2d6);color:#3a2a52;border-radius:18px;padding:0 18px 0 6px;text-align:left;min-height:104px;overflow:hidden}.vkarte img{width:118px;height:108px;object-fit:contain;align-self:flex-end;flex:none}.vkarte b{display:block;font-size:22px;line-height:1.1}.vkarte small{font-size:15.500px;font-weight:500;line-height:1.25;display:block;margin-top:3px}

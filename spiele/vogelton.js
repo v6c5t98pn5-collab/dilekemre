@@ -1,0 +1,10 @@
+/* Töne von „Mein Vogel“, alle mit „vo_“ davor */
+export const LIED = [523, 659, 784, 1047];
+export default ({ pieps, rausch, vogel }) => ({
+  vo_pamuk: () => { pieps(3100, 0, 0.14, 'sine', 0.06, 3700); pieps(3700, 0.17, 0.2, 'sine', 0.055, 2900); }, vo_yumus: () => { for (let i = 0; i < 5; i++) pieps(i % 2 ? 2350 : 1950, i * 0.065, 0.06, 'sine', 0.07, i % 2 ? 2600 : 2250); pieps(2500, 0.35, 0.13, 'sine', 0.065, 3200); }, vo_seker: () => vogel(0, Math.random() < 0.5 ? 1 : 2, 0.07, 1.05),
+  vo_tipp: () => pieps(700, 0, 0.05, 'sine', 0.08, 900), vo_kau: () => { for (let i = 0; i < 4; i++) rausch(0.05, 2400 + i * 200, 0.22, i * 0.16); }, vo_herz: () => pieps(880, 0, 0.12, 'sine', 0.05, 1320), vo_nein: () => { pieps(330, 0, 0.1, 'triangle', 0.1, 270); pieps(262, 0.12, 0.16, 'triangle', 0.1, 210); },
+  vo_schrubb: () => { rausch(0.07, 3600, 0.1); pieps(500 + Math.random() * 500, 0, 0.05, 'sine', 0.04, 1200); }, vo_wasser: () => rausch(0.16, 4800, 0.08), vo_platsch: () => { rausch(0.3, 1700, 0.3); pieps(460, 0.05, 0.1, 'sine', 0.08, 800); }, vo_fertig: () => [784, 988, 1319].forEach((f, i) => pieps(f, i * 0.09, 0.22, 'triangle', 0.1)),
+  vo_schlaf: () => [659, 523, 392].forEach((f, i) => pieps(f, i * 0.24, 0.4, 'sine', 0.09)), vo_wach: () => [392, 523, 659].forEach((f, i) => pieps(f, i * 0.12, 0.2, 'sine', 0.09)), vo_kauf: () => { pieps(988, 0, 0.07, 'square', 0.045); pieps(1319, 0.07, 0.22, 'square', 0.045); rausch(0.08, 6000, 0.08, 0.05); }, vo_level: () => [523, 659, 784, 1047, 1319].forEach((f, i) => pieps(f, i * 0.1, 0.28, 'triangle', 0.13)),
+  vo_punkt: () => pieps(1047, 0, 0.09, 'triangle', 0.08, 1400), vo_scharf: () => { rausch(0.25, 1400, 0.3); pieps(420, 0, 0.3, 'sawtooth', 0.07, 150); }, vo_hopp: () => pieps(420, 0, 0.12, 'sine', 0.09, 780), vo_puff: () => rausch(0.18, 1100, 0.16), vo_aus: () => [523, 440, 349].forEach((f, i) => pieps(f, i * 0.14, 0.24, 'triangle', 0.1)), vo_boing: () => pieps(180, 0, 0.22, 'triangle', 0.14, 420),
+  ...Object.fromEntries(LIED.map((f, i) => ['vo_l' + i, () => { pieps(f, 0, 0.34, 'triangle', 0.13); pieps(f * 2, 0, 0.26, 'sine', 0.05); }]))
+});

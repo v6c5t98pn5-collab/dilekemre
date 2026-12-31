@@ -8,6 +8,7 @@ import { FIGUREN } from '../regeln/alle.js';
 import { nein } from '../regeln/hilfe.js';
 import { TAG } from '../regeln/muenzen.js';
 import { erlaubt, teil } from '../regeln/shop.js';
+import * as Vogel from '../regeln/vogel.js';
 
 const TAGMS = 864e5, SITZUNG = 180 * TAGMS, GAST = 400 * TAGMS, MERKEN = 4000;
 const abdruck = (art, t) => createHash('sha256').update(art + ':' + t).digest('hex'), gleich = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -115,6 +116,11 @@ export class Konten {
     if (!k || k.m < t.preis) nein(`Dir fehlen noch ${t.preis - (k?.m || 0)} Münzen.`);
     k.m -= t.preis; k.b.push(kennung); k.t = Date.now(); this.geaendert(); return true;
   }
+  /* „Mein Vogel“: Regeln in regeln/vogel.js. Schlägt etwas fehl, bleibt alles, wie es war */
+  vogel(key, m) {
+    const k = this.kasse(key, m.tu !== 'da'), v = k?.v ? structuredClone(k.v) : Vogel.neu(), e = Vogel.tu(v, m, Date.now(), k?.m || 0); if (!k) return { v, e };
+    k.v = v; k.m -= e.kostet; k.t = Date.now(); this.geaendert(); if (e.lohn) this.verdient(key, e.lohn, true); return { v, e };
+  }
   /* Anziehen: Alles, was es nicht gibt oder was man nicht hat, fällt weg */
   zieh(key, fig, text) {
     if (typeof fig !== 'string' || !Object.hasOwn(FIGUREN, fig)) nein('Diese Figur gibt es nicht.');
@@ -130,6 +136,7 @@ export class Konten {
     const zuviel = Math.max(0, k.tag[1] + vt[1] - TAG.alles); k.m += Math.max(0, von.m - zuviel); k.tag = [h, Math.min(TAG.alles, k.tag[1] + vt[1]), Math.min(TAG.computer, k.tag[2] + vt[2])]; // die Tagesgrenze gilt für beide zusammen
     for (const b of von.b) if (!k.b.includes(b)) k.b.push(b); else k.m += teil(b)?.preis || 0; // doppelt gekauft: Münzen zurück
     for (const [f, a] of Object.entries(von.a)) if (!Object.hasOwn(k.a, f)) k.a[f] = a;
+    if (von.v) k.v = Vogel.zusammen(k.v, von.v);
     this.geaendert();
   }
   passwort(pw) { if (typeof pw !== 'string' || pw.length > 200) nein('Dieses Passwort geht nicht.'); pw = pw.normalize('NFC'); if ([...pw].length < 6) nein('Das Passwort braucht mindestens 6 Zeichen.'); return pw; }

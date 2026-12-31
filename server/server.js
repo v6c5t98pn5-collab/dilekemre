@@ -107,6 +107,13 @@ function bearbeiten(ws, m) {
   if (m.t === 'rekorde') { const a = m.spiel ? rekorde.liste(wer(d.key), String(m.spiel), m.karte) : rekorde.alle(wer(d.key)); if (a) ws.send(JSON.stringify(a)); return; }
   if (m.t === 'konto') { kontoTun(ws, m); return; }
   if (m.t === 'kauf') { const neu = konten.kaufe(d.key, m.id); if (m.fig !== undefined) konten.zieh(d.key, m.fig, m.a); if (neu) ws.send(JSON.stringify({ t: 'gekauft', id: m.id })); zeigen(d); return standAlle(ws); }
+  if (m.t === 'vogel') { // „Mein Vogel“: Antwort mit dem ganzen Stand, auch wenn etwas nicht ging
+    if (m.tu === 'spiel' && (typeof m.nr !== 'string' || !/^[0-9a-z]{6,20}$/.test(m.nr))) return;
+    if (m.tu === 'spiel' && konten.schonDa(d.key, m.nr)) return ws.send(JSON.stringify({ t: 'vogel', tu: 'spiel', nr: m.nr, zeit: Date.now(), ...konten.vogel(d.key, { tu: 'da' }) }));
+    try { const r = konten.vogel(d.key, m); ws.send(JSON.stringify({ t: 'vogel', tu: m.tu, nr: m.nr, zeit: Date.now(), ...r })); if (r.e.kostet || r.e.lohn) standAlle(ws); }
+    catch (e) { if (!(e instanceof Regel)) throw e; ws.send(JSON.stringify({ t: 'vogel', tu: m.tu, nr: m.nr, zeit: Date.now(), fehler: e.message, ...konten.vogel(d.key, { tu: 'da' }) })); }
+    return;
+  }
   if (m.t === 'zieh') { konten.zieh(d.key, m.fig, m.a); zeigen(d); return standAlle(ws); }
   if (m.t === 'runde') { // Münzen aus einem Spiel gegen den Computer, das im Browser lief
     if (typeof m.nr !== 'string' || !/^[0-9a-z]{6,20}$/.test(m.nr) || !gibtMuenzen(m.spiel) || !Number.isInteger(m.n) || !Number.isFinite(m.dauer)) return;

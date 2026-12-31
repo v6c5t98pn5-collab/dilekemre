@@ -6,6 +6,7 @@ import kinotoene from './kinotoene.js';
 import * as H from './hasenton.js';
 import bosstoene from './bosston.js';
 import huepftoene from './huepfton.js';
+import vogeltoene from './vogelton.js';
 import burgentoene from './burgenton.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
@@ -102,7 +103,7 @@ const T = {
 };
 /* Waffen der Arena: was = 'schuss', 'nachladen', 'halt', 'wechsel', 'treffer', 'kopf', 'aus1', 'vorbei' */
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
-Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }), huepftoene({ pieps, rausch, vogel }), burgentoene({ pieps, rausch, vogel }));
+Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }), huepftoene({ pieps, rausch, vogel }), vogeltoene({ pieps, rausch, vogel }), burgentoene({ pieps, rausch, vogel }));
 /* Geräusche im Hotel Nachtruh: eigene aus spiele/hotelton.js, den Rest aus dem Wald */
 export function haus(was, ...a) { const f = () => (N[was] || G[was])(ctx, ...a); if (was === 'halt') dauer(was); if ((an || was === 'halt') && ctx?.state === 'running') return f(); dauer(was, f); }
 /* Töne von „Hasen retten“ */

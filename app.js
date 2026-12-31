@@ -9,6 +9,7 @@ import { Raum, Regel } from './regeln/raum.js';
 import { MUENZE, muenzmelder, zahl } from './spiele/muenzen.js';
 import { kontofenster } from './spiele/konto.js';
 import { ton, tonAn, tonUm } from './spiele/ton.js';
+import { kurzsatz } from './spiele/vogelkurz.js';
 import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
 import { bestenlisten, POKAL } from './spiele/bestenliste.js';
@@ -76,7 +77,7 @@ blatt.addEventListener('close', () => halle?.weiter());
 function verbinden() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws');
   const w = ws;
-  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, marke: lager.get('marke') || undefined, ...ichBin() })); neuDa = true; netz(); besten.nachreichen(); muenzen.nachreichen(); };
+  w.onopen = () => { online = true; warte = 1000; w.send(JSON.stringify({ t: 'hallo', key: schluessel, marke: lager.get('marke') || undefined, ...ichBin() })); neuDa = true; netz(); besten.nachreichen(); muenzen.nachreichen(); vogelheim?.verbunden(); };
   w.onmessage = e => empfang(JSON.parse(e.data), false);
   w.onclose = e => {
     if (ws !== w) return;
@@ -154,19 +155,30 @@ function kontoEmpfang(m) {
     const alt = konto.m, wer = konto.name; konto = { name: m.name, m: m.m, b: m.b, a: m.a }; lager.set('konto', JSON.stringify(konto));
     if (neuDa && m.name) { if (m.zeige) { profil.name = m.zeige; lager.set('name', m.zeige); } if (FIG[m.fig] && m.fig !== profil.fig && !laden?.offen) { profil.fig = m.fig; lager.set('fig', m.fig); } }
     if ((neuDa || wer !== m.name) && !$('start').hidden && !blatt.open && !laden?.offen) startseite(); neuDa = false;
-    guthaben(m.m > alt); laden?.neuerStand(); if (!laden?.offen && halle) halle.zeige(profil.fig, meinAussehen(), { sanft: true }); eigenesBild(); if (konto.a[profil.fig] !== kopfAlt) { kopfAlt = konto.a[profil.fig]; const k = $('kProfil'); if (k) k.innerHTML = kopf(profil.fig, meinAussehen()); } lokal?.umgezogen('ich'); return true;
+    guthaben(m.m > alt); laden?.neuerStand(); vogelheim?.neuerStand(); if (!laden?.offen && halle) halle.zeige(profil.fig, meinAussehen(), { sanft: true }); eigenesBild(); if (konto.a[profil.fig] !== kopfAlt) { kopfAlt = konto.a[profil.fig]; const k = $('kProfil'); if (k) k.innerHTML = kopf(profil.fig, meinAussehen()); } lokal?.umgezogen('ich'); return true;
   }
   if (m.t === 'angemeldet') {
     if (m.marke) { lager.set('marke', m.marke); neuDa = true; } else { try { localStorage.removeItem('dilekemre.marke'); } catch { /* egal */ } if (m.neu) hinweis('Bitte melde dich neu an.'); else if (!m.weg) hinweis('Du bist abgemeldet.'); }
     kontoblatt.fertig(m); return true;
   }
   if (m.t === 'muenzen') { muenzen.empfang(m); return true; }
+  if (m.t === 'vogel') { vogelheim?.empfang(m); return true; }
   if (m.t === 'gekauft') { laden?.gekauft(m.id); return true; }
   if (m.t === 'fehler' && m.bei === 'konto') { if (!kontoblatt.fehler(m.text)) hinweis(m.text); return true; }
   if (m.t === 'fehler' && laden?.offen) laden.fehler();
   return false;
 }
 function guthaben(mehr) { const g = $('kGeld'); if (!g) return; g.innerHTML = `${MUENZE}<b>${zahl(konto.m)}</b>`; g.setAttribute('aria-label', `${zahl(konto.m)} Münzen, zum Shop`); if (mehr) { g.classList.remove('mehr'); void g.offsetWidth; g.classList.add('mehr'); } }
+/* „Mein Vogel“ (spiele/vogelhaus.js): läuft neben den Räumen, der Stand liegt beim Konto */
+let vogelheim = null, vogelKommt = false;
+async function vogelAuf() {
+  if (vogelheim || vogelKommt) return; vogelKommt = true;
+  try {
+    const { vogelhaus } = await import('./spiele/vogelhaus.js'); if ($('start').hidden) return; schliess(); halleWeg();
+    vogelheim = vogelhaus({ ton, lager, online: () => ws?.readyState === 1, stand: () => konto, senden: direkt, konto: () => kontoblatt.oeffne(), zu() { vogelheim = null; if ($('start').hidden) return; halleAn(); vogelkarte(); $('kVogel')?.focus({ preventScroll: true }); } }); await vogelheim.oeffne();
+  } catch (e) { console.error(e); vogelheim = null; document.getElementById('vogelhaus')?.remove(); halleAn(); hinweis('Dein Vogel konnte nicht geladen werden. Lade die Seite neu.'); } finally { vogelKommt = false; }
+}
+function vogelkarte() { const k = $('kVogel'); if (!k) return; const s = kurzsatz(lager.get('vogel')); k.innerHTML = `<img src="bilder/pflege-${s.art}.webp" width="236" height="216" alt=""><span><b>${s.name}</b><small>${s.satz}</small></span>`; }
 let laden = null, ladenKommt = false;
 async function shopAuf() {
   if (laden?.offen || ladenKommt) return; ladenKommt = true;
@@ -223,6 +235,7 @@ function startseite() {
   <section class="vorn"><div class="halle"><div class="hinten"><img src="bilder/halle-${profil.fig}.webp" alt=""></div><div class="steht"><button id="kFigur"><img class="stand" ${standbildVon(profil.fig) ? `src="${standbildVon(profil.fig)}"` : 'style="visibility:hidden"'} width="800" height="880" alt="" fetchpriority="high"></button><button class="rund" data-w="-1" aria-label="Vorige Figur"><svg viewBox="0 0 24 24">${I.zurueck}</svg></button><button class="rund" data-w="1" aria-label="Nächste Figur"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
   <div class="werda"><div><h1></h1><p></p></div><div class="wknoepfe"><button class="knopf gelb" id="kShop"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 13H3L4 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Shop</button><button class="knopf" id="kWechsel" aria-label="Figur wechseln">Figur<span class="lang"> wechseln</span></button></div></div>
   <div class="held">${HELDEN.map(k => `<div class="bild"><img src="bilder/${k}.webp" alt=""></div>`).join('')}<div><h2></h2><p></p><div class="reihe"><button class="knopf gelb" id="hSpiel"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l14-8.500z"/></svg>Spielen</button><button class="knopf" id="hFreund">Mit Freunden</button></div><div class="punkte">${HELDEN.map((k, i) => `<button data-h="${i}" aria-label="${INFO[k].name} zeigen"></button>`).join('')}</div></div></div></section>
+  <button class="vkarte" id="kVogel"></button>
   ${zuletzt.length ? regal(`Weiterspielen${profil.name ? `, ${esc(profil.name)}` : ''}`, zuletzt) : regal(...REGALE[0])}
   <div class="zusammen"><form class="code"><input id="codefeld" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Raumcode eingeben" aria-label="Raumcode"><button class="knopf">Beitreten</button></form>
   <button class="tvknopf" id="kTv"><svg viewBox="0 0 48 40" aria-hidden="true"><rect x="2" y="2" width="44" height="29" rx="5" fill="#fff"/><rect x="6" y="6" width="36" height="21" rx="2" fill="#f0183f"/><path d="M20 11l10 5.500-10 5.500z" fill="#fff"/><path d="M14 37h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Am Fernseher spielen<small>Euer Handy ist der Controller</small></span></button><button class="tvknopf" id="kRek">${POKAL}<span>Bestenlisten<small>Die Rekorde aller Spiele</small></span></button><p id="netz"></p></div>
@@ -235,7 +248,7 @@ function startseite() {
   for (const b of $('start').querySelectorAll('[data-w]')) b.onclick = () => { const f = Object.keys(FIG); figurNehmen(f[(f.indexOf(profil.fig) + +b.dataset.w + f.length) % f.length]); };
   $('kShop').onclick = $('kGeld').onclick = shopAuf; guthaben();
   halleText(); halleAn(); eigenesBild();
-  $('kTv').onclick = () => tvWahl(); $('kRek').onclick = () => besten.oeffne();
+  $('kTv').onclick = () => tvWahl(); $('kRek').onclick = () => besten.oeffne(); $('kVogel').onclick = vogelAuf; vogelkarte();
   const held = n => {
     heldNr = (n + HELDEN.length) % HELDEN.length; const k = HELDEN[heldNr], h = $('start').querySelector('.held');
     h.querySelectorAll('.bild').forEach((b, i) => b.classList.toggle('da', i === heldNr)); h.querySelectorAll('[data-h]').forEach((b, i) => b.setAttribute('aria-current', i === heldNr));
