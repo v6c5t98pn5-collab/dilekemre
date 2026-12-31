@@ -22,6 +22,7 @@ t-*.bin   Schreie für die Horrorspiele, alle CC0 1.0 (gemeinfrei), gekürzt und
                     (t-frau2 bis t-frau4 über https://opengameart.org/content/female-screams)
   t-tier1, t-tier2, t-nass   „Monster or beast sounds“ von pauliuw, https://opengameart.org/content/monster-or-beast-sounds
   t-tier3           „Monster Sound Effects Pack“ von Ogrebane, https://opengameart.org/content/monster-sound-effects-pack
+  t-musik-*         eigene Musik (spiele/gruselmusik.js), darin verlangsamt die Stimmen t-frau1 bis t-frau4, t-tier1 und t-tier2 von oben
 
 handschrift.woff2   Reenie Beanie, SIL Open Font License 1.1 (https://openfontlicense.org)
 grabschrift.woff2   IM Fell English SC, SIL Open Font License 1.1 (https://openfontlicense.org)

@@ -10,8 +10,23 @@ import burgentoene from './burgenton.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
 export const tonAn = () => an;
-export const tonUm = () => { an = !an; laut(); try { localStorage.setItem('dilekemre.ton', an ? 'an' : 'aus'); } catch { /* egal */ } };
-for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, () => { try { ctx ||= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* kein Ton */ } }, { capture: true });
+export const tonUm = () => { an = !an; laut(); reicheNach(); try { localStorage.setItem('dilekemre.ton', an ? 'an' : 'aus'); } catch { /* egal */ } };
+/* Ton wecken. Beim Antippen zählt für den Browser erst das Loslassen (pointerup, touchend). Nach Anruf, Sperrbildschirm oder App-Wechsel steht das iPhone auf „interrupted“,
+   manchmal behauptet es auch, der Ton laufe, obwohl die Uhr steht: dann einmal aus und wieder an. „playback“ = Spieltöne kommen auch bei stummgeschaltetem iPhone, der Tonknopf der Seite gilt weiter */
+let steht = 0, stand0 = -1, warWeg = false, nachholen = [];
+const reicheNach = () => { if (ctx?.state !== 'running' || !an) return; const l = nachholen; nachholen = []; for (const f of l) try { f(); } catch { /* egal */ } };
+function wecke() {
+  try {
+    if (!ctx) { try { if (navigator.audioSession && window === top) navigator.audioSession.type = 'playback'; } catch { /* kennt nicht jeder */ } ctx = new AudioContext({ latencyHint: 'balanced' }); ctx.addEventListener('statechange', reicheNach); }
+    if (ctx.state !== 'running') { if (ctx.state !== 'closed') ctx.resume()?.catch?.(() => {}); stand0 = -1; return; }
+    const t = performance.now(); if (ctx.currentTime !== stand0) { stand0 = ctx.currentTime; steht = t; } else if (t - steht > 700) { steht = t; ctx.suspend().then(() => ctx.resume()).catch(() => {}); }
+  } catch { /* kein Ton */ }
+}
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, wecke, { capture: true, passive: true });
+const zurueck = () => { if (document.hidden) { warWeg = true; return; } if (ctx && warWeg) { warWeg = false; wecke(); setTimeout(wecke, 400); setTimeout(wecke, 1300); } };
+document.addEventListener('visibilitychange', zurueck); addEventListener('pageshow', e => { if (e.persisted) { warWeg = true; zurueck(); } });
+/* Dauerklänge (Wind, Musik) starten nur einmal. Ist der Ton da gerade aus oder noch nicht wach, kommen sie nach, sobald er läuft */
+function dauer(was, f) { if (was === 'halt' || was === 'frei') nachholen = []; else if (['grundton', 'wind'].includes(was)) nachholen = [f]; }
 function pieps(f, t, d, art = 'sine', l = 0.12, bis = f) {
   const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t;
   o.type = art; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, bis), s + d);
@@ -89,11 +104,11 @@ const T = {
 export function waffe(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') W[was](ctx, ...a); }
 Object.assign(T, kinotoene({ pieps, rausch, schlag, knall, akkord }), bosstoene({ pieps, rausch, schlag, knall }), huepftoene({ pieps, rausch, vogel }), burgentoene({ pieps, rausch, vogel }));
 /* Geräusche im Hotel Nachtruh: eigene aus spiele/hotelton.js, den Rest aus dem Wald */
-export function haus(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return (N[was] || G[was])(ctx, ...a); }
+export function haus(was, ...a) { const f = () => (N[was] || G[was])(ctx, ...a); if (was === 'halt') dauer(was); if ((an || was === 'halt') && ctx?.state === 'running') return f(); dauer(was, f); }
 /* Töne von „Hasen retten“ */
-export function tier(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return H[was](ctx, ...a); }
+export function tier(was, ...a) { const f = () => H[was](ctx, ...a); if (was === 'halt') dauer(was); if ((an || was === 'halt') && ctx?.state === 'running') return f(); dauer(was, f); }
 /* Geräusche aus dem Wald (spiele/waldton.js) */
-export function grusel(was, ...a) { if ((an || was === 'halt') && ctx?.state === 'running') return G[was](ctx, ...a); }
+export function grusel(was, ...a) { const f = () => G[was](ctx, ...a); if (was === 'halt') dauer(was); if ((an || was === 'halt') && ctx?.state === 'running') return f(); dauer(was, f); }
 export function ton(n) { if (an && ctx?.state === 'running') T[n]?.(); }
 
 /* ---- Musik: eigene Stücke, die im Browser entstehen, ohne Dateien. Je Takt acht Achtel.

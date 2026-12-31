@@ -76,7 +76,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `regeln/waldkarte.js`, `spiele/wald*.js` | Laidas Wald: Karten, Darstellung, Geräusche (`waldton.js`) und alle Schreckmomente (`waldschreck.js`, neue einfach in die Liste eintragen) |
 | `regeln/hotelkarte.js`, `regeln/hoteltexte.js`, `regeln/hotel.js` | Hotel Nachtruh: Grundriss mit Möbeln und Wegen, Fundstücke und Tipps, Ablauf der Rätsel (Codes und Fundorte jedes Mal neu) und der Verfolger |
 | `spiele/hotel*.js` | Hotel Nachtruh: Ansicht, Haus (`hotelwelt.js`), Blut (`hotelblut.js`), Figuren (`hotelfigur.js`), Geräusche (`hotelton.js`) und alle Schreckmomente (`hotelschreck.js`, neue einfach in die Liste eintragen) |
-| `spiele/gruselmusik.js` | Musik der Horrorspiele: je Spiel drei Schichten (ruhe, druck, jagd), die beim Laden im Browser gerechnet werden und sich nach der Angst mischen. Neue Noten und Lautheit stehen in `STUECK` |
+| `spiele/gruselmusik.js` | Musik der Horrorspiele: je Spiel drei Schichten (ruhe, druck, jagd), die fertig in `welt/t-musik-*.bin` liegen und sich nach der Angst mischen. Noten und Lautheit stehen in `STUECK`; nach einer Änderung mit `werkzeug/musik.html` neu bauen |
 | `spiele/schreckton.js`, `spiele/schreckbild.js` | Für beide Horrorspiele: Schreie und Schreckklänge (Schichten aus freien Aufnahmen `welt/t-*.bin` und eigenen Klängen, beim Laden auf gleiche Lautheit gebracht), blutige Gesichter, Weg des Gesichts in die Kamera, Blut auf dem Glas, Ruck durchs Bild |
 | `spiele/echt.js`, `welt/` | Realistische Figuren, Modelle und Oberflächen für Laidas Wald und Hotel Nachtruh |
 | `spiele/boss*.js` | Endboss: Clown und Löwe, Angriffe, Effekte und Geräusche |

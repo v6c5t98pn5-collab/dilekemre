@@ -7,8 +7,8 @@ const css = document.getElementById('tvcss') || Object.assign(document.createEle
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 
 let klang = null;
-const tonHolen = () => { try { klang ||= new AudioContext(); if (klang.state === 'suspended') klang.resume(); } catch { /* ohne Ton */ } return klang; };
-for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, tonHolen, { capture: true });
+const tonHolen = () => { try { klang ||= new AudioContext({ latencyHint: 'balanced' }); if (klang.state !== 'running' && klang.state !== 'closed') klang.resume(); } catch { /* ohne Ton */ } return klang; };
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, tonHolen, { capture: true });
 const zahl = (x, g = 4000) => (Number.isFinite(x) ? Math.max(-g, Math.min(g, x)) : 0);
 
 /* Text eines Knopfs, ohne dass der Browser dafür neu messen muss (das täte innerText) */

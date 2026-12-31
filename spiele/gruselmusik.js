@@ -1,7 +1,8 @@
-/* Musik für Laidas Wald und Hotel Nachtruh, ohne fremde Stücke. Jedes Spiel hat drei Schichten, die beim Laden einmal fertig gerechnet werden und dann als Schleife laufen:
+/* Musik für Laidas Wald und Hotel Nachtruh, ohne fremde Stücke. Jedes Spiel hat drei Schichten, die fertig gerechnet in welt/t-musik-*.bin liegen und als Schleife laufen
+   (früher rechnete das Handy sie beim Spielstart selbst, das dauerte eine halbe Minute und ließ alle Töne stocken; neu bauen mit werkzeug/musik.html):
    ruhe (immer da, leise), druck (Streicher, die mit der Angst lauter werden) und jagd (nur solange man gejagt wird).
    Die klagenden Stimmen sind die freien Aufnahmen aus schreckton.js, vier- bis sechsmal langsamer abgespielt. */
-import { hol } from './schreckton.js';
+import { entpacke, hol } from './schreckton.js';
 const Z = (a, b) => a + Math.random() * (b - a), note = n => 440 * 2 ** ((n - 69) / 12), NACH = 6, fertig = new Map(), wartet = new Map();
 
 function pult(c, da) {
@@ -70,11 +71,17 @@ function schleife(b, laut) {
   const R = b.sampleRate, n = b.length - NACH * R, aus = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: R }), f = Math.floor(R * 0.4), k = [0, 1].map(q => { const a = b.getChannelData(q), d = a.slice(0, n); for (let i = 0; i < NACH * R; i++) d[i] += a[n + i]; return d; }), s = [];
   for (let i = 0; i + f < n; i += f) { let z = 0; for (let j = i; j < i + f; j += 4) z += k[0][j] ** 2 + k[1][j] ** 2; s.push(Math.sqrt(z / (f / 2))); } s.sort((x, y) => x - y); const g = laut / (s[Math.floor(s.length * 0.85)] || 1); k.forEach((d, q) => { for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * g * 1.4) / 1.4; aus.copyToChannel(d, q); }); return aus;
 }
-async function rechne(name) {
-  const [d, rate, laut, bau] = STUECK[name], da = Object.fromEntries(await Promise.all(['frau1', 'frau2', 'frau3', 'frau4', 'tier1', 'tier2'].map(async n => [n, await hol(n)]))); let c; try { c = new OfflineAudioContext(2, (d + NACH) * rate, rate); } catch { c = new OfflineAudioContext(2, (d + NACH) * 44100, 44100); /* ältere iPhones können nur diese Rate */ } bau(pult(c, da)); fertig.set(name, schleife(await c.startRendering(), laut));
+export const NAMEN = () => Object.keys(STUECK);
+/* Nur für werkzeug/musik.html: ein Stück bauen */
+export async function baue(name) {
+  const [d, rate, laut, bau] = STUECK[name], da = Object.fromEntries(await Promise.all(['frau1', 'frau2', 'frau3', 'frau4', 'tier1', 'tier2'].map(async n => [n, await hol(n)]))); let c; try { c = new OfflineAudioContext(2, (d + NACH) * rate, rate); } catch { c = new OfflineAudioContext(2, (d + NACH) * 44100, 44100); /* ältere iPhones können nur diese Rate */ } bau(pult(c, da)); return schleife(await c.startRendering(), laut);
+}
+async function lade(name) {
+  const [l, r] = await Promise.all(['l', 'r'].map(async s => { const a = await fetch(`welt/t-musik-${name}-${s}.bin`); if (!a.ok) throw new Error(name); return a.arrayBuffer(); }));
+  const pause = () => new Promise(z => setTimeout(z, 30)), L = entpacke(l); await pause(); const R = entpacke(r); await pause(); const b = new AudioBuffer({ length: L.d.length, numberOfChannels: 2, sampleRate: L.rate }); b.copyToChannel(L.d, 0); b.copyToChannel(R.d, 1); fertig.set(name, b); await pause();
 }
 /* Beim Laden aufrufen, stueck = 'wald' oder 'hotel'. Eins nach dem anderen, damit das Spiel nicht stockt. Am Fernseher kommt die Musik nur aus dem ersten Bild */
-export function komponiere(stueck) { if (globalThis.FERNBILD > 1) return null; if (!wartet.has(stueck)) wartet.set(stueck, (async () => { for (const s of ['ruhe', 'jagd', 'druck']) try { await rechne(`${stueck}-${s}`); } catch (e) { console.warn(e); } })()); return wartet.get(stueck); }
+export function komponiere(stueck) { if (globalThis.FERNBILD > 1) return null; if (!wartet.has(stueck)) wartet.set(stueck, (async () => { for (const s of ['ruhe', 'jagd', 'druck']) try { await lade(`${stueck}-${s}`); } catch (e) { console.warn(e); } })()); return wartet.get(stueck); }
 
 let M = null;
 export function an(c, stueck, ziel) { if (M || globalThis.FERNBILD > 1) return; komponiere(stueck); const g = c.createGain(); g.connect(ziel); M = { c, stueck, g, l: {}, jagdBis: 0 }; }

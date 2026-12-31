@@ -1,34 +1,40 @@
 /* Geräusche für „Laidas Wald“, alles im Browser erzeugt. c = AudioContext; pan -1 links bis 1 rechts oder [x, z] = Stelle rund um den Kopf (x rechts, z hinten), nah 0 bis 1. */
 import { rechne, variante } from './schreckton.js';
 import * as Musik from './gruselmusik.js';
+const HANDY = globalThis.matchMedia?.('(pointer: coarse)').matches;
 let c0 = null, aus = null, bett = null, leise = null, umgeb = null, hall = null, rausch = null, grund = null, naehe = null, angst = null;
 function bereit(c) {
   if (c0 === c) return; c0 = c;
   rausch = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const a = rausch.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
   const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 7; k.attack.value = 0.002; k.release.value = 0.2; aus = c.createGain(); aus.gain.value = 0.95; // Zum Schluss eine weiche Grenze: Auch wenn alles zugleich schreit, übersteuert nichts
   const b = c.createWaveShaper(), f = new Float32Array(1025); for (let i = 0; i < 1025; i++) f[i] = Math.tanh((i / 512 - 1) * 1.6) * 0.92; b.curve = f; bett = c.createGain(); bett.gain.value = 0.85; umgeb = c.createGain(); leise = c.createGain(); /* umgeb = nur Wind und Dröhnen, leise = alles außer den Schreckklängen */ bett.connect(umgeb).connect(b); aus.connect(k).connect(b).connect(leise).connect(ausgang(c));
-  const h = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let q = 0; q < 2; q++) { const d = h.getChannelData(q); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
+  const h = c.createBuffer(2, c.sampleRate * (HANDY ? 1.2 : 2), c.sampleRate); /* Nachhall ist der teuerste Klang, auf dem Handy deshalb kürzer */ for (let q = 0; q < 2; q++) { const d = h.getChannelData(q); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
   const v = c.createConvolver(); v.buffer = h; hall = c.createGain(); hall.gain.value = 0.5; hall.connect(v).connect(aus);
 }
 /* Letzte Grenze vor dem Lautsprecher, am Fernseher eine für alle Bilder: Bis 0,9 bleibt der Klang unverändert, darüber wird er weich gebremst und kommt nie über 0,98 */
 function ausgang(c) { if (!c.letzteGrenze) { const g = c.createGain(), w = c.createWaveShaper(), f = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 4, a = Math.abs(x); f[i] = Math.sign(x) * (a < 0.9 ? a : 0.9 + 0.08 * Math.tanh((a - 0.9) / 0.4)); } g.gain.value = 0.25; w.curve = f; g.connect(w).connect(c.destination); c.letzteGrenze = g; } return c.letzteGrenze; }
+/* Jeder Klang baut eigene Bausteine auf. Sind sie verklungen, werden sie sofort abgehängt, sonst rechnet das Handy sie weiter und der Ton stockt */
+let offen = [];
+function merke(c, n, dazu, raum) { offen.push({ n, dazu, raum }); n.bis = c.currentTime + 30; n.neu = true; return n; }
+const merkEnde = (n, t) => { n.bis = n.neu ? t : Math.max(n.bis, t); n.neu = false; };
+function raeume(c) { const t = c.currentTime - 0.3; offen = offen.filter(q => { if (q.n.context === c && q.n.bis > t) return true; q.n.disconnect(); q.dazu?.disconnect(); return false; }); }
 /* Echter Raumklang: Man hört, ob etwas vorne, hinten, links oder rechts ist. fahrt = [[Sekunde, x, z], …] bewegt den Klang */
 function stelle(c, pan, raum = 0.3, fahrt) {
-  if (!Array.isArray(pan)) return pan; const p = c.createPanner(), t = c.currentTime; p.panningModel = 'HRTF'; p.rolloffFactor = 0; const [x, z] = pan, l = Math.hypot(x, z) || 1;
+  if (!Array.isArray(pan)) return pan; raeume(c); const p = c.createPanner(), t = c.currentTime; p.panningModel = offen.filter(q => q.raum).length < (HANDY ? 4 : 10) ? 'HRTF' : 'equalpower'; p.rolloffFactor = 0; const [x, z] = pan, l = Math.hypot(x, z) || 1;
   if (p.positionX) { p.positionX.value = x / l; p.positionZ.value = z / l; for (const [q, a, b] of fahrt || []) { p.positionX.linearRampToValueAtTime(a, t + q); p.positionZ.linearRampToValueAtTime(b, t + q); } } else p.setPosition(x / l, 0, z / l);
-  p.connect(aus); if (raum) { const g = c.createGain(); g.gain.value = raum; p.connect(g).connect(hall); } return p;
+  p.connect(aus); let g = null; if (raum) { g = c.createGain(); g.gain.value = raum; p.connect(g).connect(hall); } return merke(c, p, g, true);
 }
-function weg(c, pan, raum) { if (Array.isArray(pan)) return stelle(c, pan, raum); if (typeof pan === 'object') return pan; const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(aus); if (raum) { const g = c.createGain(); g.gain.value = raum; p.connect(g).connect(hall); } return p; }
+function weg(c, pan, raum) { if (Array.isArray(pan)) return stelle(c, pan, raum); if (typeof pan === 'object') return pan; raeume(c); const p = pan ? c.createStereoPanner() : c.createGain(); if (pan) p.pan.value = Math.max(-1, Math.min(1, pan)); else p.gain.value = Math.SQRT1_2; p.connect(aus); let g = null; if (raum) { g = c.createGain(); g.gain.value = raum; p.connect(g).connect(hall); } return merke(c, p, g); }
 /* Ein Ton mit Hüllkurve; f als Liste [Zeitanteil, Höhe] */
 function klang(c, t, d, f, l, { art = 'sine', auf = 0.01, pan = 0, raum = 0.3, tief = 0, wackel = 0 } = {}) {
   const o = c.createOscillator(), g = c.createGain(); o.type = art; for (const [z, h] of f) z ? o.frequency.exponentialRampToValueAtTime(Math.max(20, h), t + z * d) : o.frequency.setValueAtTime(h, t);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.exponentialRampToValueAtTime(0.0005, t + d); let e = o.connect(g);
   if (wackel) { const w = c.createOscillator(), wg = c.createGain(); w.frequency.value = wackel; wg.gain.value = f[0][1] * 0.06; w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + d); }
-  if (tief) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = tief; e = e.connect(b); } e.connect(weg(c, pan, raum)); o.start(t); o.stop(t + d + 0.05);
+  if (tief) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = tief; e = e.connect(b); } const z = weg(c, pan, raum); merkEnde(z, t + d + 0.1); e.connect(z); o.start(t); o.stop(t + d + 0.05);
 }
 function zisch(c, t, d, von, bis, l, { art = 'bandpass', q = 1, auf = 0.005, pan = 0, raum = 0.2 } = {}) {
   const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = rausch; s.loop = true; b.type = art; b.Q.value = q; b.frequency.setValueAtTime(von, t); b.frequency.exponentialRampToValueAtTime(bis, t + d);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(b).connect(g).connect(weg(c, pan, raum)); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(l, t + auf); g.gain.exponentialRampToValueAtTime(0.0005, t + d); const z = weg(c, pan, raum); merkEnde(z, t + d + 0.1); s.connect(b).connect(g).connect(z); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.05);
 }
 
 export { bereit, klang, stelle, zisch };

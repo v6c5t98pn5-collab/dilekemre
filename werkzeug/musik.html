@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>Gruselmusik bauen</title>
+<!-- Rechnet die Schichten aus spiele/gruselmusik.js und packt sie wie die anderen Aufnahmen (4 Bit je Wert). packe(name) liefert { l, r } als Base64 für welt/t-musik-NAME-l.bin und -r.bin -->
+<script type="module">
+import { NAMEN, baue } from '/spiele/gruselmusik.js';
+const SCHRITT = Array.from({ length: 89 }, (_, i) => Math.round(7 * 1.1 ** i)), GEH = [-1, -1, -1, -1, 2, 4, 6, 8];
+function adpcm(d, rate) {
+  const n = d.length, a = new Uint8Array(8 + Math.ceil(n / 2)), v = new DataView(a.buffer); v.setUint32(0, n, true); v.setUint32(4, rate, true); let w = 0, k = 0;
+  for (let i = 0; i < n; i++) { const s = SCHRITT[k]; let e = Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767))) - w, q = 0; if (e < 0) { q = 8; e = -e; } if (e >= s) { q |= 4; e -= s; } if (e >= s >> 1) { q |= 2; e -= s >> 1; } if (e >= s >> 2) q |= 1; const x = (s >> 3) + (q & 4 ? s : 0) + (q & 2 ? s >> 1 : 0) + (q & 1 ? s >> 2 : 0); w = Math.max(-32768, Math.min(32767, w + (q & 8 ? -x : x))); k = Math.max(0, Math.min(88, k + GEH[q & 7])); a[8 + (i >> 1)] |= i & 1 ? q << 4 : q; }
+  return a;
+}
+const text = a => { let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); };
+window.namen = NAMEN(); window.packe = async n => { const b = await baue(n); return { l: text(adpcm(b.getChannelData(0), b.sampleRate)), r: text(adpcm(b.getChannelData(1), b.sampleRate)) }; }; document.title = 'da';
+</script>
