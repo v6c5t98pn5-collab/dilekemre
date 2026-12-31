@@ -11,7 +11,7 @@ export const HUEPFER = { // Name und ein Satz zur Eigenheit; Modelle in spiele/h
   lilli: ['Lilli', 'Einhorn mit Regenbogenmähne'], watschel: ['Watschel', 'Pinguin, wackelt beim Warten'], bommel: ['Bommel', 'Yeti, macht dicke Hüpfer'], flamme: ['Flämmchen', 'Phönix mit Glutfedern'],
   blubbi: ['Blubbi', 'Axolotl, lächelt immer'], quax: ['Quax', 'Froschkönig, quakt laut'], knut: ['Knut', 'Capybara mit Orange'], mochi: ['Mochi', 'Panda, döst gern ein'],
   resho: ['Resho', 'Rabe, ist ein Piç'], kurt: ['Kurt', 'Wolf, ganz entspannter Kerl'],
-  schoki: ['Dilek', 'Schokolade zum Verlieben'], demet: ['Demet', 'Cupcake, frisch gebacken']
+  schoki: ['Dilek', 'Schokotafel mit Handtasche'], demet: ['Demet', 'Cupcake, frisch gebacken']
 };
 export const NACHSPIEL = { resho: 3.4, schoki: 4.4, kurt: 3.9, demet: 4.1 }; // Sekunden: Auf Resho fällt noch ein Klavier, Schokolade Dilek frisst ein Bär, Kurt trifft der Blitz, unter Cupcake Demet reißt der Boden auf
 export const HALB = 4, SPRUNG = 0.12, RUNDE = 36, RAND = HALB + 1.25, ABSTAND = 5;
