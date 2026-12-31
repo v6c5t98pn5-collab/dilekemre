@@ -132,6 +132,13 @@ const PLAN = {
     return { k, t: [[arm(-1), [-0.35, 0.6, 0], 'arm', -1], [arm(1), [0.35, 0.6, 0], 'arm', 1], ...[0, 1, 2, 3, 4].map(i => [herzform(neu(), i % 2 ? '#ff4f7f' : '#ff9cc0', 0, 0, 0, i % 2 ? 0.045 : 0.035), [0, 0.6, 0], 'herz', 1, i / 5])] };
   }
 };
+/* Der Blitz für Kurt: zwei Zacken im Wechsel, weiße Augen für die verkohlte Figur, am Ende ein Häufchen Asche mit Tespih */
+export const KOHLE = new T.MeshLambertMaterial({ color: '#1c1b20' });
+export function blitz() {
+  const zack = saat => { const b = neu(); let p = [0, 0, 0]; for (let i = 1; i <= 9; i++) { const n = [i === 9 ? 0.6 : Math.sin(i * 2.4 + saat) * 0.75, i * 1.5, Math.cos(i * 1.7 + saat) * 0.3]; b.stab(p, n, 0.15, '#cfe6ff').stab(p, n, 0.08, '#ffffff'); if (i % 3 === 1) b.stab(n, [n[0] + (i % 2 ? 1.2 : -1.2), n[1] - 1.3, n[2]], 0.06, '#9fc8ff'); p = n; } return new T.Mesh(b.netz(STOFF.licht).geometry, STOFF.licht); };
+  const g = new T.Group(), zacken = [zack(0.4), zack(2.6)], aug = new T.Mesh(augen(neu(), 0.155, 0.785, -0.275, 0.12, '#ffffff').netz(KLOTZ).geometry, KLOTZ), h = neu().b(0.7, 0.1, 0.55, '#2b2a30', 0, 0.05, 0).b(0.46, 0.1, 0.36, '#3a3940', 0.03, 0.14, 0).b(0.2, 0.08, 0.18, '#4b4a52', 0, 0.22, 0); for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI; h.b(0.06, 0.06, 0.06, i % 4 ? '#c2481f' : '#ffd76a', 0.46 + Math.sin(a) * 0.15, 0.04, 0.2 + Math.cos(a) * 0.13); } h.b(0.2, 0.05, 0.05, W, -0.05, 0.27, 0.05, 0, 0.5, 0.15).b(0.05, 0.055, 0.055, '#ff5a1e', -0.155, 0.255, 0);
+  const asche = new T.Mesh(h.netz(KLOTZ).geometry, KLOTZ); asche.castShadow = true; g.add(...zacken, asche); return { g, zacken, aug, asche, weg() { for (const n of [...zacken, aug, asche]) n.geometry.dispose(); g.removeFromParent(); aug.removeFromParent(); } };
+}
 /* Der Bär, der Schokolade Dilek frisst: vorn ist -z. arme heben sich beim Fressen, bauch wird dicker */
 export function baer() {
   const B = '#8a5a34', D = '#6b4224', H = '#d9a870', mach = (q, o = [0, 0, 0]) => { const n = new T.Mesh(q.netz(KLOTZ).geometry, KLOTZ); n.castShadow = true; n.position.set(...o); return n; }, k = neu().b(1.05, 0.85, 0.8, B, 0, 0.72, 0.05).b(0.95, 0.3, 0.75, D, 0, 1.12, 0.06).b(0.2, 0.2, 0.12, D, 0, 0.5, 0.48); paar(k, 0.36, 0.34, 0.46, D, 0.28, 0.17, -0.03); paar(k, 0.3, 0.06, 0.1, H, 0.28, 0.1, -0.28);

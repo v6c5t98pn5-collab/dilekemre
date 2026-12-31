@@ -14,6 +14,9 @@
 .h-tipp.oben{top:calc(min(24%,150px) + env(safe-area-inset-top,0px));bottom:auto}
 .h-wechsel{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16331fd9;min-height:50px;white-space:nowrap}.h-wechsel:active{transform:translateX(-50%) scale(.97)}
 .huepf.gefahr::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 44px #ff2a2ab0;animation:h-puls .4s infinite alternate}@keyframes h-puls{from{opacity:.25}}
+.huepf.blitzt::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:#eef6ff;opacity:0;animation:h-blitz .45s}@keyframes h-blitz{8%{opacity:.8}}
+/* Zuschauen */
+.h-schau{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:6px;background:#16331fe0;border-radius:16px;padding:6px;max-width:calc(100% - 24px)}.h-schau[hidden]{display:none}.h-schau button{width:52px;height:52px;border-radius:12px;background:#ffffff24;color:#fff;font-size:32px;line-height:1;font-weight:700}.h-schau button:active{background:#ffffff4d}.h-schau button[hidden]{display:none}.h-schau span{display:grid;text-align:center;min-width:112px;padding:3px 8px}.h-schau small{font-size:13px;opacity:.85}.h-schau b{font-size:19px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Figur aussuchen */
 .h-wahl b{font-weight:600}.h-kopf .h-s::before,.h-kopf .h-s::after{text-shadow:var(--rahm)}
 .huepf .anfang{position:absolute;inset:0;z-index:10;display:grid;grid-template:minmax(0,1fr) auto auto auto/1fr;gap:9px;padding:calc(60px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000 32%,#16331fe0 47%,#16331f)}

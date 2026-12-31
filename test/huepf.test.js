@@ -92,3 +92,7 @@ test('Schummeln wird abgelehnt', () => {
   const r = reihen(s.w, 'strasse')[0]; Object.assign(p, { r, x: 0, tl: s.t, zeit: s.t, k0: r - 5, tk: s.t, max: r }); for (let i = 0; i < 600 && p.tot === null; i++) G.tick(s, 0.05, []); expect(['auto', 'adler']).toContain(p.art);
   const vorbei = p.max; G.zug(s, 0, { tu: 'h', d: 0, t: s.t }); expect(p.max).toBe(vorbei);
 });
+test('Zu mehreren ist erst Schluss, wenn es auch den Letzten erwischt hat, egal wie weit er vorn ist', () => {
+  const s = los(3); for (const i of [0, 1]) Object.assign(s.sp[i], { tot: s.t, art: 'auto', max: 2 }); Object.assign(s.sp[2], { max: 60, tk: null, zeit: s.t }); G.tick(s, 0.05, []); expect(s.aus).toBe(null); expect(G.ende(s)).toBe(null);
+  Object.assign(s.sp[2], { tot: s.t, art: 'auto' }); G.tick(s, 0.05, []); expect(s.aus).not.toBe(null); for (let i = 0; i < 100; i++) G.tick(s, 0.05, []); expect(G.ende(s)).toEqual({ sieger: [2] });
+});

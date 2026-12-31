@@ -13,10 +13,10 @@ export const HUEPFER = { // Name und ein Satz zur Eigenheit; Modelle in spiele/h
   resho: ['Resho', 'Rabe, ist ein Piç'], kurt: ['Kurt', 'Wolf, ganz entspannter Kerl'],
   schoki: ['Dilek', 'Schokolade zum Verlieben']
 };
-const NACHSPIEL = { resho: 3.4, schoki: 4.4 }; // Sekunden: Auf Resho fällt noch ein Klavier, Schokolade Dilek frisst ein Bär
+export const NACHSPIEL = { resho: 3.4, schoki: 4.4, kurt: 3.9 }; // Sekunden: Auf Resho fällt noch ein Klavier, Schokolade Dilek frisst ein Bär, Kurt trifft der Blitz
 export const HALB = 4, SPRUNG = 0.12, RUNDE = 36, RAND = HALB + 1.25, ABSTAND = 5;
 export const ZUG = { v: 34, l: 15, vor: 1.75 }; // Tempo, Länge, Warnung vorher
-const RAUS = 2.5, WAHLZEIT = 45, VORSPRUNG = 10;
+const RAUS = 2.5, WAHLZEIT = 45;
 
 function wuerfel(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const rest = (a, b) => ((a % b) + b) % b;
@@ -159,7 +159,7 @@ export default {
       const bis = p.bot || bots.includes(i) ? s.t : Math.max(p.zeit, s.t - RAUS), e = schicksal(s.w, p, bis); if (e) stirb(p, e); else p.zeit = Math.max(p.zeit, bis);
     });
     const da = s.sp.filter(lebt);
-    if (s.aus === null && (!da.length || menschen.length > 1 && da.length === 1 && s.sp.every(p => p === da[0] || p.max + VORSPRUNG <= da[0].max))) s.aus = s.t;
+    if (s.aus === null && !da.length) s.aus = s.t; // Schluss ist erst, wenn es auch den Letzten erwischt hat; bis dahin schauen die anderen zu
   },
   zug(s, i, z) {
     const p = s.sp[i];

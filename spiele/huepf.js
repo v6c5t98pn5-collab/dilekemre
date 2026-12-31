@@ -1,7 +1,7 @@
 /* Hüpf rüber: Ansicht und Steuerung. Tippen hüpft vor, Wischen in die Richtung. Gerechnet wird hier sofort und genauso auf dem Server (regeln/huepf.js). */
 import * as T from '../vendor/three.js';
-import { HALB, HUEPFER, RUNDE, SPRUNG, ZUG, huepf, kante, mitte, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
-import { baer, figur, figurenWeg, klavier, pose } from './huepffiguren.js';
+import { HALB, HUEPFER, NACHSPIEL, RUNDE, SPRUNG, ZUG, huepf, kante, mitte, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
+import { KOHLE, baer, blitz, figur, figurenWeg, klavier, pose } from './huepffiguren.js';
 import { HOEHE, Kruemel, Welt, adler, reifen } from './huepfwelt.js';
 import { fingerWache } from './finger.js';
 import { musik } from './ton.js';
@@ -18,7 +18,7 @@ const weich = x => x * x * (3 - 2 * x), zwischen = (a, b, k) => a + (b - a) * k;
 
 export default function (feld, api) {
   const ich = api.ich, pl = api.raum().plaetze, solo = pl.length === 1, handy = matchMedia('(pointer: coarse)').matches;
-  feld.innerHTML = `<div class="flug huepf"><canvas></canvas><div class="h-namen"></div><div class="h-oben"><b>0</b><span><i></i><em>0</em><u></u></span></div><div class="h-liste"></div><div class="h-ansage"></div><div class="h-tipp"></div><button class="knopf h-wechsel" hidden>Figur wechseln</button>
+  feld.innerHTML = `<div class="flug huepf"><canvas></canvas><div class="h-namen"></div><div class="h-oben"><b>0</b><span><i></i><em>0</em><u></u></span></div><div class="h-liste"></div><div class="h-ansage"></div><div class="h-tipp"></div><div class="h-schau" hidden><button aria-label="Vorige Figur">‹</button><span><small>Du schaust zu</small><b></b></span><button aria-label="Nächste Figur">›</button></div><button class="knopf h-wechsel" hidden>Figur wechseln</button>
   <div class="anfang" hidden><div class="h-kopf"><h2></h2><p></p></div><button class="knopf haupt h-los">Los geht’s!</button><div class="h-wahl">${ALLE.map(f => `<button data-f="${f}" style="--f:${FARBE[f]}"><img alt="" ${BILDER[f] ? `src="${BILDER[f]}"` : ''}><span><b>${schoen(HUEPFER[f][0])}</b></span></button>`).join('')}</div><small></small></div></div>`;
   const box = feld.firstElementChild, $ = q => box.querySelector(q), cv = $('canvas'), start0 = $('.anfang'); let r;
   try { r = new T.WebGLRenderer({ canvas: cv, antialias: !TV, powerPreference: 'high-performance' }); }
@@ -50,7 +50,11 @@ export default function (feld, api) {
     if (p.mu > mu) { setTimeout(() => { if (!zu) { api.ton('hu_muenze'); krumen.los([S[ich].x, 0.5, -p.r], ['#ffd23a', '#fff3a8'], 9, 2.6, { g: 0.08, d: 0.5 }); } }, SPRUNG * 1000); $('.h-oben em').textContent = p.mu; }
     if (p.max > warMax) { const b = $('.h-oben b'); b.textContent = p.max; b.classList.remove('neu'); void b.offsetWidth; b.classList.add('neu'); if (p.max > rekord) { rekord = p.max; if (rekordAlt && !neuerRekord) { api.ton('hu_rekord'); ansage('Neuer Rekord!', 1.6); krumen.los([S[ich].x, 1, -p.r], ['#ff5a6e', '#ffe04a', '#4aa8ff', '#4fd07a'], 26, 5, { g: 0.1, d: 1.1 }); } neuerRekord = true; zeigRekord(); } if (p.max >= plappert) { plappert = p.max + 9 + Math.floor(Math.random() * 9); api.ton('hu_' + p.f); if (p.f === 'funkel') feuer(S[ich]); } }
   }
-  const huepfe = d => { if (!spielt()) return; if (warten.length < 2) warten.push(d); versuche(); };
+  /* Wer raus ist, schaut den anderen zu und blättert mit Tippen, Wischen, Pfeiltasten oder den Knöpfen weiter */
+  const wache0 = () => v.sp.map((_, i) => i).filter(i => i !== ich && v.sp[i].tot === null);
+  let schaut = false; function blaettere(r) { const l = wache0(); if (!schaut || !l.length) return; const i = l.indexOf(blickAuf); blickAuf = i < 0 ? l[0] : l[(i + r + l.length) % l.length]; zeigSchau(l); }
+  function zeigSchau(l) { const e = $('.h-schau'), h = schaut && l.length ? `${api.name(blickAuf)}|${l.length}` : ''; if (e.alt === h) return; e.alt = h; e.hidden = !h; if (h) { e.querySelector('b').textContent = api.name(blickAuf); e.querySelectorAll('button').forEach(b => { b.hidden = l.length < 2; }); } }
+  const huepfe = d => { if (schaut) { blaettere(d === 3 || d === 2 ? -1 : 1); return; } if (!spielt()) return; if (warten.length < 2) warten.push(d); versuche(); };
   function stirb(e) { p.tot = e.t; p.art = e.art; p.zeit = e.t; warten.length = 0; api.zug({ tu: 't', t: Math.max(e.t, zeit()) + 0.001 }); if (neuerRekord) merke('rekord', rekord); try { navigator.vibrate?.(60); } catch { /* egal */ } }
   const feuer = s => krumen.los([s.x - Math.sin(s.dreh) * 0.5, s.y + 0.62, s.z - Math.cos(s.dreh) * 0.5], ['#ff5a1f', '#ffb21f', '#fff0a0'], 12, 1.6, { g: 0.13, d: 0.5, schwer: -2, hoch: 0.4 });
 
@@ -69,6 +73,7 @@ export default function (feld, api) {
   function nimm(f, ok) { if (f !== p.f) { p.f = f; S[ich].start = jetzt(); S[ich].von = [0, 0, 0]; if (BILDER[f] !== undefined || !ok) api.ton('hu_' + f); } if (ok) { p.ok = gewaehlt = true; merke(FIGORT, f); } api.zug({ tu: 'fig', f, ok: p.ok }); if (solo && ok) { auswahl(false); bereit(); } else auswahl(true); }
   function bereit() { tipp(handy ? 'Tippen zum Hüpfen, wischen zum Lenken' : 'Pfeiltasten oder WASD zum Hüpfen'); if (solo && !TV && !p.nr) $('.h-wechsel').hidden = false; }
   start0.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.f) nimm(b.dataset.f, p.ok && !solo); else nimm(p.f, true); };
+  $('.h-schau').onclick = e => { const b = e.target.closest('button'); if (b) blaettere(b === $('.h-schau button') ? -1 : 1); };
   $('.h-wechsel').onclick = () => { if (!p.nr) auswahl(true); };
 
   // ---- Finger und Tasten ----
@@ -131,6 +136,16 @@ export default function (feld, api) {
     const kaut = b > 0.45 && b < 1.5 ? Math.sin(n * 26) * 0.08 : 0; A.kopf.rotation.x = kaut + (satt && b < 2.1 ? -0.12 : 0); A.bauch.scale.set(1 + Math.min(1, M.biss / 3) * 0.12, 1, 1 + M.biss * 0.6);
     A.arme.forEach((m, k) => { m.rotation.x = satt ? 0.85 + Math.sin(n * 9 + k * 3) * 0.12 : 1.5 * auf; m.rotation.z = (k ? -1 : 1) * (satt ? 0.55 : 0.35 * auf); });
   }
+  /* Kurt: Der Blitz schlägt ein, Kurt steht verkohlt da, blinzelt, raucht in Ruhe weiter und zerfällt dann zu Asche */
+  function blitzTrifft(i, q, s, a, n) {
+    const wann = AUFPRALL[q.art] || 1.5, G = s.f.g, K = s.f.koerper, R = reihe(q.r), nass = !AUFPRALL[q.art], A = s.blitz ||= blitz(); if (!s.aus.bl) { s.aus.bl = {}; s.aus.v = verkehr(q, s, G.position.x, wann); sz.add(A.g); K.add(A.aug); A.g.visible = A.aug.visible = false; }
+    lenke(s.aus.v, i, s, a, wann); const M = s.aus.bl, b = a - wann, nah = i === ich || Math.abs(s.z - S[ich].z) < 9, ton = t => { if (nah) api.ton(t); }; if (b < 0) return; const y = nass ? G.position.y : HOEHE[R.art] + 0.02, x = nass ? G.position.x : s.aus.x, z = s.aus.z;
+    if (!M.da) { M.da = true; ton('hu_blitz'); if (nah) { box.classList.remove('blitzt'); void box.offsetWidth; box.classList.add('blitzt'); } if (i === ich) bebt = 0.7; krumen.los([x, y + 0.4, z], ['#ffffff', '#cfe6ff', '#ffe04a'], 22, 6, { g: 0.09, d: 0.6 }); for (const t of s.f.teile) if (t.art !== 'rauch') t.n.material = KOHLE; K.children[0].material = KOHLE; }
+    A.g.visible = true; A.g.position.set(x, y, z); A.zacken[0].visible = b < 0.11; A.zacken[1].visible = b > 0.15 && b < 0.27; const asche = b > 1.75; A.asche.visible = asche && !nass; G.visible = !asche; A.aug.visible = !(b > 0.75 && b < 0.85 || b > 1.05 && b < 1.15);
+    if (!M.zisch && b > 0.35) { M.zisch = true; ton('hu_brutzel'); } if (b > 0.2 && b < 1.7 && n - (M.r || 0) > 0.13) { M.r = n; krumen.los([x, y + 1, z], ['#55535c', '#77757f', '#3a3940'], 2, 0.5, { g: 0.13, d: 0.9, schwer: -1.6, breit: 0.5 }); }
+    if (asche && !M.asche) { M.asche = true; ton('hu_asche'); krumen.los([x, y + 0.5, z], ['#2b2a30', '#3a3940', '#4b4a52'], 22, 2, { g: 0.12, d: 0.8, breit: 0.6 }); }
+    G.position.set(x + (b < 0.45 ? Math.sin(n * 70) * 0.035 : 0), y, z); G.rotation.set(0, Math.PI - 0.25, 0); K.position.y = 0; K.rotation.set(0, 0, 0); K.scale.set(1, 1, 1);
+  }
   /* Eine Figur zeichnen: Sprung, Drift, Drehung und die verschiedenen Enden */
   function zeichne(i, t, n, dt) {
     const s = S[i], q = i === ich ? p : v.sp[i]; if (!s.f || s.f.id !== q.f) { s.f?.weg(); s.f = figur(q.f, i !== ich); sz.add(s.f.g); }
@@ -140,7 +155,7 @@ export default function (feld, api) {
     if (k >= 1 && !s.gelandet && s.nr) { s.gelandet = true; if (!q.nass) { if (R.art === 'fluss' || R.art === 'rosen') { welt.tauche(q.r, zx, t); if (i === ich) api.ton(R.art === 'fluss' ? 'hu_holz' : 'hu_blatt'); } else krumen.los([s.x, s.y + 0.05, s.z], R.art === 'wiese' ? ['#c9ee7a', '#8cc63c'] : ['#aeb4c2', '#858b9b'], i === ich ? 5 : 3, 1.5, { g: 0.07, d: 0.35, breit: 0.5 }); } }
     let d = ((offen && i === ich ? Math.PI + WINKEL + Math.sin(n * 1.1) * 0.4 : s.soll) - s.dreh) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; s.dreh += d * Math.min(1, dt * (offen ? 7 : 26));
     G.visible = i === ich || !offen; G.position.set(s.x - Math.sin(s.soll) * B, s.y + h * 0.5, s.z - Math.cos(s.soll) * B); G.rotation.set(0, s.dreh, 0); G.scale.setScalar(1); pose(s.f, h, seit, n + i * 3.1); if (i === ich && druck && k >= 1 && spielt()) s.f.koerper.scale.set(1.12, 0.78, 1.12);
-    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, t: q.tot, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper, resho = q.f === 'resho', extra = resho || q.f === 'schoki';
+    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, t: q.tot, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper, resho = q.f === 'resho', extra = !!NACHSPIEL[q.f];
     if (q.art === 'auto') { G.position.set(s.aus.x, HOEHE.strasse + 0.01, s.aus.z); const f = Math.min(1, a / 0.07); K.scale.set(1 + f * 0.5, 1 - f * 0.93, 1 + f * 0.5); K.rotation.set(0, 0, 0); }
     else if (q.art === 'zug' && extra) { const f = Math.min(1, a / 0.95); G.position.set(s.aus.x, HOEHE.gleis + 0.03 + 9 * f * (1 - f) * 1.6, s.aus.z); K.rotation.set(f * Math.PI * 6, 0, f * Math.PI * 4); if (f === 1) K.scale.set(1.5, 0.07, 1.5); } // hoch und wieder herunter
     else if (q.art === 'zug') { G.position.set(s.aus.x + R.ri * a * 4.2, 0.2 + a * 10.5 - a * a * 8.5, s.aus.z + a * 0.8); K.rotation.set(a * 7, 0, -R.ri * a * 13); G.visible = a < 1.3; /* in hohem Bogen davon */ }
@@ -151,16 +166,16 @@ export default function (feld, api) {
       const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); A.g.visible = a < 3; A.schlag(n, a < 0.55 ? 0.35 : 1); const f = Math.min(1, a / 0.55), g = Math.max(0, a - 0.55); A.g.position.set(s.aus.x + (1 - f) * -3 + g * 1.2, s.aus.y + 1.32 + (1 - f) * (1 - f) * 9 + g * g * 5, s.aus.z - (1 - f) * 12 + g * 6.5); A.g.rotation.set(g ? 0.35 : -0.5 * (1 - f), Math.PI + (g ? -0.18 : 0), 0);
       if (g) { G.position.set(A.g.position.x, A.g.position.y - 1.36, A.g.position.z); K.rotation.set(Math.sin(n * 18) * 0.3, 0, Math.sin(n * 15) * 0.3); G.visible = a < 3; }
     } else { // Wasser: untertauchen und mit Schwimmreifen wieder auftauchen
-      const f = Math.min(1, a / 0.3), auf = weich(Math.min(1, Math.max(0, (a - 0.62) / 0.35))), D = R.art === 'fluss' ? R.v * 0.6 : 0; G.position.set(s.aus.x + D * a, zwischen(s.aus.y - f * 1.15, -0.5 + Math.sin(n * 3) * 0.05, auf), s.aus.z); K.rotation.set(0, auf ? Math.sin(n * 1.4) * 0.5 : a * 7, auf * Math.sin(n * 2.6) * 0.12);
+      const f = Math.min(1, a / 0.3), auf = weich(Math.min(1, Math.max(0, (a - 0.62) / 0.35))), D = R.art === 'fluss' ? R.v * 0.6 : 0; G.position.set(extra ? zwischen(s.aus.x + D * a, Math.max(-3.6, Math.min(3.6, s.aus.x)), weich(Math.min(1, a / 1.2))) : s.aus.x + D * a, zwischen(s.aus.y - f * 1.15, -0.5 + Math.sin(n * 3) * 0.05, auf), s.aus.z); K.rotation.set(0, auf ? Math.sin(n * 1.4) * 0.5 : a * 7, auf * Math.sin(n * 2.6) * 0.12);
       const F = s.reifen ||= reifen(); if (!F.parent) sz.add(F); F.visible = auf > 0; F.position.set(G.position.x, G.position.y + 0.29, G.position.z); F.rotation.set(Math.sin(n * 2.6) * 0.08, n * 0.5, Math.sin(n * 3) * 0.08); if (auf && !s.aus.auf) { s.aus.auf = true; krumen.los([G.position.x, -0.1, s.aus.z], ['#ffffff', '#bdeeff'], 12, 2.4, { g: 0.1 }); }
     }
-    if (resho) klavierFaellt(i, q, s, a); else if (extra) baerKommt(i, q, s, a, n);
+    if (resho) klavierFaellt(i, q, s, a); else if (q.f === 'kurt') blitzTrifft(i, q, s, a, n); else if (extra) baerKommt(i, q, s, a, n);
   }
   function ende(i, q, s, t) {
     const o = [s.x, 0.2, s.z], mein = i === ich, laut = (...l) => { if (mein) l.forEach(x => api.ton(x)); }; if (mein) bebt = q.art === 'zug' ? 0.6 : 0.35;
     if (q.art === 'auto') { laut('hu_hupe', 'hu_platt'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 16, 4.5, { g: 0.09, d: 0.8 }); }
     else if (q.art === 'zug') { laut('hu_platt', 'hu_zug'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 24, 7, { g: 0.11, d: 1 }); }
-    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); if (q.f !== 'resho' && q.f !== 'schoki') setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
+    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); if (!NACHSPIEL[q.f]) setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
     else { laut('hu_platsch'); krumen.los([s.x, -0.15, s.z], ['#ffffff', '#bdeeff', '#7fd8fb'], 30, 5.2, { g: 0.14, d: 0.85, hoch: 1.5 }); }
   }
   function bild(ms) {
@@ -168,7 +183,7 @@ export default function (feld, api) {
     if (spielt() && t >= 0) { versuche(); const e = lebt() && schicksal(w, p, t); if (e) stirb(e); else if (n - gesendet > 0.25 && p.nr) { gesendet = n; api.zug({ tu: 't', t: Math.round(t * 1000) / 1000 }); } }
     if (los && !solo) { const z = t < 0 ? Math.ceil(-t) : 0; if (z !== zahl) { if (z) { ansage(String(z), 0.95); api.ton('hu_zahl'); } else if (zahl) { ansage('Los!', 0.8); api.ton('hu_los'); } zahl = z; } } if (ansageBis && n > ansageBis) { ansageBis = 0; $('.h-ansage').textContent = ''; }
     // Wem schaut die Kamera zu? Bin ich raus, dann dem Besten, der noch hüpft
-    if (!lebt() && me.aus && n - me.aus.n > 1.9 && !solo) { const l = v.sp.map((q, i) => i).filter(i => i !== ich && v.sp[i].tot === null).sort((a, b) => v.sp[b].r - v.sp[a].r); if (l.length && !l.includes(blickAuf)) blickAuf = l[0]; tipp(l.length ? `${api.name(blickAuf)} hüpft noch …` : ''); }
+    if (!lebt() && me.aus && n - me.aus.n > (NACHSPIEL[p.f] || 1.9) && !solo) { const l = wache0(), F = S[blickAuf].aus; schaut = true; if (l.length && !l.includes(blickAuf) && (blickAuf === ich || !F || n - F.n > (NACHSPIEL[v.sp[blickAuf].f] || 1.5))) blickAuf = l.reduce((a, b) => (v.sp[b].r > v.sp[a].r ? b : a)); if (l.length) tipp(''); zeigSchau(api.raum().status === 'ende' ? [] : l); }
     const tan = TAN, W = Math.max(5.1 / (tan * cam.aspect), (hoch < 420 ? 4.4 : 5.3) / tan), q = blickAuf === ich ? p : v.sp[blickAuf], ka = los ? kante(q, t) : -5, hh = tan * W, vorn = Math.min(4.2, hh * 0.34);
     if (lebt() || blickAuf !== ich || !me.aus) { const f = S[blickAuf], ziel = Math.max(-f.z, Math.min(ka + 3.4, -f.z + 2.5)); cz += (ziel - cz) * Math.min(1, dt * (blickAuf === ich ? 6.5 : 3)); cx += (Math.max(-2.2, Math.min(2.2, f.x * (Math.abs(f.x) > 3 ? 0.42 : 0.3))) - cx) * Math.min(1, dt * 4); }
     wahlBlick += ((offen ? 1 : 0) - wahlBlick) * Math.min(1, dt * 5); if (wahlBlick < 0.002) wahlBlick = 0; const b = weich(wahlBlick), schmal = cam.aspect < 1, nah = Math.max(5.6, 1.15 / (tan * cam.aspect)), E = zwischen(W, nah, b), el = zwischen(NEIG, 0.6, b), az = WINKEL;
@@ -192,7 +207,7 @@ export default function (feld, api) {
   return {
     ohneLeiste: true,
     bildVon: i => BILDER[v?.sp[i]?.f],
-    endText: () => (solo ? (['resho', 'schoki'].includes(p.f) && !neuerRekord ? `${p.f === 'resho' ? 'Klavier.' : 'Aufgefressen!'} ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
+    endText: () => (solo ? (NACHSPIEL[p.f] && !neuerRekord ? `${{ resho: 'Klavier.', schoki: 'Aufgefressen!', kurt: 'Vom Blitz getroffen.' }[p.f]} ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
     neu(m) {
       const erst = !v, warWahl = v?.ph !== 'los'; v = m; const s = m.sp[ich];
       if (erst) {
@@ -210,7 +225,7 @@ export default function (feld, api) {
     raumNeu() { if (api.raum().status === 'ende') { musik(null); tipp(''); $('.h-wechsel').hidden = true; if (neuerRekord) merke('rekord', rekord); } },
     weg() {
       zu = true; cancelAnimationFrame(rf); musik(null); beob.disconnect(); wache(); H.forEach(([o, t, f]) => o.removeEventListener(t, f)); if (neuerRekord) merke('rekord', rekord);
-      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.baer?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
+      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.baer?.weg(); s.blitz?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
     }
   };
 }
