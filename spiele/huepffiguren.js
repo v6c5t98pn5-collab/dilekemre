@@ -22,7 +22,7 @@ function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr) {
 }
 /* Jede Figur: k = Körper, dazu bewegliche Teile [Klötze, Ort, Art, Seite]. Arten: ohr, fluegel, schwanz, arm, kopf, glut (leuchtet), rauch, kette (pendelt) */
 const PLAN = {
-  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', D: '#3b3524', N: '#4f86ff', C: '#6f7dff', P: S, F: '#fff0a0', E: '#7a8f3a', U: '#2f9fd8', V: '#2468c0' }),
+  seker: () => sittich({ G: '#ffd92e', H: '#ffe873', L: '#ffd92e', B: '#ffe873', D: '#3b3524', N: '#4f86ff', C: '#6f7dff', P: S, F: '#fff0a0', E: '#7a8f3a', U: '#ffc91f', V: '#ffe04a' }),
   // Farben wie Dileks weißer und heller Vogel (VOGEL in figuren.js)
   pamuk: () => sittich({ G: '#ffffff', H: '#ffffff', L: '#f4f9ff', B: '#d3ecff', D: '#63b9f2', N: '#3d92ea', C: '#63b9f2', P: '#3d92ea', F: '#8fd0f8', E: '#ffffff', U: '#63b9f2', V: '#3d92ea' }, k => { // Federschopf wie ein Wattebausch
     k.b(0.24, 0.13, 0.22, '#ffffff', 0, 0.99, -0.03).b(0.14, 0.11, 0.13, '#bfe4fb', 0.05, 1.08, 0.0).b(0.1, 0.1, 0.1, '#ffffff', -0.09, 1.07, -0.05).b(0.47, 0.09, 0.43, '#8fd0f8', 0, 0.55, 0.0); }),
