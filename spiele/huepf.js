@@ -1,7 +1,7 @@
 /* Hüpf rüber: Ansicht und Steuerung. Tippen hüpft vor, Wischen in die Richtung. Gerechnet wird hier sofort und genauso auf dem Server (regeln/huepf.js). */
 import * as T from '../vendor/three.js';
 import { HALB, HUEPFER, NACHSPIEL, RUNDE, SPRUNG, ZUG, huepf, kante, mitte, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
-import { KOHLE, baer, blitz, figur, figurenWeg, klavier, pose } from './huepffiguren.js';
+import { KOHLE, baer, blitz, figur, figurenWeg, klavier, riss, pose } from './huepffiguren.js';
 import { HOEHE, Kruemel, Welt, adler, reifen } from './huepfwelt.js';
 import { fingerWache } from './finger.js';
 import { musik } from './ton.js';
@@ -10,7 +10,7 @@ const css = document.getElementById('huepfcss') || Object.assign(document.create
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 const TV = globalThis.FERNBILD || 0, ALLE = Object.keys(HUEPFER), ORT = 'dilekemre.huepf-', FIGORT = 'figur' + (TV ? '-tv' + TV : ''); // am Fernseher hat jeder Rahmen seine eigene Figur
 const lies = k => { try { return localStorage.getItem(ORT + k); } catch { return null; } }, merke = (k, v) => { try { localStorage.setItem(ORT + k, v); } catch { /* privater Modus */ } };
-const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', pamuk: '#5b7fd6', yumus: '#ffb199', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c', resho: '#e9a3a3', kurt: '#a9c6b4', schoki: '#ffc2d4' };
+const FARBE = { seker: '#7cc7f5', yusuf: '#b8e986', pamuk: '#5b7fd6', yumus: '#ffb199', fips: '#8fd9c8', funkel: '#ffd98a', lilli: '#b9a5f2', watschel: '#a8e0f7', bommel: '#f7a8a0', flamme: '#8cb8f0', blubbi: '#ffd1a3', quax: '#f5b6d8', knut: '#9fdca0', mochi: '#f7c65c', resho: '#e9a3a3', kurt: '#a9c6b4', schoki: '#ffc2d4', demet: '#fff0b8' };
 const BILDER = {}; let gewaehlt = false; // Vorschaubilder der Figuren; gewaehlt = in diesem Besuch schon eine Figur ausgesucht
 const NACH = [0, -Math.PI / 2, Math.PI, Math.PI / 2], WINKEL = 0.27, NEIG = 0.9, TAN = Math.tan(11 * Math.PI / 180);
 const schoen = n => n.replace(/[Şş]/g, z => `<i class="h-s${z === 'ş' ? ' k' : ''}">${z}</i>`); // Fredoka hat kein Ş: Es wird aus S und Häkchen gebaut (app.css)
@@ -146,6 +146,19 @@ export default function (feld, api) {
     if (asche && !M.asche) { M.asche = true; ton('hu_asche'); krumen.los([x, y + 0.5, z], ['#2b2a30', '#3a3940', '#4b4a52'], 22, 2, { g: 0.12, d: 0.8, breit: 0.6 }); }
     G.position.set(x + (b < 0.45 ? Math.sin(n * 70) * 0.035 : 0), y, z); G.rotation.set(0, Math.PI - 0.25, 0); K.position.y = 0; K.rotation.set(0, 0, 0); K.scale.set(1, 1, 1);
   }
+  /* Cupcake Demet: Der Boden bebt und reißt auf, sie rudert kurz in der Luft, fällt hinein, der Riss klappt zu. Übrig bleibt die Kirsche */
+  function bodenReisst(i, q, s, a, n) {
+    const wann = AUFPRALL[q.art] || 1.4, G = s.f.g, K = s.f.koerper, R = reihe(q.r), nass = !AUFPRALL[q.art], A = s.riss ||= riss(nass); if (!s.aus.ri) { s.aus.ri = { von: 0 }; s.aus.v = verkehr(q, s, G.position.x, wann); sz.add(A.g); A.g.visible = false; }
+    lenke(s.aus.v, i, s, a, wann); const M = s.aus.ri, b = a - wann, nah = i === ich || Math.abs(s.z - S[ich].z) < 9, ton = t => { if (nah) api.ton(t); }; if (b < 0) return; const y = HOEHE[R.art] + (R.art === 'gleis' ? 0.12 : nass ? 0.05 : 0.02), x = nass ? G.position.x : s.aus.x, z = s.aus.z, erde = nass ? ['#ffffff', '#bdeeff', '#7fd8fb'] : ['#8a5a34', '#5a3820', '#a87a4c'];
+    if (!M.da) { M.da = true; M.von = nass ? G.position.y : y; ton('hu_riss'); } if (i === ich && b < 1) bebt = Math.max(bebt, 0.3); if (b < 1.05 && n - (M.r || 0) > 0.09) { M.r = n; krumen.los([x + (Math.random() - 0.5) * 2 * Math.min(1, b * 1.6), y + 0.05, z + (Math.random() - 0.5) * 0.4], erde, 2, 1.6, { g: 0.08, d: 0.5 }); }
+    const auf = weich(Math.min(1, Math.max(0, b - 0.55) / 0.35)), zu2 = weich(Math.min(1, Math.max(0, b - 2) / 0.16)), f = Math.max(0, b - 1.3); A.g.visible = true; A.g.position.set(x, y, z); A.spalt.visible = zu2 < 1; A.spalt.scale.set(Math.min(1, 0.15 + b * 1.7), 1, Math.max(0.02, (0.08 + 0.92 * auf) * (1 - zu2)));
+    if (f && !M.fall) { M.fall = true; ton('hu_fall'); } if (f && s.reifen) s.reifen.visible = false; if (zu2 === 1 && !M.zu) { M.zu = true; ton('hu_zuklapp'); if (i === ich) bebt = 0.45; krumen.los([x, y + 0.08, z], erde, 24, 2.6, { g: 0.1, d: 0.7, breit: 1.6 }); }
+    // sie steht wieder auf, zappelt über dem Loch und fällt
+    const steh = Math.min(1, b / 0.22), platt = q.art === 'auto' || q.art === 'zug', luft = auf * (f ? 0 : 1); G.visible = f < 0.75; G.position.set(x + (b < 0.55 ? Math.sin(n * 60) * 0.02 : 0), zwischen(M.von, y, steh) + luft * 0.1 - f * f * 6, z); G.rotation.set(0, Math.PI - 0.2, 0); K.position.y = 0; K.rotation.set(0, 0, luft * Math.sin(n * 22) * 0.14 + f * 0.5); const h = platt ? zwischen(0.07, 1, weich(steh)) : 1, w = platt ? zwischen(1.5, 1, steh) : 1; K.scale.set(w, h * (1 + Math.min(0.2, f * 0.5)), w);
+    for (const o of s.f.teile) if (o.art === 'arm') { o.n.rotation.z = o.s * (auf ? 2.3 + Math.sin(n * 30 + o.s) * 0.5 : 0.3); } else if (o.art === 'frucht') o.n.visible = !f;
+    // die Kirsche hüpft heraus und landet vor dem Riss, beim Zuklappen macht sie noch einen Satz
+    const k = Math.min(1, f / 0.62), c = Math.max(0, b - 2.16), satz = c < 0.4 ? Math.sin(c / 0.4 * Math.PI) * 0.32 : c < 0.6 ? Math.sin((c - 0.4) / 0.2 * Math.PI) * 0.08 : 0; A.kirsche.visible = f > 0; A.kirsche.position.set(0.12 * k, 1.03 * (1 - k) + 4 * k * (1 - k) * 0.95 + satz, 0.52 * k); A.kirsche.rotation.set(k < 1 ? k * Math.PI * 4 : 0, 0.4, satz * 0.6); A.kirsche.scale.setScalar(1.15);
+  }
   /* Eine Figur zeichnen: Sprung, Drift, Drehung und die verschiedenen Enden */
   function zeichne(i, t, n, dt) {
     const s = S[i], q = i === ich ? p : v.sp[i]; if (!s.f || s.f.id !== q.f) { s.f?.weg(); s.f = figur(q.f, i !== ich); sz.add(s.f.g); }
@@ -169,7 +182,7 @@ export default function (feld, api) {
       const f = Math.min(1, a / 0.3), auf = weich(Math.min(1, Math.max(0, (a - 0.62) / 0.35))), D = R.art === 'fluss' ? R.v * 0.6 : 0; G.position.set(extra ? zwischen(s.aus.x + D * a, Math.max(-3.6, Math.min(3.6, s.aus.x)), weich(Math.min(1, a / 1.2))) : s.aus.x + D * a, zwischen(s.aus.y - f * 1.15, -0.5 + Math.sin(n * 3) * 0.05, auf), s.aus.z); K.rotation.set(0, auf ? Math.sin(n * 1.4) * 0.5 : a * 7, auf * Math.sin(n * 2.6) * 0.12);
       const F = s.reifen ||= reifen(); if (!F.parent) sz.add(F); F.visible = auf > 0; F.position.set(G.position.x, G.position.y + 0.29, G.position.z); F.rotation.set(Math.sin(n * 2.6) * 0.08, n * 0.5, Math.sin(n * 3) * 0.08); if (auf && !s.aus.auf) { s.aus.auf = true; krumen.los([G.position.x, -0.1, s.aus.z], ['#ffffff', '#bdeeff'], 12, 2.4, { g: 0.1 }); }
     }
-    if (resho) klavierFaellt(i, q, s, a); else if (q.f === 'kurt') blitzTrifft(i, q, s, a, n); else if (extra) baerKommt(i, q, s, a, n);
+    if (resho) klavierFaellt(i, q, s, a); else if (q.f === 'kurt') blitzTrifft(i, q, s, a, n); else if (q.f === 'demet') bodenReisst(i, q, s, a, n); else if (extra) baerKommt(i, q, s, a, n);
   }
   function ende(i, q, s, t) {
     const o = [s.x, 0.2, s.z], mein = i === ich, laut = (...l) => { if (mein) l.forEach(x => api.ton(x)); }; if (mein) bebt = q.art === 'zug' ? 0.6 : 0.35;
@@ -186,7 +199,7 @@ export default function (feld, api) {
     if (!lebt() && me.aus && n - me.aus.n > (NACHSPIEL[p.f] || 1.9) && !solo) { const l = wache0(), F = S[blickAuf].aus; schaut = true; if (l.length && !l.includes(blickAuf) && (blickAuf === ich || !F || n - F.n > (NACHSPIEL[v.sp[blickAuf].f] || 1.5))) blickAuf = l.reduce((a, b) => (v.sp[b].r > v.sp[a].r ? b : a)); if (l.length) tipp(''); zeigSchau(api.raum().status === 'ende' ? [] : l); }
     const tan = TAN, W = Math.max(5.1 / (tan * cam.aspect), (hoch < 420 ? 4.4 : 5.3) / tan), q = blickAuf === ich ? p : v.sp[blickAuf], ka = los ? kante(q, t) : -5, hh = tan * W, vorn = Math.min(4.2, hh * 0.34);
     if (lebt() || blickAuf !== ich || !me.aus) { const f = S[blickAuf], ziel = Math.max(-f.z, Math.min(ka + 3.4, -f.z + 2.5)); cz += (ziel - cz) * Math.min(1, dt * (blickAuf === ich ? 6.5 : 3)); cx += (Math.max(-2.2, Math.min(2.2, f.x * (Math.abs(f.x) > 3 ? 0.42 : 0.3))) - cx) * Math.min(1, dt * 4); }
-    wahlBlick += ((offen ? 1 : 0) - wahlBlick) * Math.min(1, dt * 5); if (wahlBlick < 0.002) wahlBlick = 0; const b = weich(wahlBlick), schmal = cam.aspect < 1, nah = Math.max(5.6, 1.15 / (tan * cam.aspect)) * (1 + (cam.aspect > 0.7 ? 0.62 : 0.32) * (hutweit += ((p.f === 'seker' ? 1 : 0) - hutweit) * Math.min(1, dt * 6))), E = zwischen(W, nah, b), el = zwischen(NEIG, 0.6, b), az = WINKEL;
+    wahlBlick += ((offen ? 1 : 0) - wahlBlick) * Math.min(1, dt * 5); if (wahlBlick < 0.002) wahlBlick = 0; const b = weich(wahlBlick), schmal = cam.aspect < 1, nah = Math.max(5.6, 1.15 / (tan * cam.aspect)) * (1 + (cam.aspect > 0.7 ? 0.62 : 0.32) * (hutweit += ((p.f === 'seker' ? 1 : p.f === 'demet' ? 0.6 : 0) - hutweit) * Math.min(1, dt * 6))), E = zwischen(W, nah, b), el = zwischen(NEIG, 0.6, b), az = WINKEL;
     const reich = Math.ceil((hh + 1.5) / Math.sin(NEIG) + 1); welt.setze(Math.floor(cz + vorn - reich * 0.92), Math.ceil(cz + vorn + reich * 1.12) + (schmal ? 0 : 3));
     welt.bewege(t, p.geh, eigen); v.sp.forEach((_, i) => zeichne(i, t, n, dt)); krumen.schritt(dt); laeute(t); if (p.f === 'funkel' && Math.floor(n / 6) !== me.hust) { me.hust = Math.floor(n / 6); if (lebt() && n - me.start > 0.8) feuer(me); }
     bebt = Math.max(0, bebt - dt); const z0 = -(cz + vorn * (1 - b)), x0 = cx * (1 - b), y0 = b * (0.5 + 0.1 * hutweit), w0 = bebt * 0.35; cam.position.set(x0 + Math.sin(az) * Math.cos(el) * E + (Math.random() - 0.5) * w0, y0 + Math.sin(el) * E, z0 + Math.cos(az) * Math.cos(el) * E + (Math.random() - 0.5) * w0); cam.lookAt(x0, y0, z0); cam.near = Math.max(1, E - 26); cam.far = E + 40;
@@ -207,7 +220,7 @@ export default function (feld, api) {
   return {
     ohneLeiste: true,
     bildVon: i => BILDER[v?.sp[i]?.f],
-    endText: () => (solo ? (NACHSPIEL[p.f] && !neuerRekord ? `${{ resho: 'Klavier.', schoki: 'Aufgefressen!', kurt: 'Vom Blitz getroffen.' }[p.f]} ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
+    endText: () => (solo ? (NACHSPIEL[p.f] && !neuerRekord ? `${{ resho: 'Klavier.', schoki: 'Aufgefressen!', kurt: 'Vom Blitz getroffen.', demet: 'Vom Boden verschluckt.' }[p.f]} ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
     neu(m) {
       const erst = !v, warWahl = v?.ph !== 'los'; v = m; const s = m.sp[ich];
       if (erst) {
@@ -225,7 +238,7 @@ export default function (feld, api) {
     raumNeu() { if (api.raum().status === 'ende') { musik(null); tipp(''); $('.h-wechsel').hidden = true; if (neuerRekord) merke('rekord', rekord); } },
     weg() {
       zu = true; cancelAnimationFrame(rf); musik(null); beob.disconnect(); wache(); H.forEach(([o, t, f]) => o.removeEventListener(t, f)); if (neuerRekord) merke('rekord', rekord);
-      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.baer?.weg(); s.blitz?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
+      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.baer?.weg(); s.blitz?.weg(); s.riss?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
     }
   };
 }

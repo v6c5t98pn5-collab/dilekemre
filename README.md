@@ -27,7 +27,7 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Hüpf rüber:** Siebzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho, Wolf Kurt und Schokolade Dilek. Wenn Resho ausscheidet, fällt danach immer ein Klavier auf ihn; Schokolade Dilek frisst ein Bär, Kurt trifft der Blitz (`NACHSPIEL`). Die Runde wartet dafür etwas länger auf das Ende. Zu mehreren läuft die Runde, bis es auch den Letzten erwischt hat. Wer raus ist, schaut zu und blättert zwischen den Überlebenden.
+**Hüpf rüber:** Achtzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho, Wolf Kurt, Schokolade Dilek und Cupcake Demet. Wenn Resho ausscheidet, fällt danach immer ein Klavier auf ihn; Schokolade Dilek frisst ein Bär, Kurt trifft der Blitz, unter Cupcake Demet reißt der Boden auf (`NACHSPIEL`). Die Runde wartet dafür etwas länger auf das Ende. Zu mehreren läuft die Runde, bis es auch den Letzten erwischt hat. Wer raus ist, schaut zu und blättert zwischen den Überlebenden.
 Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
 von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
 
@@ -98,7 +98,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `spiele/begleiter.js` | Begleiter und wie sie in 3D-Spielen mitlaufen (`mitlaeufer`) |
 | `spiele/brawlkleid.js` | Kleidung, Frisuren und Hüte für die gezeichneten Kämpfer im Federkampf |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
-| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die siebzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die achtzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
 | `spiele/knete.js` | Weiche, runde 3D-Formen: Kugeln und Rohre verschmelzen zu einer glatten Haut, dazu Lichtkante, Glanz und gemalte Muster |
 | `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, unsere Figuren samt Shop-Kleidung (`burgenfiguren.js`), Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |

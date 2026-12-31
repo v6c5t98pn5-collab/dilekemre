@@ -1,4 +1,4 @@
-/* Die siebzehn Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
+/* Die achtzehn Figuren von „Hüpf rüber“, alles aus Klötzen. Vorn ist -z, ein Feld ist 1 breit, die Füße stehen auf y = 0.
    Man sieht sie meist von hinten oben: Rücken, Ohren und Schwanz müssen sie verraten. */
 import * as T from '../vendor/three.js';
 import { Bau, STOFF } from './modelle.js';
@@ -12,6 +12,9 @@ const neu = () => new Bau();
 
 /* Herz aus Klötzen, g = Größe eines Klotzes */
 const herzform = (b, f, x, y, z, g) => b.b(g * 1.7, g, g, f, x - g * 1.05, y + g, z).b(g * 1.7, g, g, f, x + g * 1.05, y + g, z).b(g * 5, g, g, f, x, y, z).b(g * 3, g, g, f, x, y - g, z).b(g, g, g, f, x, y - g * 2, z);
+
+/* Kirsche mit Stiel für den Cupcake */
+const kirsche = () => neu().b(0.17, 0.15, 0.17, '#e0142f', 0, 0.075, 0).b(0.12, 0.19, 0.12, '#e0142f', 0, 0.075, 0).b(0.05, 0.04, 0.02, W, -0.04, 0.115, -0.087).b(0.05, 0.04, 0.02, W, 0.04, 0.115, 0.087).b(0.025, 0.14, 0.025, '#4c8a2b', 0.02, 0.22, 0, 0, 0, -0.3).b(0.09, 0.02, 0.05, '#6fbf3a', 0.08, 0.27, 0);
 
 /* Wellensittich: Şeker, Pamuk und Yumuş haben denselben Bau. Farben: Kopf, Scheitel, Bauch, Brust, Wellen, Wachshaut, Backe, Punkte, Flügel, Flügelspitze, Schwanz oben und unten; ohne D keine Wellen, ohne P keine Punkte */
 function sittich({ G, H, L, B, D, N, C, P, F, E, U, V }, mehr, aermel) {
@@ -140,6 +143,15 @@ const PLAN = {
     herzform(k, '#ffffff', 0, 0.31, -0.145, 0.05); herzform(k, '#ffffff', 0, 0.31, 0.145, 0.05); paar(k, 0.17, 0.1, 0.24, D, 0.15, 0.05, -0.04);
     const arm = s => neu().b(0.09, 0.26, 0.12, D, s * 0.03, -0.11, 0).b(0.1, 0.09, 0.13, C, s * 0.03, -0.25, 0);
     return { k, t: [[arm(-1), [-0.35, 0.6, 0], 'arm', -1], [arm(1), [0.35, 0.6, 0], 'arm', 1], ...[0, 1, 2, 3, 4].map(i => [herzform(neu(), i % 2 ? '#ff4f7f' : '#ff9cc0', 0, 0, 0, i % 2 ? 0.045 : 0.035), [0, 0.6, 0], 'herz', 1, i / 5])] };
+  },
+  demet() { // Cupcake: hellblaues Förmchen mit Falten, rosa Sahne in Stufen, Streusel und Kirsche
+    const F = '#6db7ff', D = '#3f8fe8', R = '#ff9ccb', H = '#ffc4e0', k = neu().b(0.5, 0.12, 0.44, D, 0, 0.13, 0).b(0.56, 0.14, 0.5, F, 0, 0.25, 0).b(0.62, 0.16, 0.56, F, 0, 0.39, 0).b(0.66, 0.04, 0.6, '#d9eeff', 0, 0.485, 0).b(0.62, 0.06, 0.56, '#d99a55', 0, 0.52, 0);
+    for (let i = -2; i <= 2; i++) k.b(0.045, 0.27, 0.02, D, i * 0.125, 0.325, 0.281).b(0.02, 0.27, 0.045, D, 0.311, 0.325, i * 0.11).b(0.02, 0.27, 0.045, D, -0.311, 0.325, i * 0.11);
+    k.b(0.74, 0.14, 0.68, R, 0, 0.6, 0).b(0.62, 0.06, 0.56, H, 0, 0.69, 0).b(0.56, 0.13, 0.52, R, 0.01, 0.76, 0).b(0.44, 0.06, 0.4, H, 0, 0.845, 0).b(0.38, 0.12, 0.34, R, -0.01, 0.91, 0).b(0.22, 0.08, 0.2, H, 0, 0.99, 0);
+    const S2 = ['#ffe14a', '#4fd0ff', '#ffffff', '#8be04e', '#b98cff']; [[-0.28, 0.62, 0.345], [0.1, 0.59, 0.345], [0.29, 0.63, 0.345], [-0.1, 0.77, 0.265], [0.18, 0.75, 0.265], [0.05, 0.92, 0.175], [-0.25, 0.62, -0.345], [0.24, 0.6, -0.345], [0.02, 0.63, -0.345], [-0.14, 0.77, -0.265], [0.17, 0.78, -0.265], [-0.07, 0.92, -0.175]].forEach(([x, y, z], i) => k.b(0.085, 0.032, 0.025, S2[i % 5], x, y, z, 0, 0, i * 1.1)); for (const s of [-1, 1]) [[0.6, -0.2], [0.63, 0.12], [0.77, -0.04]].forEach(([y, z], i) => k.b(0.025, 0.032, 0.085, S2[(i * 2 + s + 5) % 5], s * (y > 0.7 ? 0.295 : 0.375), y, z, i, 0, 0));
+    augen(k, 0.14, 0.39, -0.29, 0.095); paar(k, 0.09, 0.05, 0.02, '#ff8fb8', 0.235, 0.3, -0.285); for (const [x, y] of [[-0.06, 0.3], [0, 0.275], [0.06, 0.3]]) k.b(0.055, 0.035, 0.02, '#27498c', x, y, -0.287); paar(k, 0.15, 0.08, 0.22, '#27498c', 0.12, 0.04, -0.04);
+    const arm = s => neu().b(0.08, 0.2, 0.1, D, s * 0.03, -0.08, 0).b(0.09, 0.08, 0.11, '#ffffff', s * 0.03, -0.2, 0);
+    return { k, t: [[arm(-1), [-0.32, 0.4, 0], 'arm', -1], [arm(1), [0.32, 0.4, 0], 'arm', 1], [kirsche(), [0, 1.03, 0], 'frucht', 1]] };
   }
 };
 /* Der Blitz für Kurt: zwei Zacken im Wechsel, weiße Augen für die verkohlte Figur, am Ende ein Häufchen Asche mit Tespih */
@@ -148,6 +160,13 @@ export function blitz() {
   const zack = saat => { const b = neu(); let p = [0, 0, 0]; for (let i = 1; i <= 9; i++) { const n = [i === 9 ? 0.6 : Math.sin(i * 2.4 + saat) * 0.75, i * 1.5, Math.cos(i * 1.7 + saat) * 0.3]; b.stab(p, n, 0.15, '#cfe6ff').stab(p, n, 0.08, '#ffffff'); if (i % 3 === 1) b.stab(n, [n[0] + (i % 2 ? 1.2 : -1.2), n[1] - 1.3, n[2]], 0.06, '#9fc8ff'); p = n; } return new T.Mesh(b.netz(STOFF.licht).geometry, STOFF.licht); };
   const g = new T.Group(), zacken = [zack(0.4), zack(2.6)], aug = new T.Mesh(augen(neu(), 0.155, 0.785, -0.275, 0.12, '#ffffff').netz(KLOTZ).geometry, KLOTZ), h = neu().b(0.7, 0.1, 0.55, '#2b2a30', 0, 0.05, 0).b(0.46, 0.1, 0.36, '#3a3940', 0.03, 0.14, 0).b(0.2, 0.08, 0.18, '#4b4a52', 0, 0.22, 0); for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI; h.b(0.06, 0.06, 0.06, i % 4 ? '#c2481f' : '#ffd76a', 0.46 + Math.sin(a) * 0.15, 0.04, 0.2 + Math.cos(a) * 0.13); } h.b(0.2, 0.05, 0.05, W, -0.05, 0.27, 0.05, 0, 0.5, 0.15).b(0.05, 0.055, 0.055, '#ff5a1e', -0.155, 0.255, 0);
   const asche = new T.Mesh(h.netz(KLOTZ).geometry, KLOTZ); asche.castShadow = true; g.add(...zacken, asche); return { g, zacken, aug, asche, weg() { for (const n of [...zacken, aug, asche]) n.geometry.dispose(); g.removeFromParent(); aug.removeFromParent(); } };
+}
+/* Der Riss unter Cupcake Demet: liegt flach auf dem Boden (y = 0), Länge in x. Man schaut von +z hinein, deshalb sieht man an der hinteren Kante die Erde. Wer darunter sinkt, ist verschwunden. wasser = Loch im Fluss */
+export function riss(wasser) {
+  const [A, B, C, R] = wasser ? ['#2b86c4', '#1b5f97', '#0a2338', '#e6f8ff'] : ['#8a5a34', '#5a3820', '#140b08', '#a87a4c'], b = neu(), T2 = [0.05, 0.12, 0.24, 0.34, 0.4, 0.42, 0.38, 0.42, 0.33, 0.25, 0.13, 0.05], Z2 = [0.1, 0.02, 0.07, -0.02, 0.03, -0.01, 0.03, -0.03, 0.03, -0.05, 0.02, -0.06];
+  T2.forEach((h, i) => { const x = (i - 5.5) * 0.2, z = Z2[i], w = 0.205; b.b(w, 0.012, h * 2, C, x, 0.006, z); if (h > 0.1) b.b(w, 0.012, h * 0.42, A, x, 0.012, z - h * 0.79).b(w, 0.012, h * 0.3, B, x, 0.012, z - h * 0.44); if (h > 0.2) for (const s of [-1, 1]) b.b(0.1 + (i * 37 % 5) * 0.025, 0.05 + (i * 13 % 3) * 0.025, 0.07, R, x + (i % 2 ? 0.04 : -0.04), 0.025, z + s * (h + 0.03), 0, i * 0.9, 0); });
+  for (const [x, z, l, w] of [[-0.75, 0.24, 0.34, 0.7], [0.62, -0.32, 0.36, 0.8], [0.85, 0.16, 0.3, -0.6], [-0.6, -0.27, 0.3, -0.8]]) b.b(l, 0.012, 0.035, C, x, 0.006, z, 0, w, 0);
+  const n = new T.Mesh(b.netz(KLOTZ).geometry, KLOTZ), k = new T.Mesh(kirsche().netz(KLOTZ).geometry, KLOTZ), g = new T.Group(); n.receiveShadow = true; k.castShadow = true; g.add(n, k); return { g, spalt: n, kirsche: k, weg() { n.geometry.dispose(); k.geometry.dispose(); g.removeFromParent(); } };
 }
 /* Der Bär, der Schokolade Dilek frisst: vorn ist -z. arme heben sich beim Fressen, bauch wird dicker */
 export function baer() {

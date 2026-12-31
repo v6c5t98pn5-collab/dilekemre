@@ -6,7 +6,7 @@ import { Regel } from '../regeln/raum.js';
 const reihen = (w, art, n = 400) => Array.from({ length: n }, (_, k) => k).filter(k => w.reihe(k).art === art);
 const los = (n, bots = []) => { const s = G.neu(n, Math.random); for (let i = 0; i < n; i++) if (!bots.includes(i)) G.zug(s, i, { tu: 'fig', f: Object.keys(HUEPFER)[i], ok: true }); G.tick(s, 0.05, bots); while (s.t < 0) G.tick(s, 0.05, bots); return s; };
 
-test('siebzehn Figuren, die drei Wellensittiche und Yusuf vorn, der Server nimmt jede an', () => { const k = Object.values(HUEPFER).map(f => f[0]); expect(k.length).toBe(17); expect(new Set(k).size).toBe(17); expect(k.slice(0, 4)).toEqual(['Şeker', 'Yusuf ibn Khalid', 'Pamuk', 'Yumuş']);
+test('achtzehn Figuren, die drei Wellensittiche und Yusuf vorn, der Server nimmt jede an', () => { const k = Object.values(HUEPFER).map(f => f[0]); expect(k.length).toBe(18); expect(new Set(k).size).toBe(18); expect(k.slice(0, 4)).toEqual(['Şeker', 'Yusuf ibn Khalid', 'Pamuk', 'Yumuş']);
   for (const f of Object.keys(HUEPFER)) { const s = G.neu(1, Math.random); G.zug(s, 0, { tu: 'fig', f, ok: true }); G.tick(s, 0.05, []); expect(G.sicht(s).sp[0].f).toBe(f); } });
 
 test('gleiche Startzahl, gleiche Strecke', () => {
