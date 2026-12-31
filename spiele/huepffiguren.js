@@ -121,6 +121,15 @@ const PLAN = {
     return { k, t: [[ohr(), [-0.16, 0.9, -0.02], 'ohr', -1], [ohr(), [0.16, 0.9, -0.02], 'ohr', 1], [sch, [0, 0.26, 0.24], 'schwanz', 1], [arm(-1), [-0.26, 0.54, -0.02], 'arm', -1], [arm(1), [0.26, 0.54, -0.02], 'arm', 1], [neu().b(0.062, 0.062, 0.05, '#ff5a1e', 0.09, -0.29, -0.31), [0.26, 0.54, -0.02], 'arm', 1, 1], [kette, [-0.36, 0.28, -0.14], 'kette', -1], ...[0, 1, 2].map(i => [rauch(), [0.36, 0.5, -0.32], 'rauch', 1, i / 3])] };
   }
 };
+/* Reshos Klavier: Flügel mit Tasten zur Kamera (+z), Deckel und Beine extra, dazu ein Glas Çay, das heil bleibt */
+export function klavier() {
+  const K = '#16161c', H = '#2a2a34', G = '#c9a24a', b = neu(), mach = (q, o = [0, 0, 0]) => { const n = new T.Mesh(q.netz(KLOTZ).geometry, KLOTZ); n.castShadow = n.receiveShadow = true; n.position.set(...o); return n; };
+  b.b(1.44, 0.26, 0.62, K, 0, 0.5, 0.12).b(1.02, 0.26, 0.34, K, -0.21, 0.5, -0.34).b(0.74, 0.26, 0.2, K, -0.35, 0.5, -0.6).b(1.46, 0.03, 0.64, H, 0, 0.375, 0.12).b(1.34, 0.02, 0.5, G, 0, 0.625, 0.12).b(0.92, 0.02, 0.3, G, -0.21, 0.625, -0.36);
+  b.b(1.44, 0.1, 0.26, K, 0, 0.42, 0.52); for (const s of [-1, 1]) b.b(0.08, 0.17, 0.26, K, s * 0.68, 0.53, 0.52); for (let i = 0; i < 14; i++) { const x = -0.585 + i * 0.09; b.b(0.08, 0.05, 0.22, '#fdfbf4', x, 0.49, 0.53); if (![2, 6, 9, 13].includes(i)) b.b(0.045, 0.05, 0.13, '#101014', x + 0.045, 0.525, 0.49); }
+  const deckel = neu().b(1.46, 0.045, 0.64, K, 0.73, 0, 0.12).b(1.04, 0.045, 0.34, K, 0.52, 0, -0.35).b(0.76, 0.045, 0.2, K, 0.38, 0, -0.61).b(1.3, 0.01, 0.05, H, 0.73, 0.026, 0.3), beine = neu(); for (const [x, z] of [[-0.6, 0.34], [0.6, 0.34], [-0.4, -0.52]]) beine.b(0.12, 0.38, 0.12, K, x, 0.19, z).b(0.08, 0.05, 0.08, G, x, 0.02, z);
+  const cay = neu().b(0.26, 0.03, 0.26, W, 0, 0.02, 0).b(0.14, 0.05, 0.14, '#e8762a', 0, 0.065, 0).b(0.11, 0.05, 0.11, '#c8481a', 0, 0.11, 0).b(0.15, 0.1, 0.15, '#b83a14', 0, 0.18, 0).b(0.16, 0.03, 0.16, '#e9f6fb', 0, 0.24, 0).b(0.12, 0.012, 0.12, '#a83210', 0, 0.257, 0);
+  const g = new T.Group(), D = mach(deckel, [-0.73, 0.655, 0]), B = mach(beine), C = mach(cay), k = mach(b); g.add(k, D, B); C.visible = false; return { g, deckel: D, beine: B, cay: C, weg() { for (const n of [k, D, B, C]) n.geometry.dispose(); g.removeFromParent(); C.removeFromParent(); } };
+}
 const lager = new Map();
 export function figurenWeg() { for (const F of lager.values()) { F.k.dispose(); F.t.forEach(t => t.g.dispose()); } lager.clear(); KLOTZ.dispose(); }
 /* Klötze nur einmal zusammenfügen, danach teilen sich alle Figuren dieselbe Form */

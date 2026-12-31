@@ -27,7 +27,7 @@ Jede Figur hat eigene Spezialattacken, zwei Waffen und drei eigene Finisher (`sp
 hat nur Dilek, Emre kämpft mit Boxhandschuhen und Zigaretten. Es gibt sechs Bühnen (`spiele/brawlwelt.js`); auf der
 Bühne „Übung“ kann man in Ruhe alles ausprobieren. Töne und die Orchestermusik entstehen im Browser (`spiele/ton.js`), die Waffengeräusche der Arena in `spiele/waffenton.js`.
 
-**Hüpf rüber:** Sechzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho und Wolf Kurt.
+**Hüpf rüber:** Sechzehn eigene Figuren zur Wahl (`HUEPFER` in `regeln/huepf.js`): Şeker, Yusuf ibn Khalid, Pamuk, Yumuş, Fips, Funkel, Lilli, Watschel, Bommel, Flämmchen, Blubbi, Quax, Knut, Mochi, Rabe Resho und Wolf Kurt. Wenn Resho ausscheidet, fällt danach immer ein Klavier auf ihn; die Runde wartet dafür etwas länger auf das Ende.
 Tippen hüpft vor, Wischen lenkt; Tastatur: Pfeile oder WASD. Die endlose Strecke entsteht aus einer Startzahl und ist für alle gleich, Autos, Stämme und Züge hängen nur
 von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschickt werden nur Richtung und Zeit. Figur und Rekord merkt sich der Browser (`dilekemre.huepf-figur`, `dilekemre.huepf-rekord`).
 

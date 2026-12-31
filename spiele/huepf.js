@@ -1,7 +1,7 @@
 /* Hüpf rüber: Ansicht und Steuerung. Tippen hüpft vor, Wischen in die Richtung. Gerechnet wird hier sofort und genauso auf dem Server (regeln/huepf.js). */
 import * as T from '../vendor/three.js';
-import { HALB, HUEPFER, SPRUNG, ZUG, huepf, kante, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
-import { figur, figurenWeg, pose } from './huepffiguren.js';
+import { HALB, HUEPFER, RUNDE, SPRUNG, ZUG, huepf, kante, mitte, neueFigur, ort, schicksal, strecke, zugZeit } from '../regeln/huepf.js';
+import { figur, figurenWeg, klavier, pose } from './huepffiguren.js';
 import { HOEHE, Kruemel, Welt, adler, reifen } from './huepfwelt.js';
 import { fingerWache } from './finger.js';
 import { musik } from './ton.js';
@@ -96,6 +96,24 @@ export default function (feld, api) {
     const n = Math.min(200, Math.floor(Math.min(breit, hoch) * r.getPixelRatio())), e = n / r.getPixelRatio(), f = figur(id); pose(f, 0, 9, 0.3); studio.s.background = new T.Color(FARBE[id]); studio.s.add(f.g); r.setViewport(0, 0, e, e); r.setScissor(0, 0, e, e); r.setScissorTest(true); r.render(studio.s, studio.c); r.setScissorTest(false); r.setViewport(0, 0, breit, hoch);
     const x = studio.b.getContext('2d'); x.drawImage(cv, 0, cv.height - n, n, n, 0, 0, 200, 200); BILDER[id] = studio.b.toDataURL('image/png'); f.weg(); const i = start0.querySelector(`[data-f="${id}"] img`); if (i) i.src = BILDER[id]; return true;
   }
+  /* Resho: Egal was passiert, danach fällt ein Klavier auf ihn. Kein Tusch, keine Warnung. AUFPRALL = Sekunden nach dem Unglück */
+  const AUFPRALL = { auto: 0.8, zug: 1.25, adler: 0.65 }, eigen = {};
+  /* Allein: Die Autos der Reihe machen Platz und bleiben dann vor dem Klavier stehen */
+  function verkehr(q, s, x, wann) {
+    const R = reihe(q.r); if (!solo || R.art !== 'strasse') return null; const frei = u => R.dinge.every(d => Math.abs(mitte(R, d, u) - x) > d.l / 2 + 1.25), such = (von, ja) => { let u = von; while (u < von + RUNDE && frei(u) !== ja) u += 0.02; return u; };
+    let da = s.aus.t + wann; if (!frei(da)) da = such(s.aus.t, true) + 0.02; return { r: q.r, da, halt: such(da, false) - 0.02 };
+  }
+  function klavierFaellt(i, q, s, a) {
+    const wann = AUFPRALL[q.art] || 1.5, G = s.f.g, R = reihe(q.r), nass = !AUFPRALL[q.art], A = s.klavier ||= klavier(); if (!s.aus.kl) { s.aus.kl = true; s.aus.v = verkehr(q, s, G.position.x, wann); sz.add(A.g, A.cay); A.g.visible = A.cay.visible = false; }
+    const V = s.aus.v; if (V) { eigen[V.r] = a < wann ? s.aus.t + (V.da - s.aus.t) * a / wann : Math.min(V.halt, V.da + a - wann); if (a > wann && !V.hupt && eigen[V.r] >= V.halt) { V.hupt = true; if (i === ich) api.ton('hu_hupe'); } }
+    const b = a - wann, x = s.aus.x, z = s.aus.z, y = nass ? -0.35 : HOEHE[R.art] + 0.03; if (b < -0.22) return; A.g.visible = true;
+    if (b < 0) { const f = 1 + b / 0.22; A.g.position.set(nass ? G.position.x : x, y + 12 * (1 - f * f), z); A.g.rotation.set(0, 0, 0.05); A.beine.scale.y = 1; A.deckel.rotation.z = 0; return; }
+    if (!s.aus.bums) { s.aus.bums = true; s.aus.kx = nass ? G.position.x : x; if (i === ich || Math.abs(s.z - S[ich].z) < 9) api.ton('hu_klavier'); if (nass) { krumen.los([s.aus.kx, -0.1, z], ['#ffffff', '#bdeeff', '#7fd8fb'], 34, 6, { g: 0.15, d: 0.9, hoch: 1.5 }); if (i === ich) api.ton('hu_platsch'); } else krumen.los([x, y + 0.1, z], ['#fdfbf4', '#101014', '#d9d2c0'], 9, 2.6, { g: 0.09, d: 0.7, breit: 1.2 }); if (i === ich) bebt = 0.45; }
+    A.beine.scale.y = 0.1; A.deckel.rotation.z = b < 0.5 ? Math.sin(b / 0.5 * Math.PI) * 0.7 : 0; const X = s.aus.kx, weg = solo ? 0 : Math.max(0, b - 1.7) * 1.2; // zu mehreren macht es den Weg wieder frei
+    A.g.position.set(X, y - 0.3 - weg - (nass ? b * b * 1.6 : 0), z); A.g.rotation.set(0, 0, nass ? 0.05 + b * 0.3 : 0.045); A.g.visible = weg < 1 && (!nass || b < 1.1);
+    if (nass) { G.visible = false; if (s.reifen) { A.cay.visible = true; A.cay.position.copy(s.reifen.position); A.cay.position.y -= 0.12; } } // zurück bleiben der Schwimmreifen und der Çay
+    else { G.visible = weg < 0.1; G.position.set(X, y, z); G.rotation.set(0, Math.PI, 0); const K = s.f.koerper; K.position.y = 0; K.rotation.set(0, 0, 0); K.scale.set(2.1, 0.05, 1.7); s.f.teile.forEach(o => { if (o.art === 'halt' || o.art === 'rauch') o.n.visible = false; }); A.cay.visible = weg < 0.1; A.cay.position.set(X + (X > 2.5 ? -1.02 : 1.02), y - 0.02, z + 0.12); }
+  }
   /* Eine Figur zeichnen: Sprung, Drift, Drehung und die verschiedenen Enden */
   function zeichne(i, t, n, dt) {
     const s = S[i], q = i === ich ? p : v.sp[i]; if (!s.f || s.f.id !== q.f) { s.f?.weg(); s.f = figur(q.f, i !== ich); sz.add(s.f.g); }
@@ -105,9 +123,13 @@ export default function (feld, api) {
     if (k >= 1 && !s.gelandet && s.nr) { s.gelandet = true; if (!q.nass) { if (R.art === 'fluss' || R.art === 'rosen') { welt.tauche(q.r, zx, t); if (i === ich) api.ton(R.art === 'fluss' ? 'hu_holz' : 'hu_blatt'); } else krumen.los([s.x, s.y + 0.05, s.z], R.art === 'wiese' ? ['#c9ee7a', '#8cc63c'] : ['#aeb4c2', '#858b9b'], i === ich ? 5 : 3, 1.5, { g: 0.07, d: 0.35, breit: 0.5 }); } }
     let d = ((offen && i === ich ? Math.PI + WINKEL + Math.sin(n * 1.1) * 0.4 : s.soll) - s.dreh) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; s.dreh += d * Math.min(1, dt * (offen ? 7 : 26));
     G.visible = i === ich || !offen; G.position.set(s.x - Math.sin(s.soll) * B, s.y + h * 0.5, s.z - Math.cos(s.soll) * B); G.rotation.set(0, s.dreh, 0); G.scale.setScalar(1); pose(s.f, h, seit, n + i * 3.1); if (i === ich && druck && k >= 1 && spielt()) s.f.koerper.scale.set(1.12, 0.78, 1.12);
-    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper;
+    if (q.tot === null || t < q.tot) return; if (!s.aus) { s.aus = { n, t: q.tot, x: s.x, z: s.z, y: s.y }; ende(i, q, s, t); } const a = n - s.aus.n, K = s.f.koerper, resho = q.f === 'resho';
     if (q.art === 'auto') { G.position.set(s.aus.x, HOEHE.strasse + 0.01, s.aus.z); const f = Math.min(1, a / 0.07); K.scale.set(1 + f * 0.5, 1 - f * 0.93, 1 + f * 0.5); K.rotation.set(0, 0, 0); }
+    else if (q.art === 'zug' && resho) { const f = Math.min(1, a / 0.95); G.position.set(s.aus.x, HOEHE.gleis + 0.03 + 9 * f * (1 - f) * 1.6, s.aus.z); K.rotation.set(f * Math.PI * 6, 0, f * Math.PI * 4); if (f === 1) K.scale.set(1.5, 0.07, 1.5); } // hoch und wieder herunter
     else if (q.art === 'zug') { G.position.set(s.aus.x + R.ri * a * 4.2, 0.2 + a * 10.5 - a * a * 8.5, s.aus.z + a * 0.8); K.rotation.set(a * 7, 0, -R.ri * a * 13); G.visible = a < 1.3; /* in hohem Bogen davon */ }
+    else if (q.art === 'adler' && resho) { // der Adler kommt zu spät, schaut kurz und fliegt wieder
+      const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); const f = weich(Math.min(1, a / 0.6)), g = Math.max(0, a - 2.1); A.g.visible = g < 2; A.schlag(n, 1); A.g.position.set(s.aus.x + (1 - f) * -3 - 0.5 - g * 3, s.aus.y + 2.1 + (1 - f) * 7 + Math.sin(n * 5) * 0.06 + g * g * 4, s.aus.z - 1.9 - (1 - f) * 10 - g * 5); A.g.rotation.set(g ? 0 : 0.25 * f, Math.PI + (g ? 2.6 : 0), 0);
+    }
     else if (q.art === 'adler') {
       const A = s.adler ||= adler(); if (!A.g.parent) sz.add(A.g); A.g.visible = a < 3; A.schlag(n, a < 0.55 ? 0.35 : 1); const f = Math.min(1, a / 0.55), g = Math.max(0, a - 0.55); A.g.position.set(s.aus.x + (1 - f) * -3 + g * 1.2, s.aus.y + 1.32 + (1 - f) * (1 - f) * 9 + g * g * 5, s.aus.z - (1 - f) * 12 + g * 6.5); A.g.rotation.set(g ? 0.35 : -0.5 * (1 - f), Math.PI + (g ? -0.18 : 0), 0);
       if (g) { G.position.set(A.g.position.x, A.g.position.y - 1.36, A.g.position.z); K.rotation.set(Math.sin(n * 18) * 0.3, 0, Math.sin(n * 15) * 0.3); G.visible = a < 3; }
@@ -115,12 +137,13 @@ export default function (feld, api) {
       const f = Math.min(1, a / 0.3), auf = weich(Math.min(1, Math.max(0, (a - 0.62) / 0.35))), D = R.art === 'fluss' ? R.v * 0.6 : 0; G.position.set(s.aus.x + D * a, zwischen(s.aus.y - f * 1.15, -0.5 + Math.sin(n * 3) * 0.05, auf), s.aus.z); K.rotation.set(0, auf ? Math.sin(n * 1.4) * 0.5 : a * 7, auf * Math.sin(n * 2.6) * 0.12);
       const F = s.reifen ||= reifen(); if (!F.parent) sz.add(F); F.visible = auf > 0; F.position.set(G.position.x, G.position.y + 0.29, G.position.z); F.rotation.set(Math.sin(n * 2.6) * 0.08, n * 0.5, Math.sin(n * 3) * 0.08); if (auf && !s.aus.auf) { s.aus.auf = true; krumen.los([G.position.x, -0.1, s.aus.z], ['#ffffff', '#bdeeff'], 12, 2.4, { g: 0.1 }); }
     }
+    if (resho) klavierFaellt(i, q, s, a);
   }
   function ende(i, q, s, t) {
     const o = [s.x, 0.2, s.z], mein = i === ich, laut = (...l) => { if (mein) l.forEach(x => api.ton(x)); }; if (mein) bebt = q.art === 'zug' ? 0.6 : 0.35;
     if (q.art === 'auto') { laut('hu_hupe', 'hu_platt'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 16, 4.5, { g: 0.09, d: 0.8 }); }
     else if (q.art === 'zug') { laut('hu_platt', 'hu_zug'); krumen.los(o, [FARBE[q.f], '#ffffff', '#ffe04a'], 24, 7, { g: 0.11, d: 1 }); }
-    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
+    else if (q.art === 'adler') { laut('hu_adler', 'hu_fluegel'); if (q.f !== 'resho') setTimeout(() => { if (!zu) { krumen.los([s.x, 0.7, s.z], ['#6b4526', '#ffffff', '#4f311a'], 16, 3, { g: 0.13, d: 1.4, schwer: 2.2 }); laut('hu_' + q.f); } }, 560); }
     else { laut('hu_platsch'); krumen.los([s.x, -0.15, s.z], ['#ffffff', '#bdeeff', '#7fd8fb'], 30, 5.2, { g: 0.14, d: 0.85, hoch: 1.5 }); }
   }
   function bild(ms) {
@@ -133,7 +156,7 @@ export default function (feld, api) {
     if (lebt() || blickAuf !== ich || !me.aus) { const f = S[blickAuf], ziel = Math.max(-f.z, Math.min(ka + 3.4, -f.z + 2.5)); cz += (ziel - cz) * Math.min(1, dt * (blickAuf === ich ? 6.5 : 3)); cx += (Math.max(-2.2, Math.min(2.2, f.x * (Math.abs(f.x) > 3 ? 0.42 : 0.3))) - cx) * Math.min(1, dt * 4); }
     wahlBlick += ((offen ? 1 : 0) - wahlBlick) * Math.min(1, dt * 5); if (wahlBlick < 0.002) wahlBlick = 0; const b = weich(wahlBlick), schmal = cam.aspect < 1, nah = Math.max(5.6, 1.15 / (tan * cam.aspect)), E = zwischen(W, nah, b), el = zwischen(NEIG, 0.6, b), az = WINKEL;
     const reich = Math.ceil((hh + 1.5) / Math.sin(NEIG) + 1); welt.setze(Math.floor(cz + vorn - reich * 0.92), Math.ceil(cz + vorn + reich * 1.12) + (schmal ? 0 : 3));
-    welt.bewege(t, p.geh); v.sp.forEach((_, i) => zeichne(i, t, n, dt)); krumen.schritt(dt); laeute(t); if (p.f === 'funkel' && Math.floor(n / 6) !== me.hust) { me.hust = Math.floor(n / 6); if (lebt() && n - me.start > 0.8) feuer(me); }
+    welt.bewege(t, p.geh, eigen); v.sp.forEach((_, i) => zeichne(i, t, n, dt)); krumen.schritt(dt); laeute(t); if (p.f === 'funkel' && Math.floor(n / 6) !== me.hust) { me.hust = Math.floor(n / 6); if (lebt() && n - me.start > 0.8) feuer(me); }
     bebt = Math.max(0, bebt - dt); const z0 = -(cz + vorn * (1 - b)), x0 = cx * (1 - b), y0 = b * 0.5, w0 = bebt * 0.35; cam.position.set(x0 + Math.sin(az) * Math.cos(el) * E + (Math.random() - 0.5) * w0, y0 + Math.sin(el) * E, z0 + Math.cos(az) * Math.cos(el) * E + (Math.random() - 0.5) * w0); cam.lookAt(x0, y0, z0); cam.near = Math.max(1, E - 26); cam.far = E + 40;
     if (b > 0.001) cam.setViewOffset(breit, hoch, schmal ? 0 : breit * 0.29 * b, schmal ? hoch * 0.31 * b : 0, breit, hoch); else cam.clearViewOffset(); cam.updateProjectionMatrix();
     const lz = Math.round(z0 / 2) * 2; sonne.target.position.set(0, 0, lz); sonne.position.set(-13, 24, lz + 11);
@@ -152,7 +175,7 @@ export default function (feld, api) {
   return {
     ohneLeiste: true,
     bildVon: i => BILDER[v?.sp[i]?.f],
-    endText: () => (solo ? (neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
+    endText: () => (solo ? (p.f === 'resho' && !neuerRekord ? `Klavier. ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}.` : neuerRekord ? `Neuer Rekord: ${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'}!` : `${p.max} ${p.max === 1 ? 'Reihe' : 'Reihen'} geschafft!`) : null),
     neu(m) {
       const erst = !v, warWahl = v?.ph !== 'los'; v = m; const s = m.sp[ich];
       if (erst) {
@@ -170,7 +193,7 @@ export default function (feld, api) {
     raumNeu() { if (api.raum().status === 'ende') { musik(null); tipp(''); $('.h-wechsel').hidden = true; if (neuerRekord) merke('rekord', rekord); } },
     weg() {
       zu = true; cancelAnimationFrame(rf); musik(null); beob.disconnect(); wache(); H.forEach(([o, t, f]) => o.removeEventListener(t, f)); if (neuerRekord) merke('rekord', rekord);
-      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
+      for (const s of S) { s.f?.weg(); s.adler?.weg(); s.klavier?.weg(); s.reifen?.geometry.dispose(); } welt?.weg(); krumen.weg(); dunkel.geometry.dispose(); dunkel.material.dispose(); figurenWeg(); r.dispose(); r.forceContextLoss?.(); v = null;
     }
   };
 }

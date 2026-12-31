@@ -177,7 +177,7 @@ export default {
     if (huepf(s.w, p, z.d, z.t)) p.zeit = z.t; // durch Bäume geht es nicht, dann bleibt er stehen
   },
   ende(s) {
-    if (s.aus === null || s.t < s.aus + 1.9) return null;
+    if (s.aus === null || s.t < s.aus + (s.sp.some(p => p.f === 'resho' && p.tot > s.aus - 1.5) ? 3.4 : 1.9)) return null; // auf Resho fällt noch ein Klavier
     const m = Math.max(...s.sp.map(p => p.max * 1000 + p.mu)); return { sieger: s.sp.flatMap((p, i) => (p.max * 1000 + p.mu === m ? [i] : [])) };
   },
   dran: () => [], pause: () => 0, bot: () => null,

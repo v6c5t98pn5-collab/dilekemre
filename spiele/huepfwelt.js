@@ -86,10 +86,10 @@ export class Welt {
     for (const q of Object.values(F)) q.zu();
   }
   /* alles, was sich bewegt; geholt = Reihen, deren Münze ich schon habe */
-  bewege(t, geholt) {
+  bewege(uhr, geholt, eigen = {}) { // eigen: Reihen, in denen gerade eine andere Zeit gilt
     const L = this.lauf; for (const q of Object.values(L)) q.auf();
     for (let k = this.von; k <= this.bis; k++) {
-      const R = this.w.reihe(k), z = -k;
+      const R = this.w.reihe(k), z = -k, t = eigen[k] ?? uhr;
       if (R.art === 'strasse') for (const d of R.dinge) { const x = mitte(R, d, t); if (Math.abs(x) < RUNDE / 2) L['a' + d.m].dazu(x, HOEHE.strasse + Math.abs(Math.sin(t * 13 + d.o)) * 0.012, z, R.v < 0 ? PI : 0); }
       else if (R.art === 'fluss') { for (const d of R.dinge) L['s' + d.l].dazu(mitte(R, d, t), this.wipp(k, d.o, t), z); for (let i = 0; i < 9; i++) { const q = streu(k, i * 7); L.welle.dazu((((i * 4 + q * 3 + R.v * t * 0.8) % 36) + 36) % 36 - 18, 0, z + q * 0.8 - 0.4); } }
       else if (R.art === 'rosen') { for (const x of Object.keys(R.auf)) L['r' + R.auf[x]].dazu(+x, HOEHE.rosen - 0.035 + this.wipp(k, +x, t), z, streu(k, +x) * 6.28); for (let i = 0; i < 7; i++) { const q = streu(k, i * 11); L.welle.dazu((i - 3) * 4.6 + q * 2 + Math.sin(t * 0.7 + i) * 0.2, 0, z + q * 0.8 - 0.4); } }
