@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { SPIELE } from '../regeln/alle.js';
-import { gueltig, listen, listeVon, zaehlt } from '../regeln/rekorde.js';
+import { gueltig, listen, listeVon, wenigerBesser, zaehlt } from '../regeln/rekorde.js';
 
 const ZEIGEN = 50, HOECHSTENS = 1000; // Zeilen je Anfrage, Einträge je Liste
 const abdruck = key => createHash('sha256').update('rekord' + key).digest('hex').slice(0, 20);
@@ -43,19 +43,19 @@ export class Rekorde {
     const a = abdruck(von), b = abdruck(nach); if (a === b || !this.leute[a]) return;
     for (const [id, L] of Object.entries(this.listen)) {
       if (!L[a]) continue; const { art } = zaehlt(id.split(':')[0]), x = L[a], y = L[b]; delete L[a];
-      L[b] = !y ? x : art === 'siege' ? [x[0] + y[0], Math.min(x[1], y[1])] : (art === 'zeit' ? x[0] < y[0] : x[0] > y[0]) ? x : y;
+      L[b] = !y ? x : art === 'siege' ? [x[0] + y[0], Math.min(x[1], y[1])] : (wenigerBesser(art) ? x[0] < y[0] : x[0] > y[0]) ? x : y;
     }
     delete this.leute[a]; this.leute[b] = { name, fig }; this.geaendert();
   }
   loesche(key) { const a = abdruck(key); for (const L of Object.values(this.listen)) delete L[a]; delete this.leute[a]; this.geaendert(); }
   sortiert(id) {
-    const auf = zaehlt(id.split(':')[0]).art === 'zeit' ? 1 : -1;
+    const auf = wenigerBesser(zaehlt(id.split(':')[0]).art) ? 1 : -1;
     return Object.entries(this.listen[id] || {}).sort(([, a], [, b]) => auf * (a[0] - b[0]) || a[1] - b[1]);
   }
   trage(key, name, fig, spiel, karte, w, aus = '') {
     if (!gueltig(spiel, karte, w)) return null;
     const id = listeVon(spiel, karte), wer = abdruck(key), L = this.listen[id] ||= {}, alt = L[wer]?.[0] ?? null, { art } = zaehlt(spiel);
-    const neu = alt === null || art === 'siege' || (art === 'zeit' ? w < alt : w > alt);
+    const neu = alt === null || art === 'siege' || (wenigerBesser(art) ? w < alt : w > alt);
     if (neu) {
       L[wer] = [art === 'siege' ? (alt || 0) + 1 : w, Date.now()]; this.leute[wer] = { name, fig, ...(aus ? { aus } : {}) };
       const zuviel = this.sortiert(id).slice(HOECHSTENS); for (const [k] of zuviel) delete L[k];

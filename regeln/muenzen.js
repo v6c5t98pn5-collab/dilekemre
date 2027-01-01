@@ -5,6 +5,7 @@
 const drei = (f, i) => { let n = 0; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) for (const [a, b] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { if (r + a * 3 > 5 || c + b * 3 > 6 || c + b * 3 < 0) continue; const l = [0, 1, 2, 3].map(k => f[(r + a * k) * 7 + c + b * k]); if (l.filter(x => x === i).length === 3 && l.includes(null)) n++; } return n; }; // offene Dreier von i
 const MAP = 'Auf der Map liegen Münzen. Lauf darüber, dann gehören sie dir.', feld = (s, i, p) => (s.farben[i] * 10 + p) % 40, zu = s => s.schuss.map((q, i) => (s.fl[i] || []).filter(b => Array.from({ length: b.l }, (_, k) => q[(b.y + (b.q ? 0 : k)) * 9 + b.x + (b.q ? k : 0)]).every(Boolean)).length);
 export const MUENZEN = {
+  golf: { je: 3, hoechst: 40, sek: 5, anzahl: (s, i) => s.sp[i].mu, text: 'Jede Bahn bringt Münzen, ein Birdie mehr und ein Hole-in-One am meisten.' },
   burgen: { je: 1, hoechst: 100, sek: 3, anzahl: (s, i) => s.sp[i].mu, text: 'Überall liegen Münzen, viele in den Kanälen.' },
   huepf: { je: 4, hoechst: 30, sek: 1.5, anzahl: (s, i) => s.sp[i].mu, text: 'Unterwegs liegen Münzen.' },
   flug: { je: 2, hoechst: 50, sek: 1, anzahl: (s, i) => s.mu[i], text: 'In vielen Lücken schwebt eine Münze.' },

@@ -45,7 +45,7 @@ export function bestenlisten(h) {
     if (m.spiel !== offen.spiel || m.karte !== offen.karte) return; // inzwischen etwas anderes gewählt
     const { art } = zaehlt(m.spiel), l = listen(m.spiel);
     box.innerHTML = `${l.length > 1 ? `<div class="rekspiele karten">${l.map(k => `<button data-m="${k}" aria-pressed="${k === m.karte}">${h.mapName(SPIELE[m.spiel], k)}</button>`).join('')}</div>` : ''}
-    <p>${art === 'zeit' ? (m.spiel === 'boss' ? 'Am schnellsten besiegt' : 'Am schnellsten entkommen') : art === 'siege' ? 'Die meisten Siege' : m.spiel === 'hasen' ? 'Die meisten Hasen in einem Spiel' : 'Am weitesten gekommen'}</p>
+    <p>${art === 'zeit' ? (m.spiel === 'boss' ? 'Am schnellsten besiegt' : 'Am schnellsten entkommen') : art === 'siege' ? 'Die meisten Siege' : art === 'tief' ? 'Mit den wenigsten Schlägen' : m.spiel === 'hasen' ? 'Die meisten Hasen in einem Spiel' : 'Am weitesten gekommen'}</p>
     ${m.l.length ? `<ol class="rekplaetze">${m.l.map(zeile).join('')}${m.ich && m.ich.p > m.l.length ? zeile(m.ich) : ''}</ol>` : '<p class="leer">Noch kein Rekord. Hol dir den ersten!</p>'}`;
     for (const b of box.querySelectorAll('[data-m]')) b.onclick = () => waehle(m.spiel, b.dataset.m);
   }

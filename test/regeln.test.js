@@ -16,7 +16,7 @@ function felderPruefen(s) {
 
 for (const g of Object.values(SPIELE)) if (!g.takt && g.id !== 'flug') for (let n = g.min; n <= g.max; n++)
   test(`${g.id} zu ${n}`, () => {
-    for (let k = 0; k < (g.id === 'okey' ? 2 : g.id === 'viergewinnt' ? 4 : 40); k++) {
+    for (let k = 0; k < (g.id === 'okey' ? 2 : g.id === 'golf' ? 1 : g.id === 'viergewinnt' ? 4 : 40); k++) {
       const s = g.neu(n, Math.random, ['A', 'B', 'C', 'D'].slice(0, n));
       let z = 0;
       while (!g.ende(s)) {

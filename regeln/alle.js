@@ -15,5 +15,6 @@ import hasen from './hasen.js';
 import hotel from './hotel.js';
 import huepf from './huepf.js';
 import burgen from './burgen.js';
-export const SPIELE = { burgen, huepf, hasen, wald, hotel, uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
+import golf from './golf.js';
+export const SPIELE = { golf, burgen, huepf, hasen, wald, hotel, uno, mensch, okey, viergewinnt, arena, boss, brawl, tictactoe, memory, schiffe, schere, flug };
 export const FIGUREN = { dilek: 'Dilek', emre: 'Emre', mira: 'Demet', leon: 'Lina', aylin: 'Gül', kaan: 'Josef' };

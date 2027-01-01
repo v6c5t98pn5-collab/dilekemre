@@ -2,7 +2,7 @@
 
 Spieleseite für https://www.dilekemre.de: sechzehn Spiele, online mit Freunden, mit zufälligen Leuten oder gegen den Computer.
 
-**Spiele:** Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Die drei Wolfsburgen (3D-Jump’n’Run, 1 bis 4 zusammen), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Hüpf rüber (über Straßen, Gleise und Flüsse, allein oder bis zu 4 um die Wette), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
+**Spiele:** Golf (1 bis 4, das Handy ist der Schläger), Federkampf (2D-Kampf, 2 bis 4), Arena 3D (1 gegen 1), Endboss (1 bis 4 zusammen, drei Level: Laida, Clown, Löwe), Die drei Wolfsburgen (3D-Jump’n’Run, 1 bis 4 zusammen), Hasen retten (1 bis 4), Laidas Wald (Horror, 1 bis 4 zusammen, drei Maps: Wald, Krankenhaus, Friedhof), Hotel Nachtruh (Horror mit Rätseln, komplett drinnen, 1 bis 4 zusammen), Hüpf rüber (über Straßen, Gleise und Flüsse, allein oder bis zu 4 um die Wette), Uno, Mensch ärgere dich nicht, Okey, 4 gewinnt, Schiffe versenken, Wellensittich-Flug, Memory, Schere-Stein-Papier, Tic-Tac-Toe
 
 **Figuren:** Dilek (mit drei Wellensittichen), Emre, Demet, Lina, Gül, Josef
 
@@ -106,6 +106,8 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `regeln/vogel.js`, `spiele/vogel*.js`, `spiele/vogel.css` | Mein Vogel: Regeln; Ansicht (`vogelhaus.js`), Figur, Kleidung, Zimmer, Essen, Minispiele, Töne; `vogelkurz.js` für die Startseite |
 | `regeln/huepf.js` | Hüpf rüber: Strecke (immer schaffbar, siehe `test/huepf.test.js`), Sprünge, Zusammenstöße, Adler, Computergegner |
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die achtzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
+| `regeln/golf.js`, `regeln/golfbahnen.js` | Golf: Ballflug, Schläger, Zählen, Computergegner; die neun Bahnen und ihr Gelände |
+| `spiele/golf*.js`, `spiele/golf.css` | Golf: Ansicht (`golf.js`), Handy als Schläger (`golfpad.js`), Schwungerkennung aus dem Bewegungssensor (`golfschwung.js`, geprüft in `test/golf.test.js`), Landschaft (`golfwelt.js`), Töne (`golfton.js`) |
 | `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
 | `spiele/knete.js` | Weiche, runde 3D-Formen: Kugeln und Rohre verschmelzen zu einer glatten Haut, dazu Lichtkante, Glanz und gemalte Muster |
 | `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, unsere Figuren samt Shop-Kleidung (`burgenfiguren.js`), Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |

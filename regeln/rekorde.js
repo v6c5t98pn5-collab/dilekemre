@@ -1,9 +1,11 @@
 /* Was in den Bestenlisten zählt. Läuft auf dem Server (online) und im Browser (gegen den Computer).
-   art: hoch = mehr ist besser, zeit = schneller ist besser (Sekunden), siege = jeder Sieg zählt dazu.
+   art: hoch = mehr ist besser, zeit = schneller ist besser (Sekunden), tief = weniger ist besser, siege = jeder Sieg zählt dazu.
    jeKarte: eigene Liste für jede Map oder Schwierigkeit. von/bis: Was darüber oder darunter liegt, kann nicht stimmen. */
 import { SPIELE } from './alle.js';
+import { schlaege } from './golf.js';
 const zeit = wert => ({ art: 'zeit', jeKarte: true, von: 20, bis: 2700, wert });
 export const REKORD = {
+  golf: { art: 'tief', jeKarte: true, von: 3, bis: 120, wort: ['Schlag', 'Schläge'], wert: (s, i) => schlaege(s, i) },
   burgen: { art: 'hoch', von: 1, bis: 20000, wort: ['Punkt', 'Punkte'], wert: s => s.pkt },
   huepf: { art: 'hoch', von: 1, bis: 5000, wort: ['Reihe', 'Reihen'], wert: (s, i) => s.sp[i].max },
   flug: { art: 'hoch', von: 1, bis: 5000, wort: ['Tor', 'Tore'], wert: (s, i) => s.pkt[i] },
@@ -13,6 +15,7 @@ export const REKORD = {
   boss: { ...zeit((s, i, sieger) => (sieger?.includes(i) ? s.dauer - s.zeit : null)), von: 5 }
 };
 const SIEGE = { art: 'siege', von: 1, bis: 1, wort: ['Sieg', 'Siege'], wert: (s, i, sieger) => (sieger?.length === 1 && sieger[0] === i ? 1 : null) };
+export const wenigerBesser = art => art === 'zeit' || art === 'tief';
 export const zaehlt = spiel => REKORD[spiel] || SIEGE;
 
 /* Alle Listen eines Spiels: [null] oder eine je Map */

@@ -176,7 +176,7 @@ export class Raum {
         this.uhrWeg(i);
         return this.danach();
       case 'fern': // Finger vom Handy zum Fernseher
-        if (!tv && this.geteilt() && this.tv.da && this.status === 'spiel' && Array.isArray(m.d)) this.tv.senden({ t: 'fern', i, d: m.d });
+        if (!tv && (this.geteilt() || this.tv && this.regeln.fern) && this.tv.da && this.status === 'spiel' && Array.isArray(m.d)) this.tv.senden({ t: 'fern', i, d: m.d });
         return;
       case 'pad': { // Zustand der Knöpfe vom Fernseher zum Handy
         const q = this.plaetze[m.i];
