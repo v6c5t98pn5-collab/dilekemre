@@ -7,8 +7,8 @@ const LESART = [(a, b, c) => [b, c, a], (a, b, c) => [a, b, c]];
 const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], lang = a => Math.hypot(...a);
 /* Dreht v mit der Lage q = [w, x, y, z] */
 const drehe = ([w, x, y, z], v) => { const t = kreuz([x, y, z], v).map(n => n * 2), u = kreuz([x, y, z], t); return v.map((n, i) => n + w * t[i] + u[i]); };
-export const VOLL = { leicht: 300, normal: 430, stark: 620 }; // Grad je Sekunde für volle Kraft
-const PUTT = 0.36; // geputtet wird viel sanfter
+export const VOLL = { leicht: 190, normal: 290, stark: 430 }; // Grad je Sekunde für volle Kraft
+const PUTT = 0.42; // geputtet wird viel sanfter
 
 export class Schwung {
   constructor({ treffer, stand = () => {} }) { Object.assign(this, { treffer, stand, voll: VOLL.normal, putt: false, haelt: false, fehler: [0, 0], lesart: 0, alt: null }); }
@@ -28,7 +28,7 @@ export class Schwung {
     if (!(dt > 0) || dt > 0.25) return; if (g) this.eiche(roh, g, dt); if (!this.haelt) return; if (this.nach && (this.nach -= dt) <= 0) { this.haelt = false; this.nach = 0; return this.stand(0, 'weg'); }
     const w = LESART[this.lesart](...roh), tempo = Math.hypot(w[0], w[2]), h = lang(w) * GRAD * dt / 2, s = h ? Math.sin(h) / lang(w) : 0, [a, b, c, d] = this.q, [x, y, z] = w.map(n => n * s), o = Math.cos(h);
     this.q = [a * o - b * x - c * y - d * z, a * x + b * o + c * z - d * y, a * y - b * z + c * o + d * x, a * z + b * y - c * x + d * o]; const n = Math.hypot(...this.q); this.q = this.q.map(v => v / n);
-    const r = drehe(this.q, [0, 1, 0]), weit = Math.hypot(r[0], r[2]), mind = this.putt ? 5 : 16;
+    const r = drehe(this.q, [0, 1, 0]), weit = Math.hypot(r[0], r[2]), mind = this.putt ? 4 : 11;
     if (!this.u || this.oben < 40 && this.ph === 'auf') { if (weit > 0.06) this.u = [r[0] / weit, r[2] / weit]; }
     let p = this.u ? Math.atan2(r[0] * this.u[0] + r[2] * this.u[1], r[1]) / GRAD : 0; p += this.runden * 360; if (p - this.vorher > 180) { p -= 360; this.runden--; } else if (p - this.vorher < -180) { p += 360; this.runden++; } const v = (p - this.vorher) / dt; this.vorher = this.w = p;
     if (this.ph === 'bereit') { this.ruhe = tempo < 14 ? this.ruhe + dt : 0; if (p > mind) { this.ph = 'auf'; this.oben = p; } else if (this.ruhe > 0.35 && p < mind * 0.7) this.null(); } // ruhig gehalten: neuer Nullpunkt, damit sich nichts aufschaukelt
@@ -36,7 +36,7 @@ export class Schwung {
     if (this.ph === 'ab') {
       if (v < 0) this.spitze = Math.max(this.spitze, Math.min(-v, tempo * 1.15)); if (p > this.oben) { this.ph = 'auf'; this.oben = p; }
       if (p <= Math.min(this.putt ? 2 : 7, this.oben * 0.2)) {
-        const voll = this.voll * (this.putt ? PUTT : 1), k = this.spitze / voll; if (this.spitze < (this.putt ? 9 : 45)) { this.null(); return this.stand(0, 'sacht'); } // nur langsam zurückgeführt, das zählt nicht
+        const voll = this.voll * (this.putt ? PUTT : 1), k = this.spitze / voll; if (this.spitze < (this.putt ? 7 : 26)) { this.null(); return this.stand(0, 'sacht'); } // nur langsam zurückgeführt, das zählt nicht
         const dreh = 2 * Math.atan2(this.q[2], this.q[0]) / GRAD, f = ((dreh + 540) % 360) - 180, zu = Math.max(0, k - 1.1) * 0.5 * (f < 0 ? -1 : 1), c = Math.abs(f) < 10 ? 0 : Math.sign(f) * Math.min(1, (Math.abs(f) - 10) / 60); this.haelt = false; this.nach = 0; this.ph = 'fertig'; this.stand(0, 'treffer');
         return this.treffer({ k: Math.min(1.15, k), c: this.putt ? 0 : Math.max(-1, Math.min(1, c + zu)), fest: k });
       }

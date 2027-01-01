@@ -28,7 +28,7 @@ test('Nach drei Bahnen steht das Ergebnis; Hilfe vom Computer zählt nicht für 
 });
 
 /* Ein nachgebildeter Schwung: oben = Ausholwinkel, tempo = höchstes Tempo beim Durchschwingen, dreh = Verdrehung um den Griff am Ende, lesart = Reihenfolge der Messwerte */
-function schwinge({ oben = 120, tempo = 430, dreh = 0, lesart = 0, schief = 0.3, hz = 60, putt = false, lasslos = false, pause = 0.2, rauschen = 2, vorlauf = true, voll = VOLL.normal }) {
+function schwinge({ oben = 120, tempo = 290, dreh = 0, lesart = 0, schief = 0.3, hz = 60, putt = false, lasslos = false, pause = 0.2, rauschen = 2, vorlauf = true, voll = VOLL.normal }) {
   const l = [], dt = 1 / hz, S = new Schwung({ treffer: t => l.push(t) }); S.putt = putt; S.voll = voll; const achse = [Math.cos(schief), 0, Math.sin(schief)]; let g = [0, -9.3, -3.1], um = 0; // um = bisher verdreht; der Schwung bleibt dabei in seiner Ebene
   const schritt = (v, y = 0) => { um += y * dt * Math.PI / 180; const w = [(achse[0] * Math.cos(um) - achse[2] * Math.sin(um)) * v, y, (achse[2] * Math.cos(um) + achse[0] * Math.sin(um)) * v].map(n => n + (Math.random() - 0.5) * rauschen), a = w.map(n => n * Math.PI / 180), d = [a[1] * g[2] - a[2] * g[1], a[2] * g[0] - a[0] * g[2], a[0] * g[1] - a[1] * g[0]]; g = g.map((n, i) => n - d[i] * dt); S.messe(lesart ? w : [w[2], w[0], w[1]], g, dt); };
   if (vorlauf) for (let t = 0; t < 2; t += dt) schritt(Math.sin(t * 6) * 60, Math.cos(t * 5) * 50);
@@ -36,11 +36,11 @@ function schwinge({ oben = 120, tempo = 430, dreh = 0, lesart = 0, schief = 0.3,
   const D = w / tempo * Math.PI / 2; let los = false; for (let t = 0; t < D * 1.6 && !l.length; t += dt) { const v = tempo * Math.sin(Math.min(1, t / D * 0.62 + 0.02) * Math.PI); if (lasslos && !los && t > D * 0.35) { los = true; S.lass(); } schritt(-v, dreh / D); } return { l, S };
 }
 test('Schwung: Tempo wird zu Kraft, egal wie schräg das Handy gehalten wird', () => {
-  for (const schief of [0, 0.5, 1.2, 2.5]) for (const hz of [60, 100]) for (const tempo of [150, 300, 430]) { const { l } = schwinge({ tempo, schief, hz }); expect(l).toHaveLength(1); expect(Math.abs(l[0].k - tempo / 430)).toBeLessThan(0.12); expect(Math.abs(l[0].c)).toBeLessThan(0.12); }
-  expect(schwinge({ tempo: 300, voll: VOLL.leicht }).l[0].k).toBeGreaterThan(0.9); expect(schwinge({ tempo: 900 }).l[0].k).toBe(1.15);
+  for (const schief of [0, 0.5, 1.2, 2.5]) for (const hz of [60, 100]) for (const tempo of [90, 200, 290]) { const { l } = schwinge({ tempo, schief, hz }); expect(l).toHaveLength(1); expect(Math.abs(l[0].k - tempo / 290)).toBeLessThan(0.12); expect(Math.abs(l[0].c)).toBeLessThan(0.12); }
+  expect(schwinge({ tempo: 200, voll: VOLL.leicht }).l[0].k).toBeGreaterThan(0.9); expect(schwinge({ tempo: 900 }).l[0].k).toBe(1.15);
 });
 test('Schwung: kurzes und sehr weites Ausholen', () => { for (const oben of [35, 90, 170, 230]) expect(schwinge({ oben }).l).toHaveLength(1); });
 test('Schwung: beide Lesarten der Messwerte werden erkannt', () => { const { l, S } = schwinge({ lesart: 1 }); expect(S.lesart).toBe(1); expect(l).toHaveLength(1); expect(Math.abs(l[0].k - 1)).toBeLessThan(0.15); expect(schwinge({ lesart: 0 }).S.lesart).toBe(0); });
 test('Schwung: verdrehtes Handy gibt Drall, in die richtige Richtung', () => { expect(schwinge({ dreh: 45 }).l[0].c).toBeGreaterThan(0.2); expect(schwinge({ dreh: -45 }).l[0].c).toBeLessThan(-0.2); });
-test('Schwung: im Durchschwingen losgelassen zählt, nur langsam zurückgeführt nicht', () => { expect(schwinge({ lasslos: true }).l).toHaveLength(1); expect(schwinge({ tempo: 30, oben: 60 }).l).toHaveLength(0); });
-test('Putten: kleine Bewegung reicht', () => { const { l } = schwinge({ putt: true, oben: 18, tempo: 75 }); expect(l).toHaveLength(1); expect(l[0].k).toBeGreaterThan(0.35); expect(l[0].k).toBeLessThan(0.65); expect(l[0].c).toBe(0); });
+test('Schwung: im Durchschwingen losgelassen zählt, nur langsam zurückgeführt nicht', () => { expect(schwinge({ lasslos: true }).l).toHaveLength(1); expect(schwinge({ tempo: 16, oben: 60 }).l).toHaveLength(0); });
+test('Putten: kleine Bewegung reicht', () => { const { l } = schwinge({ putt: true, oben: 18, tempo: 60 }); expect(l).toHaveLength(1); expect(l[0].k).toBeGreaterThan(0.35); expect(l[0].k).toBeLessThan(0.65); expect(l[0].c).toBe(0); });
