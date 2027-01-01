@@ -14,7 +14,7 @@ const WAFFE = {
   extra: [{ k: 0.5, f: 620, d: 0.3, t: 84, l: 1.05, n: 0.5, m: 900 }, { k: 0.7, f: 2100, d: 0.07, t: 165, l: 0.44, n: 0.14, m: 2800, z: 'dreher' }, { k: 0.1, f: 700, d: 0.2, t: 70, l: 0.5, n: 0.2, m: 700, z: 'schnee' }, { k: 0.8, f: 2900, d: 0.2, t: 150, l: 0.85, n: 0.8, m: 2600, z: 'knister' }, { k: 0.4, f: 2600, d: 0.12, t: 170, l: 0.55, n: 0.35, m: 3200, z: 'frost' }, { k: 1, f: 820, d: 0.42, t: 80, l: 1.15, n: 0.85, m: 900, z: 'donner' }]
 };
 function bereit(c) {
-  if (ctx === c) return; ctx = c; const n = Math.floor(c.sampleRate * 1.6);
+  if (ctx === c) return; ctx = c; const n = Math.floor(c.sampleRate * (globalThis.FERNBILD ? 0.8 : 1.6));
   puffer = c.createBuffer(1, c.sampleRate, c.sampleRate); { const a = puffer.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   aus = c.createDynamicsCompressor(); aus.threshold.value = -9; aus.ratio.value = 8; aus.attack.value = 0.002; aus.release.value = 0.12; const g = c.createGain(); g.gain.value = 0.76; aus.connect(g).connect(c.destination);
   // Platz zwischen Häusern: erst einzelne Echos, dann Ausklang

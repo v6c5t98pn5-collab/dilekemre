@@ -8,7 +8,8 @@ import { KARTEN } from './regeln/karten.js';
 import { Raum, Regel } from './regeln/raum.js';
 import { MUENZE, muenzmelder, zahl } from './spiele/muenzen.js';
 import { kontofenster } from './spiele/konto.js';
-import { ton, tonAn, tonUm } from './spiele/ton.js';
+import { kontext, ton, tonAn, tonUm } from './spiele/ton.js';
+import { IST_FERNSEHER } from './spiele/geraet.js';
 import { kurzsatz } from './spiele/vogelkurz.js';
 import { konfetti } from './spiele/konfetti.js';
 import { qrBild } from './spiele/qr.js';
@@ -58,7 +59,6 @@ const meinAussehen = (fig = profil.fig) => (Object.hasOwn(konto.a, fig) && typeo
 let ws = null, online = false, leute = { n: 0, wartet: {} }, lokal = null, raum = null, ansicht = null, stand = null, standRoh = null, chat = [], will = null, warte = 1000;
 
 const istTv = () => raum?.ich === -1, geteilt = () => !!raum?.tv && !!SPIELE[raum.spiel].geteilt; // geteilt: jeder hat sein eigenes Bild am Fernseher
-const IST_FERNSEHER = /\bTV\b|SmartTV|SMART-TV|Tizen|Web0S|webOS|BRAVIA|\bAFT[A-Z]|GoogleTV|CrKey|VIDAA|HbbTV/i.test(navigator.userAgent);
 
 // ---- Hinweise und Blätter ----
 let hUhr;
@@ -412,6 +412,12 @@ let wach = null;
 /* Der Fernseher soll beim Spielen nicht in den Bildschirmschoner gehen. */
 async function wachBleiben() { try { if (!wach || wach.released) wach = await navigator.wakeLock?.request('screen'); } catch { /* geht nicht überall */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && istTv()) wachBleiben(); });
+/* Browser geben Ton erst nach einem Tastendruck frei. Nach einem Neuladen fehlt der am Fernseher, deshalb sagt er es selbst */
+let tonSteht = 0;
+setInterval(() => {
+  const aus = istTv() && tonAn() && kontext()?.state !== 'running'; tonSteht = aus ? tonSteht + 1 : 0; let k = $('tvTon'); if (!aus) return k?.remove();
+  if (tonSteht < 2 || k || blatt.open) return; k = el('<button class="knopf haupt" id="tvTon">Ton an: Drück OK auf der Fernbedienung</button>'); k.onclick = () => { kontext(); k.remove(); }; document.body.append(k); if (raum.status === 'spiel' || !document.activeElement || document.activeElement === document.body) k.focus();
+}, 1000);
 /* Fernbedienung: Pfeiltasten springen zum nächsten Knopf in dieser Richtung. */
 addEventListener('keydown', e => {
   const r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];

@@ -9,7 +9,7 @@
 (() => {
   const rahmen = window.frameElement, wert = (o, k, get) => { try { Object.defineProperty(o, k, { configurable: true, get }); } catch (e) { /* dann bleibt es beim Alten */ } };
   if (!rahmen) return;
-  window.FERNBILD = +rahmen.dataset.nr;
+  window.FERNBILD = +rahmen.dataset.nr; window.FERNSPAR = !!rahmen.dataset.spar; // schwacher Fernseher: die Spiele lassen Teures weg
   const echt = window.matchMedia.bind(window);
   window.matchMedia = q => (/pointer:\s*coarse/.test(q) ? { matches: true, addEventListener() {}, removeEventListener() {} } : echt(q));
   wert(window, 'devicePixelRatio', () => +rahmen.dataset.schaerfe || 1);
@@ -24,7 +24,7 @@
   const stelle = () => {
     if (!zeichner || !soll) return; const { r, sz, groesse } = zeichner, [s, schatten] = soll, an = schatten > 0;
     if (r.getPixelRatio() !== s) { r.setPixelRatio(s); groesse(); }
-    if (r.shadowMap.enabled !== an) { r.shadowMap.enabled = an; sz.traverse(o => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); }
+    if (r.shadowMap.enabled !== an) { r.shadowMap.enabled = an; sz.traverse(o => { for (const m of [o.material].flat()) if (m) { if (!an && m.normalMap) m.normalMap = null; m.needsUpdate = true; } }); document.body.classList.toggle('spar', !an); } // ohne Schatten auch ohne Unebenheiten, neu übersetzt wird dabei sowieso
     if (an) r.shadowMap.needsUpdate = true;
   };
   window.FERN = z => {

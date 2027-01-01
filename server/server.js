@@ -114,6 +114,10 @@ function bearbeiten(ws, m) {
     catch (e) { if (!(e instanceof Regel)) throw e; ws.send(JSON.stringify({ t: 'vogel', tu: m.tu, nr: m.nr, zeit: Date.now(), fehler: e.message, ...konten.vogel(d.key, { tu: 'da' }) })); }
     return;
   }
+  if (m.t === 'tvmeld') { // Bericht vom Fernseher (spiele/tvgeteilt.js): nur Gerät, Bilder je Sekunde und Ton, kein Name und kein Schlüssel
+    if (!SPIELE[m.s] || (d.tvMeld = (d.tvMeld || 0) + 1) > 200) return; const z = x => (Number.isFinite(x) ? x : 0), s = (x, n) => String(x ?? '').replace(/[^\w .,;:()/+-]/g, '').slice(0, n);
+    console.log(`TV ${m.s} bilder=${z(m.b)} haenger=${z(m.h)} stufe=${z(m.q)} spieler=${z(m.n)} schirm=${z(m.w)}x${z(m.ho)} ton=${s(m.k, 12)} ${z(m.z)} geraet=${s(m.g, 200)}`); return;
+  }
   if (m.t === 'zieh') { konten.zieh(d.key, m.fig, m.a); zeigen(d); return standAlle(ws); }
   if (m.t === 'runde') { // Münzen aus einem Spiel gegen den Computer, das im Browser lief
     if (typeof m.nr !== 'string' || !/^[0-9a-z]{6,20}$/.test(m.nr) || !gibtMuenzen(m.spiel) || !Number.isInteger(m.n) || !Number.isFinite(m.dauer)) return;

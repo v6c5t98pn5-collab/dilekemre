@@ -8,7 +8,7 @@ function bereit(c) {
   rausch = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const a = rausch.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
   const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 7; k.attack.value = 0.002; k.release.value = 0.2; aus = c.createGain(); aus.gain.value = 0.95; // Zum Schluss eine weiche Grenze: Auch wenn alles zugleich schreit, übersteuert nichts
   const b = c.createWaveShaper(), f = new Float32Array(1025); for (let i = 0; i < 1025; i++) f[i] = Math.tanh((i / 512 - 1) * 1.6) * 0.92; b.curve = f; bett = c.createGain(); bett.gain.value = 0.85; umgeb = c.createGain(); leise = c.createGain(); /* umgeb = nur Wind und Dröhnen, leise = alles außer den Schreckklängen */ bett.connect(umgeb).connect(b); aus.connect(k).connect(b).connect(leise).connect(ausgang(c));
-  const h = c.createBuffer(2, c.sampleRate * (HANDY ? 1.2 : 2), c.sampleRate); /* Nachhall ist der teuerste Klang, auf dem Handy deshalb kürzer */ for (let q = 0; q < 2; q++) { const d = h.getChannelData(q); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
+  const h = c.createBuffer(2, c.sampleRate * (globalThis.FERNBILD ? 0.7 : HANDY ? 1.2 : 2), c.sampleRate); /* Nachhall ist der teuerste Klang, auf dem Handy deshalb kürzer */ for (let q = 0; q < 2; q++) { const d = h.getChannelData(q); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
   const v = c.createConvolver(); v.buffer = h; hall = c.createGain(); hall.gain.value = 0.5; hall.connect(v).connect(aus);
 }
 /* Letzte Grenze vor dem Lautsprecher, am Fernseher eine für alle Bilder: Bis 0,9 bleibt der Klang unverändert, darüber wird er weich gebremst und kommt nie über 0,98 */
@@ -20,7 +20,7 @@ const merkEnde = (n, t) => { n.bis = n.neu ? t : Math.max(n.bis, t); n.neu = fal
 function raeume(c) { const t = c.currentTime - 0.3; offen = offen.filter(q => { if (q.n.context === c && q.n.bis > t) return true; q.n.disconnect(); q.dazu?.disconnect(); return false; }); }
 /* Echter Raumklang: Man hört, ob etwas vorne, hinten, links oder rechts ist. fahrt = [[Sekunde, x, z], …] bewegt den Klang */
 function stelle(c, pan, raum = 0.3, fahrt) {
-  if (!Array.isArray(pan)) return pan; raeume(c); const p = c.createPanner(), t = c.currentTime; p.panningModel = offen.filter(q => q.raum).length < (HANDY ? 4 : 10) ? 'HRTF' : 'equalpower'; p.rolloffFactor = 0; const [x, z] = pan, l = Math.hypot(x, z) || 1;
+  if (!Array.isArray(pan)) return pan; raeume(c); const p = c.createPanner(), t = c.currentTime; p.panningModel = offen.filter(q => q.raum).length < (globalThis.FERNBILD ? 0 : HANDY ? 4 : 10) ? 'HRTF' : 'equalpower'; p.rolloffFactor = 0; const [x, z] = pan, l = Math.hypot(x, z) || 1;
   if (p.positionX) { p.positionX.value = x / l; p.positionZ.value = z / l; for (const [q, a, b] of fahrt || []) { p.positionX.linearRampToValueAtTime(a, t + q); p.positionZ.linearRampToValueAtTime(b, t + q); } } else p.setPosition(x / l, 0, z / l);
   p.connect(aus); let g = null; if (raum) { g = c.createGain(); g.gain.value = raum; p.connect(g).connect(hall); } return merke(c, p, g, true);
 }

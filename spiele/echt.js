@@ -1,11 +1,11 @@
 /* Realistische Modelle und Oberflächen aus dem Ordner welt/ laden. Herkunft und Lizenz: welt/LIZENZ.txt */
 import * as T from '../vendor/three.js';
-const W = 'welt/', bilder = new Map(), pakete = new Map();
+const SPAR = !!globalThis.FERNSPAR, W = 'welt/', bilder = new Map(), pakete = new Map();
 /* Ein Bild wird nur einmal geladen; farbe = Farbbild (sonst Oberflächenbild), kachel = wiederholt sich */
 function bild(name, farbe, kachel) {
   const s = name + farbe + kachel; let e = bilder.get(s);
   if (!e) {
-    const t = new T.Texture(); if (farbe) t.colorSpace = T.SRGBColorSpace; if (kachel) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+    const t = new T.Texture(); if (farbe) t.colorSpace = T.SRGBColorSpace; if (kachel) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = globalThis.FERNBILD ? 1 : 4;
     e = { t, fertig: new Promise(r => { const b = new Image(); b.onload = () => { t.image = b; t.needsUpdate = true; r(); }; b.onerror = () => r(); b.src = `${W}${name}.webp`; }) }; bilder.set(s, e);
   }
   return e;
@@ -15,7 +15,7 @@ export const farbbild = (name, kachel = false) => bild(name, true, kachel).t;
 /* Kachelbare Oberfläche: Farbe und Unebenheiten */
 const stoffe = new Map();
 export function stoff(name, { r = 0.92, m = 0, f = '#ffffff', tief = 1, ...x } = {}) {
-  const s = name + JSON.stringify([r, m, f, tief, x]); if (!stoffe.has(s)) { const q = new T.MeshStandardMaterial({ map: bild('s-' + name, true, true).t, normalMap: bild('s-' + name + '-n', false, true).t, roughness: r, metalness: m, color: f, ...x }); q.normalScale.setScalar(tief); stoffe.set(s, q); }
+  const s = name + JSON.stringify([r, m, f, tief, x]); if (!stoffe.has(s)) { const q = new T.MeshStandardMaterial({ map: bild('s-' + name, true, true).t, normalMap: SPAR ? null : bild('s-' + name + '-n', false, true).t, roughness: r, metalness: m, color: f, ...x }); q.normalScale.setScalar(tief); stoffe.set(s, q); }
   return stoffe.get(s);
 }
 /* Karte mit durchsichtigem Rand: Zweige, Gras */
@@ -32,7 +32,7 @@ function lies(puffer) {
     if (t.f !== undefined) g.setAttribute('color', new T.BufferAttribute(new Uint8Array(puffer, o + t.f, t.n * 4), 4, true));
     g.setIndex(new T.BufferAttribute(t.i[2] === 2 ? new Uint16Array(puffer, o + t.i[0], t.i[1]) : new Uint32Array(puffer, o + t.i[0], t.i[1]), 1));
     const w = t.mat, mat = new T.MeshStandardMaterial({ roughness: w.r ?? 0.8, color: w.f || '#ffffff', vertexColors: t.f !== undefined });
-    if (w.t) mat.map = bild(w.t, true, true).t; if (w.n) mat.normalMap = bild(w.n, false, true).t; if (w.a) mat.alphaTest = w.a; if (w.d) mat.side = T.DoubleSide; if (w.e) { mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = w.e; }
+    if (w.t) mat.map = bild(w.t, true, true).t; if (w.n && !SPAR) mat.normalMap = bild(w.n, false, true).t; if (w.a) mat.alphaTest = w.a; if (w.d) mat.side = T.DoubleSide; if (w.e) { mat.emissive.set('#ffffff'); mat.emissiveMap = mat.map; mat.emissiveIntensity = w.e; }
     return { geo: g, mat, name: w.t || '', knoten: w.k, ursprung: w.o };
   }) };
   return aus;

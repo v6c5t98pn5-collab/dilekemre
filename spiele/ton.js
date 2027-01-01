@@ -7,6 +7,7 @@ import * as H from './hasenton.js';
 import bosstoene from './bosston.js';
 import huepftoene from './huepfton.js';
 import vogeltoene from './vogelton.js';
+import { IST_FERNSEHER } from './geraet.js';
 import burgentoene from './burgenton.js';
 let ctx = null, an = true;
 try { an = localStorage.getItem('dilekemre.ton') !== 'aus'; } catch { /* privater Modus */ }
@@ -18,12 +19,14 @@ let steht = 0, stand0 = -1, warWeg = false, nachholen = [];
 const reicheNach = () => { if (ctx?.state !== 'running' || !an) return; const l = nachholen; nachholen = []; for (const f of l) try { f(); } catch { /* egal */ } };
 function wecke() {
   try {
-    if (!ctx) { try { if (navigator.audioSession && window === top) navigator.audioSession.type = 'playback'; } catch { /* kennt nicht jeder */ } ctx = new AudioContext({ latencyHint: 'balanced' }); ctx.addEventListener('statechange', reicheNach); }
+    if (!ctx) { try { if (navigator.audioSession && window === top) navigator.audioSession.type = 'playback'; } catch { /* kennt nicht jeder */ } ctx = new AudioContext({ latencyHint: IST_FERNSEHER ? 'playback' : 'balanced' }); /* Fernseher sind langsam: lieber etwas später als stockend */ ctx.addEventListener('statechange', reicheNach); }
     if (ctx.state !== 'running') { if (ctx.state !== 'closed') ctx.resume()?.catch?.(() => {}); stand0 = -1; return; }
     const t = performance.now(); if (ctx.currentTime !== stand0) { stand0 = ctx.currentTime; steht = t; } else if (t - steht > 700) { steht = t; ctx.suspend().then(() => ctx.resume()).catch(() => {}); }
   } catch { /* kein Ton */ }
 }
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, wecke, { capture: true, passive: true });
+/* Der eine Tonausgang der Seite, auch für das geteilte Bild: Manche Fernseher lassen nur einen zu */
+export const kontext = () => { if (ctx?.state !== 'running') wecke(); return ctx; };
 const zurueck = () => { if (document.hidden) { warWeg = true; return; } if (ctx && warWeg) { warWeg = false; wecke(); setTimeout(wecke, 400); setTimeout(wecke, 1300); } };
 document.addEventListener('visibilitychange', zurueck); addEventListener('pageshow', e => { if (e.persisted) { warWeg = true; zurueck(); } });
 /* Dauerklänge (Wind, Musik) starten nur einmal. Ist der Ton da gerade aus oder noch nicht wach, kommen sie nach, sobald er läuft */

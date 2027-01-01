@@ -2,12 +2,14 @@
    Die Finger kommen vom Handy (spiele/tvpad.js) und werden hier zu Berührungen im Rahmen. */
 import { MUENZE } from './muenzen.js';
 import { REGLER, SPIELKNOEPFE, liste, klassen } from './tvpad.js';
+import { kontext } from './ton.js';
 import { Guete, STUFEN, gemerkt, merke, zusammen } from './tvguete.js';
 const css = document.getElementById('tvcss') || Object.assign(document.createElement('link'), { id: 'tvcss', rel: 'stylesheet', href: 'spiele/tv.css' });
 if (!css.isConnected) { document.head.append(css); await new Promise(r => { css.onload = css.onerror = r; }); }
 
 let klang = null;
-const tonHolen = () => { try { klang ||= new AudioContext({ latencyHint: 'balanced' }); if (klang.state !== 'running' && klang.state !== 'closed') klang.resume(); } catch { /* ohne Ton */ } return klang; };
+export const SPAR = s => s <= 1; // ab dieser Stufe abwärts lassen die Spiele Teures weg
+const tonHolen = () => { klang = kontext(); return klang; };
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, tonHolen, { capture: true });
 const zahl = (x, g = 4000) => (Number.isFinite(x) ? Math.max(-g, Math.min(g, x)) : 0);
 
@@ -23,7 +25,7 @@ export default function (feld, api) {
   function neuesBild(i) {
     const p = api.raum().plaetze[i], el = api.el(`<section class="tvteil" style="--sf:var(--s${i})"><iframe src="tvbild.html" title="${api.esc(p.name)}" tabindex="-1" allow="autoplay"></iframe><b class="tvname">${api.kopf(p.fig, p.aus)}${api.esc(p.name)}</b><div class="tvweg" hidden>Handy getrennt …</div></section>`);
     const f = el.querySelector('iframe'), b = { i, el, f, a: null, post: null, voll: 1, finger: new Map(), pad: '', seit: 0, wartet: null };
-    f.dataset.nr = bilder.size + 1; f.klang = klang; f.brumm = m => api.sende({ t: 'pad', i, d: { b: m } });
+    f.dataset.nr = bilder.size + 1; if (SPAR(stufe)) f.dataset.spar = 1; f.klang = klang; f.brumm = m => api.sende({ t: 'pad', i, d: { b: m } });
     f.onload = async () => {
       f.onload = null; const w = f.contentWindow; stelle(b);
       try {
@@ -101,9 +103,13 @@ export default function (feld, api) {
     // Reihum zeichnen: bei zwei Bildern jedes Mal eins, bei drei und vier zwei
     const l = [...bilder.values()], n = STUFEN[stufe].alle ? l.length : Math.ceil(l.length / 2);
     for (let q = 0; q < n; q++) { const b = l[dran++ % l.length]; trag(b); b.f.contentWindow?.bildJetzt?.(); }
-    if (document.hidden || !l.every(b => b.a)) return;
+    if (document.hidden || !l.every(b => b.a)) return; melde(t, roh);
     const neu = regler.bild(t, roh); if (neu !== stufe) { stufe = neu; merke(regler); l.forEach(stelle); }
   }
+  /* Alle 30 Sekunden ein kurzer Bericht an den Server: wie flüssig es läuft und ob Ton da ist. Ohne Namen, nur so lässt sich ein Fernseher aus der Ferne verbessern */
+  let mAb = 0, mN = 0, mLang = 0, mZahl = 0;
+  function melde(t, roh) { if (!mAb) { mAb = t; return; } mN++; if (roh > 250) mLang++; if (t - mAb < 30000) return; if (mZahl++ < 20) api.sende({ t: 'tvmeld', s: spiel, b: l2(mN * 1000 / (t - mAb)), h: mLang, q: stufe, n: bilder.size, w: innerWidth, ho: innerHeight, k: klang?.state || 'keiner', z: l2(klang?.currentTime || 0), g: navigator.userAgent.slice(0, 200) }); mAb = t; mN = mLang = 0; }
+  const l2 = x => Math.round(x * 10) / 10;
   ordne(); rf = requestAnimationFrame(bild);
   return {
     ohneLeiste: true, fern,

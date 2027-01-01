@@ -38,6 +38,8 @@ von der Zeit ab. Browser und Server rechnen deshalb jeden Sprung gleich, geschic
 **Am Fernseher spielen:** Alle Spiele gehen am Fernseher. Die Seite im Browser des Fernsehers öffnen, „Am Fernseher spielen“ wählen,
 das Spiel aussuchen und den QR-Code mit den Handys scannen. Über „Anderes Spiel“ wechselt man, ohne neu zu scannen.
 
+- **Schwache Fernseher** (`spiele/tvguete.js`): beginnt sparsam; bis Stufe 1 ohne Unebenheiten (`FERNSPAR`), nie mit Filmkörnung, Raumklang vereinfacht. Ton läuft über einen einzigen Ausgang (`kontext()` in `spiele/ton.js`), ist er gesperrt, steht es auf dem Schirm.
+  Alle 30 Sekunden schreibt der Spielserver eine Zeile `TV …` ins Protokoll (Gerät, Bilder je Sekunde, Ton; kein Name): `journalctl --user -u spielserver | grep TV`.
 - Geteiltes Bild (`geteilt: true` in den Regeln: Arena, Endboss, Hasen retten, Laidas Wald, Hotel, Wellensittich-Flug, Hüpf rüber): Jeder Spieler hat am
   Fernseher einen eigenen Rahmen (`tvbild.html`), in dem das Spiel wie auf einem Handy läuft. `spiele/tvgeteilt.js` ordnet die Rahmen und
   macht aus den Fingern vom Handy Berührungen, `spiele/tvpad.js` ist der Controller auf dem Handy. Neue Knöpfe dort in `SPIELKNOEPFE` eintragen.

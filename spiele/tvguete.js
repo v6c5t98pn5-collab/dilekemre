@@ -1,10 +1,11 @@
 /* Sparsteuerung für das geteilte Bild am Fernseher. Fernseher haben schwache Prozessoren und Grafikchips, deshalb:
    - gezeichnet wird reihum, nicht alle Bilder auf einmal
-   - Auflösung und Schatten richten sich danach, was das Gerät schafft; es beginnt in der Mitte und merkt sich das Ergebnis */
+   - Auflösung und Schatten richten sich danach, was das Gerät schafft; es beginnt sparsam, wird schärfer, wenn Luft ist, und merkt sich das Ergebnis */
 const ORT = 'dilekemre.tvguete';
 /* f = Anteil der vollen Auflösung (höchstens Full HD für den ganzen Schirm), schatten = bei jedem wievielten Bild neu (0 = keine), alle = jedes Bild jedes Mal zeichnen */
 export const STUFEN = [{ f: 0.42, schatten: 0 }, { f: 0.5, schatten: 8 }, { f: 0.62, schatten: 4 }, { f: 0.8, schatten: 3 }, { f: 1, schatten: 2 }, { f: 1, schatten: 2, alle: true }];
-const START = 2, RUHE = 900, FENSTER = 800;
+export const START = 1; // sparsam anfangen: Herunterschalten lässt das Bild kurz stehen
+const RUHE = 900, FENSTER = 800;
 
 /* Reine Rechnung, damit sie sich testen lässt: gibt nach jedem Bild die Stufe zurück */
 export class Guete {
