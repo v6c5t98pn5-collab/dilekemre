@@ -7,11 +7,13 @@ import { bossNeu, bossSchritt, bossTreffer } from './burgenboss.js';
 
 export const T = { links: 1, rechts: 2, hoch: 4, runter: 8, sprung: 16, wurf: 32 };
 export const LAUF = { max: 4.4, an: 0.13, luft: 0.17, brems: 0.26, sprung: 9.7, schwer: 0.43, kurz: 0.95, fall: 0.52, fallMax: 10 };
-const KORB = 26 * F, AKTIV = 30 * F, ZURUECK = 130, TEE = 540, EIS = 330;
+/* Zusammenbleiben: Am Boden kommt man höchstens LEINE vom Letzten weg, ein angefangener Sprung darf bis WEIT. Wer RUHE Schritte nichts drückt, während ein anderer wartet, wird getragen */
+export const LEINE = 15 * F, WEIT = 23 * F, RUHE = 360;
+const AKTIV = 30 * F, ZURUECK = 130, TEE = 540, EIS = 330;
 export const KRAEFTE = { knoedel: 1, chili: 2, eis: 3, feder: 4 }; // Stufe der Figur; 0 = klein
 /* b halbe Breite, h Höhe, hp Tritte, v Tempo, oben: von oben nicht zu treffen, pkt Punkte */
 export const GEGNER = {
-  erdbeere: { b: 13, h: 26, hp: 1, v: 0.8, pkt: 10 }, zitrone: { b: 13, h: 28, hp: 1, v: 1.5, pkt: 15 }, melone: { b: 20, h: 38, hp: 2, v: 0.6, pkt: 30 }, ananas: { b: 14, h: 42, hp: 1, v: 0.6, oben: true, pkt: 25 },
+  erdbeere: { b: 13, h: 26, hp: 1, v: 0.6, pkt: 10 }, zitrone: { b: 13, h: 28, hp: 1, v: 1.15, pkt: 15 }, melone: { b: 20, h: 38, hp: 2, v: 0.45, pkt: 30 }, ananas: { b: 14, h: 42, hp: 1, v: 0.45, oben: true, pkt: 25 },
   kirsche: { b: 16, h: 28, hp: 1, v: 1, flug: true, pkt: 20 }, banane: { b: 13, h: 36, hp: 1, v: 0, flug: true, pkt: 20 }, drache: { b: 16, h: 36, hp: 1, v: 0, pkt: 30 }, traube: { b: 14, h: 32, hp: 1, v: 0, flug: true, pkt: 15 }
 };
 const FEST = '#BGgKS=', fest = c => FEST.includes(c), rund = v => Math.round(v * 10) / 10;
@@ -53,7 +55,7 @@ export function laufe(s, p, k) {
   if (p.boden) { if (p.stampf > 1) { p.stampf = 0; p.bums = true; } else if (!war && vy > 7) meld(s, 'land', { i: p.i, x: p.x, y: p.y }); p.reihe = 0; }
   return h0;
 }
-export const figurNeu = (i, x, y) => ({ i, x, y, vx: 0, vy: 0, r: 1, k: 0, kAlt: 0, t: 0, boden: true, koy: 0, puffer: 0, auf: -1, wand: 0, wandstopp: 0, duck: false, stampf: 0, flug: 0, kraft: 0, unv: 0, tee: 0, tot: 0, korb: 0, weg: false, mu: 0, wurf: 0, reihe: 0, eile: 0, bums: false, feder: false, kopf: null });
+export const figurNeu = (i, x, y) => ({ i, x, y, vx: 0, vy: 0, r: 1, k: 0, kAlt: 0, t: 0, boden: true, koy: 0, puffer: 0, auf: -1, wand: 0, wandstopp: 0, duck: false, stampf: 0, flug: 0, kraft: 0, unv: 0, tee: 0, tot: 0, korb: 0, weg: false, mu: 0, wurf: 0, reihe: 0, eile: 0, bums: false, feder: false, kopf: null, frei: true, wart: 0, rett: 0, ruhe: 0, schlaf: false });
 
 /* Level aufbauen. laterne = Nummer des Rücksetzpunkts, alt = vorheriger Stand desselben Levels (Münzen und Möhren bleiben weg) */
 export function levelNeu(s, lv, laterne = -1, alt = null) {
@@ -69,7 +71,7 @@ function muenze(s, p, x, y, n = 1) { p.mu += n; s.mu += n; punkte(s, n); meld(s,
 function setz(s, tx, ty, c) { s.g[ty * s.K.W + tx] = c; s.gz = s.t; }
 export function treffer(s, p) {
   if (!lebt(p) || p.unv || p.tee || s.ph !== 'los') return; if (!p.kraft) return stirb(s, p);
-  p.kraft = p.kraft > 1 ? 1 : 0; p.unv = 110; meld(s, 'au', { i: p.i, x: p.x, y: p.y });
+  p.kraft = p.kraft > 1 ? 1 : 0; p.unv = 150; meld(s, 'au', { i: p.i, x: p.x, y: p.y });
 }
 export function stirb(s, p) { if (!lebt(p)) return; p.tot = 1; p.kraft = 0; p.tee = 0; s.leben = Math.max(0, s.leben - 1); meld(s, 'tot', { i: p.i, x: p.x, y: Math.min(p.y, HOCH * F) }); }
 function gegnerWeg(s, e, p, wie) { e.weg = true; punkte(s, GEGNER[e.art].pkt); meld(s, 'matsch', { art: e.art, x: e.x, y: e.y, i: p?.i ?? -1, wie, eis: e.eis > 0 }); if (p && (wie === 'eis' || p.reihe > 2)) muenze(s, p, e.x, e.y - 30); }
@@ -91,14 +93,21 @@ function nimm(s, p, art) {
 }
 const beruehrt = (p, x, y, b, h) => Math.abs(p.x - x) < HB + b && p.y > y - h && p.y - hoehe(p) < y;
 
+/* Das Bild nimmt alle mit: Wer zu weit vorn oder hinten ist, kommt nicht weiter, bis die anderen nachkommen */
+function leine(s, p, x0) {
+  if (p.wart) p.wart--; if (p.rett) p.rett--; if (s.boss || s.unten) return; const an = s.sp.filter(q => q !== p && lebt(q)); if (!an.length) { p.frei = true; return; }
+  const r = Math.sign(p.x - x0), xs = an.map(q => q.x), fern = r < 0 ? Math.max(...xs) : Math.min(...xs), d = Math.abs(p.x - fern); if (p.boden) p.frei = p.auf >= 0 || Math.max(p.x - Math.min(...xs), Math.max(...xs) - p.x) <= LEINE;
+  const grenze = p.frei ? WEIT : LEINE; if (!r || Math.sign(p.x - fern) !== r || d <= grenze) return;
+  p.x = r > 0 ? Math.max(x0, fern + grenze) : Math.min(x0, fern - grenze); p.vx = 0; p.rett = 150; if (r > 0) { p.wart = 40; const q = an.find(q => q.x === fern); if (q.ruhe > RUHE) { q.korb = 1; q.schlaf = true; q.kAlt = q.k; meld(s, 'korb', { i: q.i }); } }
+}
 function figurSchritt(s, p) {
-  if (p.weg) return; if (p.unv) p.unv--; if (p.tee) p.tee--; if (p.wurf) p.wurf--;
+  if (p.weg) return; p.ruhe = p.k ? 0 : p.ruhe + 1; if (p.k) p.schlaf = false; if (p.unv) p.unv--; if (p.tee) p.tee--; if (p.wurf) p.wurf--;
   if (p.tot) { p.tot++; if (p.tot > ZURUECK && s.leben > 0 && s.sp.some(lebt)) { p.tot = 0; p.korb = 1; p.kAlt = p.k; } return; }
   if (p.korb) { // Wellensittiche tragen die Figur im Korb hinterher, Springen lässt sie herunter
     const a = s.sp.filter(lebt), q = a.sort((u, v) => v.x - u.x)[0]; if (!q) return; const neu = p.k & ~p.kAlt; p.kAlt = p.k; p.korb++; const zx = Math.max(60, q.x - 40 - p.i * 34), zy = Math.max(70, q.y - 170); p.x += (zx - p.x) * 0.06; p.y += (zy - p.y) * 0.06; p.vx = p.vy = 0;
-    if (p.korb > 45 && (neu & T.sprung || p.korb > 420) && Math.abs(p.x - zx) < 200) { const h = hoehe(p); if ([p.x - HB, p.x + HB].every(x => [p.y - h, p.y - 1].every(y => !fest(feld(s, Math.floor(x / F), Math.floor(y / F)))))) { p.korb = 0; p.boden = false; p.unv = 110; p.koy = 6; meld(s, 'raus', { i: p.i }); } } return;
+    if (p.korb > 45 && (neu & T.sprung || p.korb > 420 && !p.schlaf) && Math.abs(p.x - zx) < 200) { const h = hoehe(p); if ([p.x - HB, p.x + HB].every(x => [p.y - h, p.y - 1].every(y => !fest(feld(s, Math.floor(x / F), Math.floor(y / F)))))) { p.korb = 0; p.boden = false; p.unv = 110; p.koy = 6; meld(s, 'raus', { i: p.i }); } } return;
   }
-  const K = s.K; laufe(s, p, p.k); const [li, re] = s.boss ? [K.saal[0] + 14, K.saal[1] - 14] : s.unten ? [K.raum[0] + F, K.raum[1] - F] : [12, K.breite - 12]; if (p.x < li) { p.x = li; p.vx = Math.max(0, p.vx); } if (p.x > re) { p.x = re; p.vx = Math.min(0, p.vx); }
+  const K = s.K, x0 = p.x; laufe(s, p, p.k); leine(s, p, x0); const [li, re] = s.boss ? [K.saal[0] + 14, K.saal[1] - 14] : s.unten ? [K.raum[0] + F, K.raum[1] - F] : [12, K.breite - 12]; if (p.x < li) { p.x = li; p.vx = Math.max(0, p.vx); } if (p.x > re) { p.x = re; p.vx = Math.min(0, p.vx); }
   if (p.kopf) stoss(s, p, ...p.kopf);
   if (p.bums) { p.bums = false; const ty = Math.floor((p.y + 2) / F); let durch = false; for (const tx of new Set([Math.floor((p.x - HB) / F), Math.floor((p.x + HB) / F)])) { const c = feld(s, tx, ty); if (c === 'B' || c === 'G') durch = stoss(s, p, tx, ty, true) || durch; } meld(s, 'bums', { i: p.i, x: p.x, y: p.y }); for (const e of s.geg) if (!e.weg && !GEGNER[e.art].flug && Math.abs(e.x - p.x) < 60 && Math.abs(e.y - p.y) < 12) gegnerWeg(s, e, p, 'bums'); }
   const h = hoehe(p); for (let tx = Math.floor((p.x - HB) / F); tx <= Math.floor((p.x + HB) / F); tx++) for (let ty = Math.floor((p.y - h) / F); ty <= Math.floor((p.y - 1) / F); ty++) { const c = feld(s, tx, ty); if (c === 'o') { setz(s, tx, ty, ' '); muenze(s, p, (tx + 0.5) * F, (ty + 0.5) * F); } else if (c === '^' && p.y > ty * F + 12) treffer(s, p); }
@@ -107,7 +116,8 @@ function figurSchritt(s, p) {
   if (p.auf >= 0 && K.platten[p.auf].faellt && !s.fall[p.auf]) s.fall[p.auf] = 1;
   for (const it of s.it) if (!it.weg && it.t > 14 && beruehrt(p, it.x, it.y, 13, 28)) { it.weg = true; nimm(s, p, it.art); }
   if (p.k & T.wurf && !p.wAlt && (p.kraft === 2 || p.kraft === 3) && s.sch.filter(q => q.i === p.i).length < 3) { p.wurf = 14; s.sch.push({ id: ++s.nr, i: p.i, art: p.kraft === 2 ? 'chili' : 'eis', x: p.x + p.r * 16, y: p.y - h * 0.55, vx: p.r * (6.4 + Math.abs(p.vx) * 0.3), vy: 1, t: 0 }); meld(s, 'wurf', { i: p.i, art: p.kraft }); } p.wAlt = !!(p.k & T.wurf);
-  if (p.y > HOCH * F + 40) { p.kraft = 0; return stirb(s, p); }
+  if (p.y > HOCH * F + 40) { if (p.rett && s.sp.some(q => q !== p && lebt(q))) { p.korb = 1; p.kAlt = p.k; p.rett = p.wart = 0; meld(s, 'korb', { i: p.i }); return; } p.kraft = 0; // wen das Warten in die Grube gebracht hat, den holen die Vögel heraus
+    return stirb(s, p); }
   // Freunde sind Trampoline
   for (const q of s.sp) if (q !== p && lebt(q) && p.vy > 1 && Math.abs(p.x - q.x) < 20 && Math.abs(p.y - (q.y - hoehe(q))) < 10) { p.vy = p.k & T.sprung ? -11 : -7.5; p.feder = true; p.stampf = 0; meld(s, 'kissen', { i: p.i, x: p.x, y: p.y }); }
   // Kanal: draufstellen und runter
@@ -123,9 +133,9 @@ function gegnerSchritt(s, e) {
   else if (e.art === 'banane') { const q = e.t % 150; e.y = q < 90 ? e.y0 + 40 - Math.sin(q / 90 * Math.PI) * 235 : e.y0 + 40; e.z = q < 90 ? q / 90 : 0; }
   else if (e.art === 'traube') { if (!e.z) { if (ziel && Math.abs(d) < 44 && ziel.y > e.y) { e.z = 1; e.t = 0; } } else if (e.t > 16) { e.vy = Math.min(9, e.vy + 0.5); e.vx = 0; if (schieb(s, e, G.b, G.h).boden) { e.weg = true; meld(s, 'matsch', { art: e.art, x: e.x, y: e.y, i: -1, wie: 'fall' }); } } }
   else {
-    if (e.art === 'drache') { e.vx = 0; e.r = Math.sign(d) || 1; if (e.t % 135 === 0 && Math.abs(d) < 15 * F) { s.sch.push({ id: ++s.nr, i: -1, art: 'glut', x: e.x + e.r * 16, y: e.y - 22, vx: e.r * 3, vy: 0, t: 0 }); meld(s, 'glut', { x: e.x, y: e.y }); } }
+    if (e.art === 'drache') { e.vx = 0; e.r = Math.sign(d) || 1; if (e.t % 175 === 0 && Math.abs(d) < 15 * F) { s.sch.push({ id: ++s.nr, i: -1, art: 'glut', x: e.x + e.r * 16, y: e.y - 22, vx: e.r * 2.4, vy: 0, t: 0 }); meld(s, 'glut', { x: e.x, y: e.y }); } }
     if (e.art === 'zitrone' && e.boden) { e.vx = 0; if (e.t > 62) { e.t = 0; e.vy = -8.4; e.vx = Math.sign(d) * G.v; } }
-    if (e.art === 'melone') { if (e.z > 0) { e.z--; if (e.z > 90) e.vx = 0; else if (e.z === 90) e.vx = Math.sign(d || 1) * 3; else if (!e.z) e.vx = Math.sign(e.vx || 1) * G.v; } else if (ziel && Math.abs(d) < 210 && Math.abs(ziel.y - e.y) < 50 && e.t > 120) { e.z = 125; e.t = 0; } }
+    if (e.art === 'melone') { if (e.z > 0) { e.z--; if (e.z > 90) e.vx = 0; else if (e.z === 90) e.vx = Math.sign(d || 1) * 2.4; else if (!e.z) e.vx = Math.sign(e.vx || 1) * G.v; } else if (ziel && Math.abs(d) < 210 && Math.abs(ziel.y - e.y) < 50 && e.t > 120) { e.z = 125; e.t = 0; } }
     if (e.boden && e.vx) { const c = feld(s, Math.floor((e.x + Math.sign(e.vx) * (G.b + 3)) / F), Math.floor((e.y + 4) / F)); if (!fest(c) && c !== '-') e.vx = -e.vx; } // an der Kante umdrehen
     e.vy = Math.min(9, e.vy + 0.45); const vx = e.vx, r = schieb(s, e, G.b, G.h); if (r.wand) e.vx = -vx; if (r.kopf) e.vy = 0; e.boden = r.boden; if (r.boden) e.vy = 0;
   }
@@ -166,8 +176,8 @@ function schritt(s) {
   for (const it of s.it) { it.t++; it.vy = Math.min(it.art === 'feder' ? 1.2 : 8, it.vy + 0.32); if (it.art === 'knoedel' && it.t > 30 && !it.vx) it.vx = it.id % 2 ? 0.9 : -0.9; const vx = it.vx, r = schieb(s, it, 11, 24); if (r.wand) it.vx = -vx; if (r.boden) it.vy = 0; if (it.y > HOCH * F + 60 || it.t > 1500) it.weg = true; } s.it = s.it.filter(q => !q.weg);
   geschosse(s);
   if (s.boss && bossSchritt(s, { lebt, treffer, beruehrt, meld, schieb, feld, T })) { for (const p of s.sp) if (!p.weg && s.leben > 0) { if (p.tot || p.korb) Object.assign(p, { tot: 0, korb: 0, x: (s.K.saal[0] + s.K.saal[1]) / 2 + p.i * 20, y: s.K.saal[2] - 60, unv: 60 }); } punkte(s, 300); s.sch = []; s.geg = []; phase(s, 'sieg', 330); meld(s, 'schluessel', { x: s.boss.x, y: s.boss.y }); return; }
-  // Wer zu weit zurückbleibt, wird getragen
-  const da = s.sp.filter(lebt); if (da.length > 1 && !s.boss) { const vorn = Math.max(...da.map(p => p.x)); for (const p of da) if (p.x < vorn - KORB + 4 * F) { p.korb = 1; p.kAlt = p.k; meld(s, 'korb', { i: p.i }); } }
+  // Kommt sonst nicht vor: Wer trotzdem viel zu weit weg ist, wird getragen
+  const da = s.sp.filter(lebt); if (da.length > 1 && !s.boss) { const vorn = Math.max(...da.map(p => p.x)); for (const p of da) if (p.x < vorn - WEIT - 4 * F) { p.korb = 1; p.kAlt = p.k; meld(s, 'korb', { i: p.i }); } }
   if (!da.length && !s.sp.some(p => p.korb && !p.weg && s.sp.some(lebt)) && alle.every(p => p.tot > 90 || p.korb)) { if (s.leben > 0) { const l = s.laterne, g = s.g; levelNeu(s, s.lv, l, g); phase(s, 'text', s.lang = 70); s.kurz = true; } else phase(s, 'over', 200); }
 }
 /* Tafel vor einem Level; vor jeder Welt mit Geschichte */
@@ -176,7 +186,7 @@ function textPhase(s) { const g = TEXTE[s.lv]; s.kurz = false; phase(s, 'text', 
 export default {
   id: 'burgen', min: 1, max: 4, takt: 16, jede: 2, ohneHelfer: true, wahlName: 'Start', karten: WELTEN.map(w => w.id), kartenNamen: Object.fromEntries(WELTEN.map((w, i) => [w.id, `Welt ${i + 1}: ${w.name}`])),
   neu(n, rnd, namen, figs, start = 'welt1') {
-    const s = { t: 0, rest: 0, nr: 1000, ev: [], pkt: 0, mu: 0, leben: 5 + (n - 1) * 2, mk: Array(LEVEL.length * 3).fill(0), aus: null, kurz: false, lang: 0, sp: Array.from({ length: n }, (_, i) => figurNeu(i, 0, 0)) };
+    const s = { t: 0, rest: 0, nr: 1000, ev: [], pkt: 0, mu: 0, leben: 8 + (n - 1) * 3, mk: Array(LEVEL.length * 3).fill(0), aus: null, kurz: false, lang: 0, sp: Array.from({ length: n }, (_, i) => figurNeu(i, 0, 0)) };
     levelNeu(s, Math.max(0, WELTEN.findIndex(w => w.id === start)) * 3); textPhase(s); return s;
   },
   dran: () => [], pause: () => 0, bot: () => null,
@@ -190,7 +200,7 @@ export default {
   sicht(s) {
     const nah = o => s.sp.some(p => !p.weg && Math.abs(p.x - o.x) < AKTIV);
     return { lv: s.lv, t: s.t, ph: s.ph, uhr: s.uhr, lang: s.lang, kurz: s.kurz, leben: s.leben, mk: s.mk.join(''), pkt: s.pkt, mu: s.mu, lat: s.laterne, unten: s.unten, ka: s.kanal && [s.kanal.t, s.kanal.i, s.kanal.x], ev: s.ev,
-      sp: s.sp.map(p => [rund(p.x), rund(p.y), rund(p.vx), rund(p.vy), p.r, p.kraft, (p.boden ? 1 : 0) | (p.duck ? 2 : 0) | (p.stampf ? 4 : 0) | (p.wand ? 8 : 0) | (p.unv ? 16 : 0) | (p.tee ? 32 : 0) | (p.tot ? 64 : 0) | (p.korb ? 128 : 0) | (p.weg ? 256 : 0) | (p.wurf ? 512 : 0) | (p.kraft === 4 && p.k & T.sprung && !p.boden && p.vy > -4 ? 1024 : 0) | (p.k & T.hoch ? 2048 : 0), p.mu, p.auf]),
+      sp: s.sp.map(p => [rund(p.x), rund(p.y), rund(p.vx), rund(p.vy), p.r, p.kraft, (p.boden ? 1 : 0) | (p.duck ? 2 : 0) | (p.stampf ? 4 : 0) | (p.wand ? 8 : 0) | (p.unv ? 16 : 0) | (p.tee ? 32 : 0) | (p.tot ? 64 : 0) | (p.korb ? 128 : 0) | (p.weg ? 256 : 0) | (p.wurf ? 512 : 0) | (p.kraft === 4 && p.k & T.sprung && !p.boden && p.vy > -4 ? 1024 : 0) | (p.k & T.hoch ? 2048 : 0) | (p.wart && lebt(p) ? 4096 : 0), p.mu, p.auf]),
       geg: s.geg.filter(e => e.wach && nah(e)).map(e => [e.id, e.art, rund(e.x), rund(e.y), e.r || Math.sign(e.vx) || -1, e.eis ? 1 : 0, e.hp, rund(e.z)]),
       it: s.it.map(q => [q.id, q.art, rund(q.x), rund(q.y)]), sch: s.sch.map(q => [q.id, q.art, rund(q.x), rund(q.y), rund(q.vx), rund(q.vy), q.warte || 0]), fall: s.fall.flatMap((f, n) => (f ? [[n, f]] : [])),
       boss: s.boss && { art: s.boss.art, x: rund(s.boss.x), y: rund(s.boss.y), r: s.boss.r, hp: s.boss.hp, max: s.boss.max, tut: s.boss.tut, t: s.boss.t, unv: s.boss.unv ? 1 : 0, ph: s.boss.ph, weg: s.boss.weg ? 1 : 0, zx: rund(s.boss.zx || 0) },

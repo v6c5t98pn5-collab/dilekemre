@@ -40,7 +40,7 @@ export default function (feld, api) { const ein = eingabe(api); return api.contr
 
 function controller(feld, api, ein) {
   const ich = api.ich, p = api.raum().plaetze[ich]; feld.innerHTML = `<div class="burgen fern" style="--p:${FARBEN[ich]}"><div class="u-stand">${api.esc(p.name)}<small></small></div></div>`; const box = feld.firstElementChild, st = box.querySelector('small'), pad = touch(box, ein); let alt = '';
-  return { ohneLeiste: true, neu(v) { const q = v.sp[ich], t = v.ph === 'text' ? 'Springen: weiter' : q[6] & 64 ? 'Gleich geht es weiter' : q[6] & 128 ? 'Springen: aus dem Korb' : `${KRAFT[q[5]]} · ${v.leben} Leben`; pad.matt(q[5] === 2 || q[5] === 3); if (t !== alt) st.textContent = alt = t; for (const e of v.ev) if (e.i === ich) { if (e.e === 'au' || e.e === 'tot') navigator.vibrate?.(e.e === 'tot' ? [90, 50, 160] : 70); if (e.e === 'kraft' || e.e === 'moehre') navigator.vibrate?.([20, 30, 20]); } }, weg() { pad.weg(); } };
+  return { ohneLeiste: true, neu(v) { const q = v.sp[ich], t = v.ph === 'text' ? 'Springen: weiter' : q[6] & 64 ? 'Gleich geht es weiter' : q[6] & 128 ? 'Springen: aus dem Korb' : q[6] & 4096 ? 'Warte auf die anderen' : `${KRAFT[q[5]]} · ${v.leben} Leben`; pad.matt(q[5] === 2 || q[5] === 3); if (t !== alt) st.textContent = alt = t; for (const e of v.ev) if (e.i === ich) { if (e.e === 'au' || e.e === 'tot') navigator.vibrate?.(e.e === 'tot' ? [90, 50, 160] : 70); if (e.e === 'kraft' || e.e === 'moehre') navigator.vibrate?.([20, 30, 20]); } }, weg() { pad.weg(); } };
 }
 
 function spiel(feld, api, ein) {
@@ -53,7 +53,7 @@ function spiel(feld, api, ein) {
   let guete = tv ? Math.min(1, 1280 / innerWidth) : Math.min(devicePixelRatio || 1, handy ? 1.75 : 2), schatten = 1; r.setPixelRatio(guete); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping;
   const sz = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 140), sonne = new T.DirectionalLight('#fff', 2.4), um = new T.HemisphereLight('#fff', '#888', 1.9), krumen = new Kruemel(sz, 170); sz.add(um, sonne, sonne.target); sonne.castShadow = true; sonne.shadow.mapSize.setScalar(handy || tv ? 1024 : 2048); Object.assign(sonne.shadow.camera, { left: -20, right: 20, top: 15, bottom: -13, near: 1, far: 60 }); sonne.shadow.bias = -0.0015; sonne.shadow.normalBias = 0.035;
   Knete.mal = tv ? 1.35 : 1; // Fernseher rechnen langsam
-  let spar = false, W = 0, H = 0, rf = 0, vor = 0, v = null, L = null, lv = -1, hg = null, puffer = [], bebt = 0, rufUhr = 0, zu = false, bilder = 0, summe = 0, B = null, musik = '', blitz = 0, cx = 3, cy = 4, cw = 20, tafelAlt = '', K0 = null, rettung = null;
+  let spar = false, W = 0, H = 0, rf = 0, vor = 0, v = null, L = null, lv = -1, hg = null, puffer = [], bebt = 0, rufUhr = 0, zu = false, bilder = 0, summe = 0, B = null, musik = '', blitz = 0, cx = 3, cy = 4, cw = 20, tafelAlt = '', wartUhr = -9999, K0 = null, rettung = null;
   const figs = pl.map(p => { const m = held(p.fig, p.aus); m.g.scale.setScalar(0.5); m.halter = new T.Group(); m.halter.add(m.g); m.halter.visible = false; sz.add(m.halter); return { m, lauf: 0, gr: 0.5, r: 1, dreh: 0, wurf: 0, salto: 0, korb: null, fluegel: null, glanz: null }; });
   const glanzTex = weichesLicht(), glanz = () => { const s = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: glanzTex, color: '#ffe07a', transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false })); s.position.set(0, 0.75, -0.5); return s; };
   const dinge = { geg: new Map(), it: new Map(), sch: new Map() }, groesse = () => { const q = box.getBoundingClientRect(); if (!q.width) return; W = q.width; H = q.height; r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }, beob = new ResizeObserver(groesse); beob.observe(box); groesse();
@@ -149,6 +149,9 @@ function spiel(feld, api, ein) {
     ohneLeiste: true, kamera: cam,
     neu(n) {
       const erst = !v; v = n; puffer.push({ t: performance.now(), v }); if (puffer.length > 12) puffer.shift(); if (lv !== n.lv) { if (!zu) level(n.lv); if (erst) for (const m of moe) m.visible = false; } if (n.g) L.setze(n.g); L.laterne(n.lat); for (const e of n.ev) ereignis(e); klang(); tafel(); if (ich >= 0) pad?.matt(n.sp[ich][5] === 2 || n.sp[ich][5] === 3);
+      if (mehr && n.ph === 'los' && n.sp.some(q => q[6] & 4096) && performance.now() - wartUhr > 1100) { // jemand ist vorn und kann erst weiter, wenn der Letzte nachkommt
+        const i = n.sp.reduce((a, q, j) => (q[6] & 448 || a >= 0 && n.sp[a][0] <= q[0] ? a : j), -1); if (i >= 0) { wartUhr = performance.now(); ruf(i === ich ? 'Komm nach, alle warten auf dich!' : `Wartet auf ${pl[i].name}!`, 1500); }
+      }
       const h = [n.leben, n.mu, n.pkt, n.mk, n.lv, n.boss?.hp, n.boss?.art, n.ph === 'ende', n.sp.map(q => q[5] + '.' + (q[6] & 448)).join()].join('|'); if (h === hudAlt) return; hudAlt = h; $('.u-le b').textContent = n.leben; $('.u-mu b').textContent = n.mu; $('.u-pk b').textContent = n.pkt.toLocaleString('de-DE') + ' Punkte'; box.querySelectorAll('.u-mo svg').forEach((s, i) => s.classList.toggle('da', n.mk[n.lv * 3 + i] === '1'));
       leute.forEach((e, i) => { e.querySelector('b').textContent = KRAFT[n.sp[i][5]]; e.classList.toggle('fort', !!(n.sp[i][6] & 448)); }); const b = $('.u-boss'); b.hidden = !n.boss || !n.boss.hp || n.ph !== 'los'; if (!b.hidden) { b.firstElementChild.textContent = BOSS[n.boss.art]; b.querySelector('i').style.width = n.boss.hp / n.boss.max * 100 + '%'; }
     },

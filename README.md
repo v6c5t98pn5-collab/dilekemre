@@ -108,7 +108,7 @@ aus den Spielen (nicht aus den Horrorspielen). Es gibt kein echtes Geld und kein
 | `spiele/huepf*.js`, `spiele/huepf.css` | Hüpf rüber: Ansicht und Steuerung, die achtzehn Figuren (`huepffiguren.js`), Straßen und Fahrzeuge (`huepfwelt.js`), Töne (`huepfton.js`) |
 | `regeln/golf.js`, `regeln/golfbahnen.js` | Golf: Ballflug, Schläger, Zählen, Computergegner; die neun Bahnen und ihr Gelände |
 | `spiele/golf*.js`, `spiele/golf.css` | Golf: Ansicht (`golf.js`), Handy als Schläger (`golfpad.js`), Schwungerkennung aus dem Bewegungssensor (`golfschwung.js`, geprüft in `test/golf.test.js`), Landschaft (`golfwelt.js`), Töne (`golfton.js`) |
-| `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`); neun Level als Listen von Stücken und die Geschichte |
+| `regeln/burgen.js`, `regeln/burgenboss.js`, `regeln/burgenkarten.js` | Die drei Wolfsburgen, ein eigenes Jump'n'Run: Laufen und Springen, Obst, Kräfte, Kanäle; die Bosse Gundi, Sirto und Gandon (Stärke in `BOSS`, `PAUSE`, `MUSTER`), Zusammenbleiben zu mehreren (`LEINE`, `WEIT`, `RUHE`); neun Level als Listen von Stücken und die Geschichte |
 | `spiele/knete.js` | Weiche, runde 3D-Formen: Kugeln und Rohre verschmelzen zu einer glatten Haut, dazu Lichtkante, Glanz und gemalte Muster |
 | `spiele/burgen*.js`, `spiele/burgen.css` | Die drei Wolfsburgen: Ansicht und Steuerung, unsere Figuren samt Shop-Kleidung (`burgenfiguren.js`), Landschaften (`burgenwelt.js`), Obst, Gegenstände und Bosse (`burgenmodelle.js`), Töne (`burgenton.js`) |
 | `vendor/`, `schrift/` | three.js (MIT) und die Schrift Fredoka (OFL) |

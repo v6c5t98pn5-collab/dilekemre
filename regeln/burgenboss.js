@@ -1,8 +1,8 @@
 /* Die drei Bosse der Wolfsburgen. Ein Tritt von oben zählt vier, ein Wurf eins. Gundi ist zum Üben, Sirto schneller, Gandon der stärkste.
    Jeder Angriff kündigt sich an (tut endet auf „vor“), danach gibt es eine Pause, in der man ihn trifft. */
-const BOSS = { gundi: { hp: 12, b: 38, h: 94, v: 1.2 }, sirto: { hp: 18, b: 36, h: 98, v: 1.6 }, gandon: { hp: 28, b: 42, h: 104, v: 1.6 } };
+const BOSS = { gundi: { hp: 12, b: 38, h: 94, v: 1 }, sirto: { hp: 16, b: 36, h: 98, v: 1.3 }, gandon: { hp: 20, b: 42, h: 104, v: 1.3 } };
 export const TRITT = 4;
-export function bossNeu(art, [x0, x1, y], n, rest = 1) { const B = BOSS[art], hp = Math.round(B.hp * (1 + (n - 1) * 0.25)); return { art, b: B.b, h: B.h, x: x1 - 130, y, vx: 0, vy: 0, r: -1, hp: Math.max(TRITT, Math.round(hp * rest)), max: hp, tut: 'auftritt', t: 0, unv: 0, ph: 1, nr: 0, li: x0 + 46, re: x1 - 46, boden: y, tot: 0, letzt: '' }; }
+export function bossNeu(art, [x0, x1, y], n, rest = 1) { const B = BOSS[art], hp = Math.round(B.hp * (1 + (n - 1) * 0.15)); return { art, b: B.b, h: B.h, x: x1 - 130, y, vx: 0, vy: 0, r: -1, hp: Math.max(TRITT, Math.round(hp * rest)), max: hp, tut: 'auftritt', t: 0, unv: 0, ph: 1, nr: 0, li: x0 + 46, re: x1 - 46, boden: y, tot: 0, letzt: '' }; }
 const tu = (b, was) => { b.tut = was; b.t = 0; };
 export function bossTreffer(s, n, p, meld) {
   const b = s.boss; if (b.tot || b.tut === 'auftritt' || b.weg || n > 1 && b.unv) return false; b.hp = Math.max(0, b.hp - n); meld(s, 'btreffer', { x: b.x, y: b.y - b.h, n, i: p?.i ?? -1 }); s.pkt += n * 3;
@@ -11,7 +11,7 @@ export function bossTreffer(s, n, p, meld) {
   if (n > 1) { b.unv = 75; tu(b, 'au'); b.vx = 0; } return true;
 }
 const MUSTER = { gundi: [['rennvor', 'springvor'], ['rennvor', 'springvor', 'rennvor']], sirto: [['hiebvor', 'eisvor', 'rabevor'], ['hiebvor', 'schnittvor', 'eisvor', 'rabevor']], gandon: [['tauchvor', 'kugelvor', 'rennvor'], ['tauchvor', 'kugelvor', 'heulvor', 'springvor'], ['tauchvor', 'regenvor', 'kugelvor', 'rennvor', 'springvor']] };
-const PAUSE = { gundi: [100, 75], sirto: [80, 58], gandon: [72, 58, 46] };
+const PAUSE = { gundi: [120, 95], sirto: [100, 78], gandon: [95, 80, 66] };
 /* Liefert true, wenn der besiegte Boss liegen bleibt und der Schlüssel fällt */
 export function bossSchritt(s, { lebt, treffer, beruehrt, meld }) {
   const b = s.boss, da = s.sp.filter(lebt), z = da.slice().sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0], ri = z ? Math.sign(z.x - b.x) || 1 : b.r, wut = b.ph - 1; b.t++; if (b.unv) b.unv--;
@@ -22,10 +22,10 @@ export function bossSchritt(s, { lebt, treffer, beruehrt, meld }) {
   else if (b.tut === 'au' || b.tut === 'wut') { if (b.t > (b.tut === 'wut' ? 90 : 34)) { if (b.tut === 'wut' && b.art === 'gandon') { b.letzt = 'tauchvor'; tu(b, 'tauchvor'); } else { b.vy = -9; b.vx = (b.x > (b.li + b.re) / 2 ? -1 : 1) * 3.4; tu(b, 'weghops'); } } }
   else if (b.tut === 'weghops') { if (b.y >= b.boden && b.t > 5) tu(b, 'geh'); }
   else if (b.tut === 'rennvor') { b.r = ri; if (b.t > 44 - wut * 8) tu(b, 'renn'); }
-  else if (b.tut === 'renn') { b.vx = b.r * (5 + wut * 0.9 + (b.art === 'gandon' ? 0.8 : 0)); if (b.x + b.vx <= b.li || b.x + b.vx >= b.re) { b.vx = 0; meld(s, 'beben', { x: b.x, y: b.boden }); if (wut && b.art === 'gandon' && !b.zweit) { b.zweit = true; b.r = -b.r; b.x = Math.max(b.li + 1, Math.min(b.re - 1, b.x)); } else { b.zweit = false; tu(b, 'benommen'); } } }
-  else if (b.tut === 'benommen') { b.vx = 0; if (b.t > (b.art === 'gundi' ? 95 : b.art === 'sirto' ? 70 : 60)) tu(b, 'geh'); }
+  else if (b.tut === 'renn') { b.vx = b.r * (4.4 + wut * 0.7 + (b.art === 'gandon' ? 0.8 : 0)); if (b.x + b.vx <= b.li || b.x + b.vx >= b.re) { b.vx = 0; meld(s, 'beben', { x: b.x, y: b.boden }); if (wut && b.art === 'gandon' && !b.zweit) { b.zweit = true; b.r = -b.r; b.x = Math.max(b.li + 1, Math.min(b.re - 1, b.x)); } else { b.zweit = false; tu(b, 'benommen'); } } }
+  else if (b.tut === 'benommen') { b.vx = 0; if (b.t > (b.art === 'gundi' ? 110 : b.art === 'sirto' ? 95 : 90)) tu(b, 'geh'); }
   else if (b.tut === 'springvor') { b.r = ri; if (b.t > 30) { b.vy = -12.5; b.vx = z ? Math.max(-6, Math.min(6, (z.x - b.x) / 48)) : 0; tu(b, 'spring'); } }
-  else if (b.tut === 'spring') { if (b.y >= b.boden && b.t > 5) { b.vx = 0; welle(b.art === 'gandon' ? 4.6 : 3.4); tu(b, 'benommen'); } }
+  else if (b.tut === 'spring') { if (b.y >= b.boden && b.t > 5) { b.vx = 0; welle(b.art === 'gandon' ? 3.8 : 3); tu(b, 'benommen'); } }
   else if (b.tut === 'hiebvor') { b.r = ri; if (b.t > 34 - wut * 6) { tu(b, 'hieb'); meld(s, 'hieb', {}); } }
   else if (b.tut === 'hieb') { b.vx = b.t < 24 ? b.r * 8.5 : 0; if (b.t > 30) tu(b, 'benommen'); }
   else if (b.tut === 'eisvor') { b.r = ri; if (b.t > 34) { const n = 3 + wut; for (let i = 0; i < n; i++) wurf('zapfen', b.x + b.r * 34, b.y - 50, b.r * (2.6 + i * 1.1), -7.2 + i * 0.7, { g: 0.24, mass: [8, 16] }); meld(s, 'klirr', { x: b.x, y: b.y }); tu(b, 'benommen'); } }

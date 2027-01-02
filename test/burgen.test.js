@@ -1,6 +1,6 @@
 /* Die drei Wolfsburgen: Jedes Level ist zu schaffen, alle Möhren sind erreichbar, und das ganze Abenteuer läuft von Anfang bis Ende durch */
 import { test, expect } from 'bun:test';
-import G, { GEGNER, T, levelNeu } from '../regeln/burgen.js';
+import G, { GEGNER, LEINE, RUHE, T, WEIT, levelNeu } from '../regeln/burgen.js';
 import { F, LEVEL, WELTEN, karte } from '../regeln/burgenkarten.js';
 import { ergebnis } from '../regeln/rekorde.js';
 import { MUENZEN } from '../regeln/muenzen.js';
@@ -34,6 +34,15 @@ test('zusammen: Wer stirbt oder zu weit hinten ist, kommt im Korb nach; ohne Leb
   const s = los(2), [a, b] = s.sp; b.y = 700; schritte(s, 2); expect(b.tot).toBeGreaterThan(0); const l = s.leben; schritte(s, 140); expect(b.korb).toBeGreaterThan(0); schritte(s, 60); schritte(s, 2, [0, T.sprung]); expect(b.korb).toBe(0); expect(s.leben).toBe(l);
   a.x = 60 * F; a.y = 200; a.vy = 0; schritte(s, 2); expect(b.korb).toBeGreaterThan(0); a.y = b.y = 900; a.korb = b.korb = 0; s.leben = 2; schritte(s, 900); expect(G.ende(s)).toEqual({ sieger: [] });
 });
+test('zusammenbleiben: Vorn geht es erst weiter, wenn alle nachkommen, und niemand stirbt am Bildrand', () => {
+  for (const lv of [0, 1, 3, 4, 6, 7]) { const s = los(2, lv), [a, b] = s.sp; let weit = 0; for (let i = 0; i < 900; i++) { s.geg = []; a.unv = 9; b.ruhe = 0; const r = a.rett; schritte(s, 1, [T.rechts | (i % 50 < 25 ? T.sprung : 0), 0]); if (a.tot === 1 && a.y > 480) expect(r).toBeLessThan(2); if (!a.korb && !a.tot) weit = Math.max(weit, a.x - b.x); } expect(weit).toBeLessThanOrEqual(WEIT + 1); expect(b.korb + b.tot).toBe(0); }
+  const s = los(2), [a, b] = s.sp; s.g = s.g.map((c, i) => (i >= 12 * s.K.W ? '#' : ' ')); s.K = { ...s.K, g: s.g, platten: [] }; s.fall = []; a.y = b.y = 12 * 32; schritte(s, 300, [T.rechts, T.runter]); expect(a.x - b.x).toBeLessThanOrEqual(LEINE + 1); expect(a.wart).toBeGreaterThan(0); expect(G.sicht(s).sp[0][6] & 4096).toBe(4096);
+  const x = a.x; schritte(s, 60, [T.rechts, T.rechts]); expect(a.x).toBeGreaterThan(x + 100); schritte(s, 300, [0, T.links]); expect(a.x - b.x).toBeLessThanOrEqual(LEINE + 1);
+  schritte(s, RUHE + 30, [T.rechts, 0]); expect(b.korb).toBeGreaterThan(0); schritte(s, 500, [T.rechts, 0]); expect(b.korb).toBeGreaterThan(0); schritte(s, 90, [0, 0]); schritte(s, 2, [0, T.sprung]); expect(b.korb).toBe(0); // wer nichts drückt, hält die anderen nicht auf
+});
+test('zusammenbleiben: Wer wegen des Wartens in die Grube fällt, verliert kein Leben', () => {
+  const s = los(2), [a] = s.sp, l = s.leben; a.rett = 50; a.y = 900; schritte(s, 1); expect(a.korb).toBeGreaterThan(0); expect(s.leben).toBe(l);
+});
 test('laterne: Nach dem Fehlversuch geht es dort weiter, geholte Münzen bleiben weg', () => {
   const s = los(1), p = s.sp[0], [x, y] = s.K.laternen[0], o = s.g.indexOf('o'); s.g[o] = ' '; Object.assign(p, { x, y }); schritte(s, 2); expect(s.laterne).toBe(0); p.y = 900; schritte(s, 100); expect(s.ph).toBe('text'); expect(Math.abs(p.x - x)).toBeLessThan(5); expect(s.g[o]).toBe(' '); schritte(s, 80); expect(s.ph).toBe('los');
 });
@@ -42,6 +51,6 @@ test('weg: Wer die Verbindung verliert, stört nicht und kommt im Korb zurück',
   expect(() => G.zug(s, 0, { tu: 'k', k: 99 })).toThrow(); expect(() => G.zug(s, 0, { tu: 'x' })).toThrow();
 });
 test('bosse: alle zu besiegen, Gandon ist der stärkste', () => {
-  const quote = lv => { let n = 0; for (let i = 0; i < 40; i++) if (kampf(lv, 4, 0.92).sieg) n++; return n; }, [g, s, w] = [2, 5, 8].map(quote); expect(g).toBeGreaterThan(30); expect(s).toBeGreaterThan(18); expect(w).toBeGreaterThan(0); expect(w).toBeLessThan(s); expect(WELTEN.map(q => q.boss)).toEqual(['gundi', 'sirto', 'gandon']);
+  const quote = (lv, n = 1, k = 0.8) => { let m = 0; for (let i = 0; i < 40; i++) if (kampf(lv, n, k).sieg) m++; return m; }, [g, s, w] = [2, 5, 8].map(lv => quote(lv)); expect(g).toBeGreaterThan(30); expect(s).toBeGreaterThan(22); expect(quote(8, 2, 0.92)).toBeGreaterThan(28); expect(w).toBeLessThan(s); expect(WELTEN.map(q => q.boss)).toEqual(['gundi', 'sirto', 'gandon']);
 }, 60000);
 test('stand: klein genug für lange Leitungen', () => { for (let i = 0; i < 9; i++) { const s = los(4, i); s.geg = []; levelNeu(s, i); s.ph = 'los'; schritte(s, 200, T.rechts); expect(JSON.stringify(G.sicht(s)).length).toBeLessThan(6000); } });
